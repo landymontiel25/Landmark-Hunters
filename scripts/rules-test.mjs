@@ -3172,6 +3172,97 @@ await reset();
   });
 }
 
+// The word filter's floor in the rules (docs/moderation.md; generated from
+// src/lib/textFilter.js): blocked text never saves where others read it;
+// held text saves only as held (hidden) on a rating and never as a reply,
+// bio, handle or shared trip title; the moderation queue is server-only.
+console.log('word filter and moderation queue');
+{
+  await reset();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/ivy'), { uid: 'ivy', username: 'ivy', public: true });
+    await setDoc(doc(db, 'users/ann'), { uid: 'ann', username: 'ann', public: true, displayName: 'Ann' });
+    await setDoc(doc(db, 'reviews/ivy_lm'), { userId: 'ivy', landmarkId: 'lm', stars: 5, comment: 'c', hidden: false, reportedBy: [], visibility: 'public' });
+    await setDoc(doc(db, 'reviews/ivy_held'), { userId: 'ivy', landmarkId: 'held', stars: 5, ratingTier: 'highly-recommend', comment: 'the coffee is shit', held: true, hidden: true, reportedBy: [], visibility: 'public' });
+    await setDoc(doc(db, 'reviews/ivy_held/replies/r1'), { uid: 'lou', userName: 'Lou', text: 'hi' });
+    await setDoc(doc(db, 'group_trips/g1'), { ownerUid: 'own', memberUids: ['own'], memberNames: { own: 'Own' }, name: 'Trip', regionId: 'miami', landmarkIds: [] });
+    await setDoc(doc(db, 'mapr_projects/p1'), { ownerUid: 'ann', memberUids: ['ann'], memberNames: {}, name: 'P', instructions: '' });
+    await setDoc(doc(db, 'reports/review_ivy_lm_lou'), { kind: 'review', targetId: 'ivy_lm', reporterUid: 'lou', status: 'open' });
+  });
+  const rvw = (id, o = {}) => ({ userId: 'ann', landmarkId: id, stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false, visibility: 'public', ...o });
+  const admin = () => env.authenticatedContext('adm', { email: ADMIN_EMAIL, email_verified: true }).firestore();
+
+  await t('ratings: a blocked comment never saves, held or not', async () => {
+    await assertFails(withAgg(as('ann'), 'w1', rvw('w1', { comment: 'the staff are n1ggers' }), 5, 1));
+    await assertFails(withAgg(as('ann'), 'w1', rvw('w1', { comment: 'I will kill you', held: true, hidden: true }), 5, 1));
+  });
+  await t('ratings: a flagged comment saves only held and hidden; a clean one saves live', async () => {
+    await assertFails(withAgg(as('ann'), 'w2', rvw('w2', { comment: 'the coffee is shit' }), 5, 1));
+    await assertFails(withAgg(as('ann'), 'w2', rvw('w2', { comment: 'the coffee is shit', held: true, hidden: false }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'w2', rvw('w2', { comment: 'the coffee is shit', held: true, hidden: true }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'w3', rvw('w3', { comment: 'Great beans.', held: false }), 5, 1));
+  });
+  await t('ratings: the author cannot approve their own held comment, but a clean rewrite is live', async () => {
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_w2'), { held: false, hidden: false }));
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_w2'), { comment: 'still shit', held: false, hidden: false }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_w2'), { comment: 'Great beans after all.', held: false, hidden: false }));
+    // A held flag the rules would not ask for is allowed (the app may hold more).
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_w3'), { comment: 'f a g g o t', held: true, hidden: true }));
+  });
+  await t('ratings: a held rating is hidden from everyone but its author and the admin, and from public lists', async () => {
+    await assertFails(getDoc(doc(as('lou'), 'reviews/ivy_held')));
+    await assertSucceeds(getDoc(doc(as('ivy'), 'reviews/ivy_held')));
+    await assertSucceeds(getDoc(doc(admin(), 'reviews/ivy_held')));
+    await assertFails(getDocs(collection(as('lou'), 'reviews/ivy_held/replies')));
+    const pub = await getDocs(query(collection(as('lou'), 'reviews'), where('landmarkId', '==', 'held'), where('visibility', '==', 'public'), where('hidden', '==', false)));
+    if (pub.size !== 0) throw new Error('a held rating listed publicly');
+  });
+  await t('replies: blocked or flagged text never posts; clean text does', async () => {
+    const reply = (text) => addDoc(collection(as('lou'), 'reviews/ivy_lm/replies'), { uid: 'lou', userName: 'Lou', text, createdAt: serverTimestamp() });
+    await assertFails(reply('I will kill you'));
+    await assertFails(reply('what a shit take'));
+    await assertFails(reply('call me 215 555 0100'));
+    await assertSucceeds(reply('Agreed, lovely spot.'));
+  });
+  await t('profiles: a flagged bio or changed name is refused; a first profile keeps its sign-in name', async () => {
+    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'Love this shit' }));
+    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'venmo me' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'Therapist in Scunthorpe.' }));
+    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { displayName: 'Big Fuckguy' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { displayName: 'Ann Lee' }));
+    await assertSucceeds(setDoc(doc(as('newb'), 'users/newb'), { uid: 'newb', displayName: 'Sam Coon' }));
+  });
+  await t('usernames: a handle with a slur or profanity in it is refused, squeezed or split', async () => {
+    for (const bad of ['bigfuckguy', 'big_shit', 'f.u.c.k.er', 'n1gger']) await assertFails(setDoc(doc(as('zed'), `usernames/${bad}`), { uid: 'zed' }));
+    await assertSucceeds(setDoc(doc(as('zed'), 'usernames/peacock_fan'), { uid: 'zed' }));
+  });
+  await t('added landmarks: a slur or threat in the name or summary is refused', async () => {
+    const pin = (o = {}) => ({ id: 'wl1', name: 'Corner cafe', status: 'pending', createdBy: 'sam', createdAt: serverTimestamp(), ...o });
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/wl1'), pin({ name: 'n1gger hall' })));
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/wl1'), pin({ summary: 'go die here' })));
+    await assertSucceeds(setDoc(doc(as('sam'), 'custom_landmarks/wl1'), pin()));
+  });
+  await t('shared trips, group trips and Mapr projects: the word filter on their names', async () => {
+    const share = (o = {}) => ({ ownerUid: 'sia', title: 'Miami weekend', regionId: 'miami', stopIds: ['vizcaya'], stopNames: ['Vizcaya Museum'], start: null, createdAt: serverTimestamp(), ...o });
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ title: 'Shit crawl' })));
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ start: { name: 'kill yourself', lat: 25.7, lng: -80.2 } })));
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share()));
+    await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'n1gger trip' }));
+    await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'Beach weekend' }));
+    await assertFails(updateDoc(doc(as('ann'), 'mapr_projects/p1'), { name: 'go die' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'mapr_projects/p1'), { name: 'Food crawl' }));
+  });
+  await t('reports: the moderation queue is server-only, even for the admin in the app', async () => {
+    await assertFails(getDoc(doc(as('lou'), 'reports/review_ivy_lm_lou')));
+    await assertFails(getDoc(doc(admin(), 'reports/review_ivy_lm_lou')));
+    await assertFails(setDoc(doc(as('lou'), 'reports/x'), { kind: 'review' }));
+  });
+  await t('my_reports: the new report kinds log', async () => {
+    const mine = (kind) => ({ kind, targetId: 't1', label: 'x', landmarkId: null, regionId: null, createdAt: serverTimestamp() });
+    for (const kind of ['reply', 'profile', 'photo', 'place-photo', 'itinerary']) await assertSucceeds(setDoc(doc(as('ann'), `users/ann/my_reports/${kind}_t1`), mine(kind)));
+  });
+}
+
 await env.cleanup();
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 process.exit(failed ? 1 : 0);

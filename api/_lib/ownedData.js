@@ -44,6 +44,14 @@ export const BY_FIELD = [
   // Tips you reported on other people's posts (api/tips.js reportTip).
   // The tip keeps its reportCount, so a tip your report hid stays hidden.
   ['tip_reports', 'uid'],
+  // The moderation queue (api/_lib/moderationQueue.js, docs/moderation.md).
+  // Reports you filed go, like tip_reports: the content keeps its own
+  // reportedBy or reportCount, so what your report hid stays hidden until
+  // the owner decides. Queue docs about your content (ownerUid) go too:
+  // they hold copies of your text (a held reply, a reported comment), which
+  // leave with your account.
+  ['reports', 'reporterUid'],
+  ['reports', 'ownerUid'],
   // Reputation events (api/_lib/reputationJob.js): your marks and visits
   // on other people's tips, and theirs on yours. The nightly job drops
   // events naming a deleted account too; this doesn't wait for it.
@@ -77,6 +85,7 @@ export const EXPORT_SKIP = {
   follow_alerted: "a server log of follow alerts, keyed by the other person's uid",
   'friend_edges.friend': "the other person's copy of a friendship (yours is friend_edges.owner)",
   'blocks.blockedUid': 'would show who blocked you',
+  'reports.ownerUid': 'would show who reported you (each queue doc names its reporter)',
   'invite_pairs.to': "the other person's one-a-day invite stamp, not your data",
   reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
   'photo_check_claims.userId': 'a server-only lock held while a photo is checked (photoClaim.js); what it paid is in photo_bonuses, community_photo_bonuses and mission_photos',

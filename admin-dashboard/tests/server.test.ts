@@ -227,6 +227,30 @@ describe('jobs proxy', () => {
   });
 });
 
+describe('moderation queue decisions', () => {
+  it('pass through only with a known kind, a clean target id and a known decision', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const opts = (params: unknown) => ({ appUrl: 'https://app.example', secret: 's', fetchImpl: fetchImpl as never, params });
+    expect((await forwardJob('report-decide', opts({ kind: 'review', targetId: 'u1_bell', decision: 'remove', extra: 'x' }))).status).toBe(200);
+    expect(JSON.parse(String((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ action: 'report-decide', kind: 'review', targetId: 'u1_bell', decision: 'remove' });
+    expect((await forwardJob('report-decide', opts({ kind: 'reply-held', targetId: 'u1_bell/r9', decision: 'dismiss' }))).status).toBe(200);
+    for (const params of [
+      { kind: 'review', targetId: 'u1_bell', decision: 'nuke' },
+      { kind: 'nope', targetId: 'u1_bell', decision: 'remove' },
+      { kind: 'review', targetId: 'u1/../x', decision: 'remove' },
+      { kind: 'review', targetId: 'u1_bell/r1', decision: 'remove' },
+      { kind: 'reply', targetId: 'u1_bell', decision: 'remove' },
+      { kind: 'reply', targetId: 'u1_bell/..', decision: 'remove' },
+      {},
+    ]) {
+      expect((await forwardJob('report-decide', opts(params))).status).toBe(400);
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    await forwardJob('reports-queue', opts({ kind: 'review' }));
+    expect(JSON.parse(String((fetchImpl.mock.calls[2] as unknown as [string, RequestInit])[1].body))).toEqual({ action: 'reports-queue' });
+  });
+});
+
 const { privateKey: TEST_PEM } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
 const TEST_ACCOUNT = { type: 'service_account', project_id: 'landmark-hunters-284ab', private_key_id: 'kid1', private_key: TEST_PEM, client_email: 'svc@landmark-hunters-284ab.iam.gserviceaccount.com' };
 

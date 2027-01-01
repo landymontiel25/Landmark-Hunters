@@ -12,7 +12,11 @@ const cityArrivals = vi.fn(async () => ({ open: 2, matched: 1, notified: 1, push
 vi.mock('./_lib/cityArrivals.js', () => ({ runCityArrivals: (...a) => cityArrivals(...a) }));
 const privateBackfill = vi.fn(async () => ({ checked: 3, moved: 2, failed: 0, stoppedEarly: false }));
 vi.mock('./_lib/privateProfileBackfill.js', () => ({ backfillPrivateProfiles: (...a) => privateBackfill(...a) }));
-vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => ({}), SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
+const reportsQueue = vi.fn(async () => ({ rows: [{ key: 'review:a_b' }] }));
+const decideReport = vi.fn(async () => ({ status: 200, body: { ok: true, closed: 1 } }));
+vi.mock('./_lib/moderationQueue.js', () => ({ reportsQueue: (...a) => reportsQueue(...a), decideReport: (...a) => decideReport(...a), closeTipReports: async () => 0 }));
+const fakeAuth = vi.hoisted(() => ({ disableUser: async () => true }));
+vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => ({}), adminAuth: async () => fakeAuth, SERVICE_ACCOUNT_MISSING: 'FIREBASE_SERVICE_ACCOUNT is not set' }));
 const { default: handler, secretOk, ADMIN_JOBS_FAILURES } = await import('./admin-jobs.js');
 const { resetRateLimitsForTests } = await import('./_lib/rateLimit.js');
 
@@ -34,6 +38,18 @@ describe('api/admin-jobs (server to server from the admin dashboard)', () => {
     expect((await call({ authorization: 'Bearer wrong!' }, { action: 'mapr-run' })).code).toBe(401);
     delete process.env.ADMIN_JOBS_SECRET;
     expect((await call({ authorization: 'Bearer s3cret' }, { action: 'mapr-run' })).code).toBe(503);
+  });
+
+  it('serves the moderation queue and its decisions (docs/moderation.md); only eject gets the Auth helper', async () => {
+    const auth = { authorization: 'Bearer s3cret' };
+    const q = await call(auth, { action: 'reports-queue' });
+    expect(q.code).toBe(200);
+    expect(q.body).toEqual({ rows: [{ key: 'review:a_b' }] });
+    const d = await call(auth, { action: 'report-decide', kind: 'review', targetId: 'a_b', decision: 'remove' });
+    expect(d.code).toBe(200);
+    expect(decideReport).toHaveBeenLastCalledWith({}, { kind: 'review', targetId: 'a_b', decision: 'remove' }, { auth: null });
+    await call(auth, { action: 'report-decide', kind: 'profile', targetId: 'u1', decision: 'eject' });
+    expect(decideReport).toHaveBeenLastCalledWith({}, { kind: 'profile', targetId: 'u1', decision: 'eject' }, { auth: fakeAuth });
   });
 
   it('runs each action with the secret', async () => {
