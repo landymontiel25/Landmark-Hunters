@@ -126,7 +126,7 @@ export const TURNED_OFF = [
   {
     name: 'Add a Landmark (Landmarks tab)',
     hides: 'The "Add a Landmark" button under the search box on the Landmarks tab.',
-    keeps: 'The Add Landmark page still exists.',
+    keeps: 'The Add a landmark page still exists. Since 2027-01-01 it saves a private place to My Places (only you see it unless you share it, no points), never a public landmark.',
     since: '2026-10-26',
     pr: 741,
     file: 'src/screens/LandmarkSelection.jsx',

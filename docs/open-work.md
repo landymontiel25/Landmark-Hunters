@@ -259,11 +259,28 @@ the PR that finishes it.
   read access (collection group query, index in firestore.indexes.json);
   a recipient's saved copy is `sv_{creatorUid}_{placeId}` (no duplicates).
   Group trips take the creator's place as a `private:{uid}:{placeId}` stop
-  (`addPrivateGroupStop`, rules check shape and sharing). Left to do: the
-  UI, APP_HELP once it ships, and calling `syncPrivateStopSharing` from the
-  creator's client so members who join later get read access. `sharedWith`
+  (`addPrivateGroupStop`, rules check shape and sharing). `sharedWith`
   isn't limited to friends in the rules (rules can't loop); recipients'
   client filters words, and notices stay friends only.
+- **UI (2027-01-01, branch b13/my-places):** `PrivatePlaceForm` (create and
+  edit: name, description, photo, category, draggable pin on a small
+  Leaflet map loaded lazily from `PrivatePinMap`, notes; create dedupes with
+  "Updated your existing place"). `/add-landmark` now saves a PRIVATE place
+  through it (no `custom_landmarks` write, no AI verify, no points; the
+  public submit path is gone from the screen, `customLandmarks.js` stays for
+  reading old ones). My Places: inline Rename, Edit, photo thumbnails,
+  live Share / Unshare per person or all, Remove (also unshares; Undo keeps
+  the words, not the photo or sharing), "Shared with me" (save once to the
+  sv_ copy; check in and rate go on your copy), Add to group trip, and
+  `?place=<id>` / `state.focusId` focus. GroupTrip: private stops under
+  "Private places" in Your Route for every member (`PrivateGroupStop`),
+  creator-only Edit, members check in and rate on their own copy,
+  `syncPrivateStopSharing` on load for the creator. Left to do: private
+  stops aren't in the route's drag order or sort (they aren't in
+  `landmarkIds`); dead code from the old public add path
+  (`api/verify-landmark`, `duplicateLandmarkCheck`, `adoptResolvedName`)
+  could be removed once nothing else uses it; Mapr chat's "make a landmark
+  here" still creates a public one.
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2

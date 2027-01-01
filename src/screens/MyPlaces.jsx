@@ -8,8 +8,10 @@ import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { friendlyError } from '../lib/friendlyError';
 import { streetAddress } from '../lib/geocode';
 import { usePrivatePlaces } from '../lib/usePrivatePlaces';
+import { getUserProfile } from '../lib/friends';
+import { listMyGroupTrips, addPrivateGroupStop } from '../lib/groupTrips';
+import { groupTripName } from '../lib/tripNames';
 import {
-  PRIVATE_PLACE_KINDS,
   PRIVATE_NAME_MAX,
   PRIVATE_ADDRESS_MAX,
   PRIVATE_NOTE_MAX,
@@ -23,7 +25,11 @@ import {
   logPrivateVisit,
   privateCheckInStatus,
   privateTripStop,
-  sharePrivatePlace,
+  privateCopyId,
+  sharePlaceWith,
+  unsharePlace,
+  subscribeSharedWithMe,
+  sharedFromLive,
   readSharedPlace,
   saveSharedPlace,
   myUsername,
@@ -31,53 +37,39 @@ import {
 import DirectionsButton from '../components/DirectionsButton';
 import SwipeableRow from '../components/SwipeableRow';
 import AddMemberSheet from '../components/AddMemberSheet';
+import PrivatePlaceForm, { KindPicker } from '../components/PrivatePlaceForm';
+import StarRating from '../components/PrivateStars';
 import { useConfirm } from '../components/ConfirmSheet';
 import './MyPlaces.css';
 
 const errText = (e, fallback) => e?.userMessage || friendlyError(e, fallback);
+const LOSE_IT = "They'll lose it unless they saved their own copy.";
 
-function KindPicker({ value, onChange, idPrefix }) {
-  return (
-    <div className="mp-kinds" role="radiogroup" aria-label="Kind of place">
-      {PRIVATE_PLACE_KINDS.map((k) => (
-        <button
-          key={k.id}
-          type="button"
-          role="radio"
-          id={`${idPrefix}-${k.id}`}
-          aria-checked={value === k.id}
-          className={`mp-chip${value === k.id ? ' is-on' : ''}`}
-          onClick={() => onChange(k.id)}
-        >
-          <span aria-hidden="true">{k.icon} </span>
-          {k.label}
-        </button>
-      ))}
-    </div>
-  );
+// @username (or the name they go by) for each uid, looked up once each:
+// who a place is shared with, who shared one with you. Unknown stays out
+// (the caller says "someone").
+function usePeopleNames(uids) {
+  const [names, setNames] = useState({});
+  const key = [...new Set((uids || []).filter(Boolean))].sort().join(',');
+  useEffect(() => {
+    let live = true;
+    const missing = key ? key.split(',').filter((u) => !(u in names)) : [];
+    if (!missing.length) return undefined;
+    Promise.all(
+      missing.map((u) =>
+        Promise.resolve()
+          .then(() => getUserProfile(u))
+          .then((p) => [u, { username: p?.username || '', label: p?.username ? `@${p.username}` : p?.displayName || '' }])
+          .catch(() => [u, { username: '', label: '' }])
+      )
+    ).then((pairs) => live && setNames((cur) => ({ ...cur, ...Object.fromEntries(pairs) })));
+    return () => {
+      live = false;
+    };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return names;
 }
-
-// Your own 1 to 5 stars for a place: filled and empty stars (shape, not
-// color), each a button with its own VoiceOver name. Tapping your current
-// rating clears it.
-function StarRating({ name, value, onRate }) {
-  return (
-    <div className="mp-stars" role="group" aria-label={`Your rating for ${name}`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          className="mp-star"
-          aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`}
-          aria-pressed={value != null && n <= value}
-          onClick={() => onRate(value === n ? null : n)}
-        >
-          {value != null && n <= value ? '★' : '☆'}
-        </button>
-      ))}
-    </div>
-  );
-}
+const handle = (names, u) => names[u]?.label || 'someone';
 
 function visitLine(p) {
   const n = Array.isArray(p.visits) ? p.visits.length : 0;
@@ -232,8 +224,10 @@ function AddPlaceForm({ uid }) {
 }
 
 // A place a friend shared with you (from its notification): run through
-// the word filter (readSharedPlace) before any of it shows.
-function SharedPlaceCard({ uid, notice, onDone }) {
+// the word filter (readSharedPlace) before any of it shows. Saving it is
+// your own copy, one per place (sv_ id): saved already, the button
+// updates that copy instead of adding a second.
+function SharedPlaceCard({ uid, notice, places, onDone }) {
   const toast = useToast();
   const shared = useMemo(() => readSharedPlace(notice), [notice]);
   const [busy, setBusy] = useState(false);
@@ -247,11 +241,12 @@ function SharedPlaceCard({ uid, notice, onDone }) {
       </section>
     );
   }
+  const saved = !!(shared.placeId && shared.from.uid && places.some((p) => p.id === privateCopyId(shared.from.uid, shared.placeId)));
   const save = async () => {
     setBusy(true);
     try {
-      await saveSharedPlace(uid, shared);
-      toast?.show(`Saved ${shared.name} to My Places.`, { tone: 'success' });
+      await saveSharedPlace(uid, shared, { existing: places });
+      toast?.show(saved ? `Updated your copy of ${shared.name}.` : `Saved ${shared.name} to My Places.`, { tone: 'success' });
       onDone();
     } catch (e) {
       toast?.show(errText(e, "Couldn't save that place. Try again."));
@@ -269,9 +264,10 @@ function SharedPlaceCard({ uid, notice, onDone }) {
       {shared.address && <p className="mp-meta">{shared.address}</p>}
       {shared.note && <p className="mp-note">{shared.note}</p>}
       {shared.filtered && <p className="mp-meta">Part of this share was hidden by our word filter.</p>}
+      {saved && <p className="mp-meta">Saved in My Places</p>}
       <div className="mp-actions">
         <button type="button" className="btn btn-ghost btn-sm" onClick={save} disabled={busy}>
-          {busy ? 'Saving…' : 'Save to My Places'}
+          {busy ? 'Saving…' : saved ? 'Update my copy' : 'Save to My Places'}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>
           Not now
@@ -281,24 +277,204 @@ function SharedPlaceCard({ uid, notice, onDone }) {
   );
 }
 
-function PlaceRow({ uid, place, focused, onShare }) {
+// Check in at a place: only within PRIVATE_CHECKIN_METERS, said plainly
+// when you're not. -> true when you're there.
+function useCheckInGate() {
   const toast = useToast();
   const { coords } = useGeo();
   const { units } = useUnits();
+  return (place) => {
+    const { ok, meters } = privateCheckInStatus(place, coords);
+    if (ok) return coords;
+    toast?.show(
+      meters == null
+        ? "We don't have your location yet. Check in once Location is on."
+        : `You're ${formatDistance(meters, units)} away. Check in when you're at ${place.name}.`,
+      { tone: 'info' }
+    );
+    return null;
+  };
+}
+
+// A place someone shares with you, live (subscribeSharedWithMe), read only:
+// only its creator changes it. Save to My Places, Check in and Rate all go
+// on your own copy (sv_{creator}_{place}), made the first time you need
+// it; the creator's doc is never written.
+function SharedWithMeCard({ uid, row, places, names, focused }) {
+  const toast = useToast();
+  const gate = useCheckInGate();
+  const [busy, setBusy] = useState(false);
+  const copy = places.find((p) => p.id === privateCopyId(row.ownerUid, row.id)) || null;
+  const from = handle(names, row.ownerUid);
+  const k = kindOf(row.kind);
+  const saveCopy = () => saveSharedPlace(uid, sharedFromLive(row, names[row.ownerUid]?.username || ''), { existing: places });
+  const myCopyId = async () => (copy ? copy.id : saveCopy());
+
+  const run = async (fn, fail) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      toast?.show(errText(e, fail));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = () =>
+    run(async () => {
+      await saveCopy();
+      toast?.show(copy ? `Updated your copy of ${row.name}.` : `Saved ${row.name} to My Places.`, { tone: 'success' });
+    }, "Couldn't save that place. Try again.");
+  const checkIn = () => {
+    const at = gate(row);
+    if (!at) return;
+    run(async () => {
+      const id = await myCopyId();
+      const mine = places.find((p) => p.id === id) || { id, name: row.name, visits: [] };
+      await logPrivateVisit(uid, { ...mine, lat: row.lat, lng: row.lng }, at);
+      toast?.show("Visit saved on your own copy. Private places don't earn points.", { tone: 'success' });
+    }, "Couldn't save that visit. Try again.");
+  };
+  const rate = (stars) =>
+    run(async () => {
+      const id = await myCopyId();
+      await ratePrivatePlace(uid, id, stars);
+    }, "Couldn't save your rating. Try again.");
+
+  return (
+    <article className={`card mp-row mp-live${focused ? ' is-focused' : ''}`} id={`mp-shared-${row.ownerUid}-${row.id}`} aria-label={`${row.name}, shared by ${from}`}>
+      <div className="mp-row-head">
+        {row.photoURL && <img className="mp-thumb" src={row.photoURL} alt={`Photo of ${row.name}`} />}
+        <div className="mp-row-title">
+          <h3 className="mp-name">
+            <span aria-hidden="true">{k.icon} </span>
+            {row.name}
+          </h3>
+          <p className="mp-meta">
+            {k.label}
+            {row.address ? `, ${row.address}` : ''}
+          </p>
+          <p className="mp-meta">Shared by {from}</p>
+        </div>
+      </div>
+      {row.description ? <p className="mp-note">{row.description}</p> : null}
+      {row.filtered && <p className="mp-meta">Part of this place was hidden by our word filter.</p>}
+      <StarRating name={row.name} value={copy?.myRating ?? null} onRate={rate} />
+      {copy && <p className="mp-meta">Saved in My Places. {visitLine(copy)}</p>}
+      <div className="mp-actions">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={save} disabled={busy} aria-label={copy ? `Update your copy of ${row.name}` : `Save ${row.name} to My Places`}>
+          {copy ? 'Saved · Update' : 'Save to My Places'}
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={checkIn} disabled={busy} aria-label={`Check in at ${row.name}, privately`}>
+          Check in
+        </button>
+        <DirectionsButton place={row} name={row.name} lat={row.lat} lng={row.lng} className="btn btn-ghost btn-sm">
+          Directions
+        </DirectionsButton>
+      </div>
+    </article>
+  );
+}
+
+// Pick one of your group trips for a place: it goes on the trip as a
+// private stop, shared with every member (addPrivateGroupStop).
+function GroupTripPicker({ uid, place, onClose }) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [trips, setTrips] = useState(null);
+  const [error, setError] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() => listMyGroupTrips(uid))
+      .then((all) => live && setTrips(Array.isArray(all) ? all : []))
+      .catch((e) => {
+        if (!live) return;
+        setTrips([]);
+        setError(e);
+      });
+    return () => {
+      live = false;
+    };
+  }, [uid]);
+  const onTrip = (t) => (t.places || []).some((s) => s?.id === `private:${uid}:${place.id}`);
+  const pick = async (t) => {
+    if (busyId) return;
+    setBusyId(t.id);
+    try {
+      await addPrivateGroupStop(t, uid, place);
+      toast?.show(`Added ${place.name} to ${groupTripName(t)}. Everyone on the trip can see it. Private places don't earn points.`, {
+        tone: 'success',
+        actionLabel: 'Open',
+        onAction: () => navigate(`/group/${t.id}`),
+      });
+      onClose();
+    } catch (e) {
+      toast?.show(errText(e, "Couldn't add it to that trip. Try again."));
+    } finally {
+      setBusyId(null);
+    }
+  };
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card mp-sheet" role="dialog" aria-modal="true" aria-labelledby="mp-group-title" onClick={(e) => e.stopPropagation()}>
+        <h3 id="mp-group-title" style={{ marginTop: 0 }}>
+          Add {place.name} to a group trip
+        </h3>
+        <p className="screen-subtitle" style={{ marginTop: 0 }}>
+          Everyone on the trip can see it and check in for themselves. Only you can change it.
+        </p>
+        {trips === null && <p className="mp-meta">Loading your group trips…</p>}
+        {error && <p className="mp-error">{friendlyError(error, "Couldn't load your group trips.")}</p>}
+        {trips && !error && trips.length === 0 && <p className="mp-meta">You're not on a group trip yet. Start one from the Itinerary tab.</p>}
+        <div className="mp-trip-list">
+          {(trips || []).map((t) => (
+            <button key={t.id} type="button" className="btn btn-ghost btn-block" disabled={!!busyId || onTrip(t)} onClick={() => pick(t)}>
+              {groupTripName(t)}
+              {onTrip(t) ? ' · On this trip' : busyId === t.id ? ' · Adding…' : ''}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) {
+  const toast = useToast();
+  const gate = useCheckInGate();
   const { addPlace } = useTrip();
   const navigate = useNavigate();
   const { confirm, node: confirmNode } = useConfirm();
-  const [editing, setEditing] = useState(null); // { name, kind, note }
+  const [mode, setMode] = useState(null); // null | 'rename' | 'edit'
+  const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const k = kindOf(place.kind);
+  const isCopy = !!place.sharedFrom;
+  const sharedWith = Array.isArray(place.sharedWith) ? place.sharedWith : [];
 
-  const saveEdit = async () => {
+  const startRename = () => {
+    setDraft(place.name);
+    setMode('rename');
+  };
+  const saveRename = async (e) => {
+    e?.preventDefault();
+    if (busy || !draft.trim()) return;
+    if (draft.trim() === place.name) {
+      setMode(null);
+      return;
+    }
     setBusy(true);
     try {
-      await updatePrivatePlace(uid, place.id, editing);
-      setEditing(null);
-    } catch (e) {
-      toast?.show(errText(e, "Couldn't save your changes. Try again."));
+      await updatePrivatePlace(uid, place.id, { name: draft });
+      setMode(null);
+      toast?.show(`Renamed to ${draft.trim()}. Only you see this name.`, { tone: 'success' });
+    } catch (err) {
+      toast?.show(errText(err, "Couldn't rename it. Try again."));
     } finally {
       setBusy(false);
     }
@@ -307,15 +483,19 @@ function PlaceRow({ uid, place, focused, onShare }) {
     ratePrivatePlace(uid, place.id, stars).catch((e) => toast?.show(errText(e, "Couldn't save your rating. Try again.")));
   const remove = async () => {
     const ok = await confirm({
-      title: `Delete ${place.name}?`,
-      body: 'It comes off My Places, with its note, rating and visits. This removes it from your account.',
-      confirmLabel: 'Delete',
+      title: `Remove ${place.name} from My Places?`,
+      body: [
+        'It comes off My Places, with its note, rating and visits.',
+        sharedWith.length ? `It's also unshared with the ${sharedWith.length === 1 ? 'person' : `${sharedWith.length} people`} you shared it with. ${LOSE_IT}` : null,
+        place.photoURL && !isCopy ? 'Its photo is deleted too.' : null,
+      ],
+      confirmLabel: 'Remove',
       cancelLabel: 'Keep it',
     });
     if (!ok) return;
     try {
-      await deletePrivatePlace(uid, place.id);
-      toast?.show(`Deleted ${place.name}.`, {
+      await deletePrivatePlace(uid, place.id, place);
+      toast?.show(`Removed ${place.name}.`, {
         tone: 'info',
         actionLabel: 'Undo',
         onAction: () =>
@@ -327,11 +507,29 @@ function PlaceRow({ uid, place, focused, onShare }) {
             source: place.source,
             kind: place.kind,
             note: place.note,
+            description: place.description,
+            photoURL: place.sharedFrom ? place.photoURL : null,
             sharedFrom: place.sharedFrom || null,
           }).catch(() => {}),
       });
     } catch (e) {
-      toast?.show(errText(e, `Couldn't delete ${place.name}. Try again.`));
+      toast?.show(errText(e, `Couldn't remove ${place.name}. Try again.`));
+    }
+  };
+  const unshare = async (who) => {
+    const all = who === 'all';
+    const ok = await confirm({
+      title: all ? `Stop sharing ${place.name} with everyone?` : `Stop sharing ${place.name} with ${handle(names, who)}?`,
+      body: LOSE_IT,
+      confirmLabel: 'Unshare',
+      cancelLabel: 'Keep sharing',
+    });
+    if (!ok) return;
+    try {
+      await unsharePlace(uid, place, who);
+      toast?.show(all ? `${place.name} isn't shared with anyone now.` : `Stopped sharing ${place.name} with ${handle(names, who)}.`, { tone: 'success' });
+    } catch (e) {
+      toast?.show(errText(e, "Couldn't unshare it. Try again."));
     }
   };
   const addToTrip = () => {
@@ -348,19 +546,11 @@ function PlaceRow({ uid, place, focused, onShare }) {
     });
   };
   const checkIn = async () => {
-    const { ok, meters } = privateCheckInStatus(place, coords);
-    if (!ok) {
-      toast?.show(
-        meters == null
-          ? "We don't have your location yet. Check in once Location is on."
-          : `You're ${formatDistance(meters, units)} away. Check in when you're at ${place.name}.`,
-        { tone: 'info' }
-      );
-      return;
-    }
+    const at = gate(place);
+    if (!at) return;
     setBusy(true);
     try {
-      await logPrivateVisit(uid, place, coords);
+      await logPrivateVisit(uid, place, at);
       toast?.show(`Visit saved. Private visits don't earn points or count on leaderboards.`, { tone: 'success' });
     } catch (e) {
       toast?.show(errText(e, "Couldn't save that visit. Try again."));
@@ -371,50 +561,78 @@ function PlaceRow({ uid, place, focused, onShare }) {
 
   return (
     <SwipeableRow
-      disabled={!!editing}
+      disabled={!!mode}
       style={{ marginBottom: 12, '--swipe-radius': 'var(--radius-md)' }}
-      actions={[{ label: 'Delete', tone: 'destructive', onAction: remove }]}
+      actions={[{ label: 'Remove', tone: 'destructive', onAction: remove }]}
     >
       <article className={`card mp-row${focused ? ' is-focused' : ''}`} aria-label={place.name} id={`mp-${place.id}`}>
-        {editing ? (
+        {mode === 'edit' ? (
           <div className="mp-edit">
-            <label className="mp-field">
-              <span className="mp-field-label">Name</span>
-              <input
-                type="text"
-                value={editing.name}
-                maxLength={PRIVATE_NAME_MAX}
-                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-              />
-            </label>
-            <KindPicker value={editing.kind} onChange={(v) => setEditing({ ...editing, kind: v })} idPrefix={`mp-edit-${place.id}`} />
-            <label className="mp-field">
-              <span className="mp-field-label">Note</span>
-              <textarea rows={3} maxLength={PRIVATE_NOTE_MAX} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} />
-            </label>
-            <div className="mp-actions">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={saveEdit} disabled={busy || !editing.name.trim()}>
-                Save changes
-              </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>
-                Cancel
-              </button>
-            </div>
+            <PrivatePlaceForm uid={uid} mode="edit" place={place} existing={places} idPrefix={`mp-edit-${place.id}`} onSaved={() => setMode(null)} onCancel={() => setMode(null)} />
           </div>
         ) : (
           <>
-            <h3 className="mp-name">
-              <span aria-hidden="true">{k.icon} </span>
-              {place.name}
-            </h3>
-            <p className="mp-meta">
-              {k.label}
-              {place.address ? `, ${place.address}` : ''}
-            </p>
-            {place.sharedFrom?.name && <p className="mp-meta">Shared by @{place.sharedFrom.name}</p>}
-            {place.note ? <p className="mp-note">{place.note}</p> : null}
+            <div className="mp-row-head">
+              {place.photoURL && <img className="mp-thumb" src={place.photoURL} alt={`Photo of ${place.name}`} />}
+              <div className="mp-row-title">
+                {mode === 'rename' ? (
+                  <form className="mp-rename" onSubmit={saveRename}>
+                    <label className="mp-field">
+                      <span className="mp-field-label">New name</span>
+                      <input type="text" name="mp-rename" value={draft} maxLength={PRIVATE_NAME_MAX} autoComplete="off" autoFocus onChange={(e) => setDraft(e.target.value)} />
+                    </label>
+                    <div className="mp-actions">
+                      <button type="submit" className="btn btn-ghost btn-sm" disabled={busy || !draft.trim()}>
+                        Save name
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMode(null)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <h3 className="mp-name">
+                    <span aria-hidden="true">{k.icon} </span>
+                    {place.name}
+                  </h3>
+                )}
+                <p className="mp-meta">
+                  {k.label}
+                  {place.address ? `, ${place.address}` : ''}
+                </p>
+              </div>
+              {mode !== 'rename' && (
+                <button type="button" className="btn btn-ghost btn-sm mp-rename-btn" onClick={startRename} aria-label={`Rename ${place.name}`}>
+                  Rename
+                </button>
+              )}
+            </div>
+            {place.sharedFrom?.name && <p className="mp-meta">Shared by @{place.sharedFrom.name}. This copy is yours.</p>}
+            {place.description ? <p className="mp-note">{place.description}</p> : null}
+            {place.note ? <p className="mp-note mp-my-note">{place.note}</p> : null}
             <StarRating name={place.name} value={place.myRating ?? null} onRate={rate} />
             <p className="mp-meta">{visitLine(place)}</p>
+            {sharedWith.length > 0 && (
+              <div className="mp-shared-with" aria-label={`Who can see ${place.name}`} role="group">
+                <p className="mp-meta">Shared with</p>
+                <ul className="mp-people">
+                  {sharedWith.map((u) => (
+                    <li key={u}>
+                      <span>{handle(names, u)}</span>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => unshare(u)} aria-label={`Unshare with ${handle(names, u)}`}>
+                        Unshare
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mp-meta">{LOSE_IT}</p>
+                {sharedWith.length > 1 && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => unshare('all')} aria-label={`Unshare ${place.name} with everyone`}>
+                    Unshare all
+                  </button>
+                )}
+              </div>
+            )}
             <div className="mp-actions">
               <button type="button" className="btn btn-ghost btn-sm" onClick={checkIn} disabled={busy} aria-label={`Check in at ${place.name}, privately`}>
                 Check in
@@ -422,22 +640,22 @@ function PlaceRow({ uid, place, focused, onShare }) {
               <button type="button" className="btn btn-ghost btn-sm" onClick={addToTrip} aria-label={`Add ${place.name} to your itinerary`}>
                 Add to trip
               </button>
+              {!isCopy && (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => onGroupTrip(place)} aria-label={`Add ${place.name} to a group trip`}>
+                  Add to group trip
+                </button>
+              )}
               <DirectionsButton place={place} name={place.name} lat={place.lat} lng={place.lng} className="btn btn-ghost btn-sm">
                 Directions
               </DirectionsButton>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => onShare(place)} aria-label={`Share ${place.name} with a friend`}>
                 Share
               </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setEditing({ name: place.name, kind: place.kind || 'other', note: place.note || '' })}
-                aria-label={`Edit ${place.name}`}
-              >
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMode('edit')} aria-label={`Edit ${place.name}`}>
                 Edit
               </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={remove} aria-label={`Delete ${place.name}`}>
-                Delete
+              <button type="button" className="btn btn-ghost btn-sm" onClick={remove} aria-label={`Remove ${place.name} from My Places`}>
+                Remove
               </button>
             </div>
           </>
@@ -449,7 +667,8 @@ function PlaceRow({ uid, place, focused, onShare }) {
 }
 
 // My Places: places only you can see (a hotel, a restaurant, a hidden
-// gem). Reached from Itinerary's Favorites, a pin on the Map, and a shared
+// gem), unless you share one. Reached from Itinerary's Favorites, a pin on
+// the Map, Add a landmark, a group trip's private stop, and a shared
 // place's notification.
 export default function MyPlaces() {
   const { user } = useAuth();
@@ -458,23 +677,34 @@ export default function MyPlaces() {
   const navigate = useNavigate();
   const { uid, places, ready, error } = usePrivatePlaces();
   const [sharing, setSharing] = useState(null); // the place being shared
+  const [grouping, setGrouping] = useState(null); // the place going on a group trip
+  const [sharedRows, setSharedRows] = useState([]);
   const incoming = location.state?.sharedNotice || null;
-  const focusId = location.state?.focusId || null;
+  // The place to scroll to and ring: from the Map's pin card
+  // (/my-places?place=<id>), Add a landmark, or a group trip's private stop.
+  const focusId = location.state?.focusId || new URLSearchParams(location.search || '').get('place') || null;
+
+  useEffect(() => {
+    if (!uid) return undefined;
+    return subscribeSharedWithMe(uid, setSharedRows, () => setSharedRows([]));
+  }, [uid]);
+  const names = usePeopleNames([...places.flatMap((p) => (Array.isArray(p.sharedWith) ? p.sharedWith : [])), ...sharedRows.map((r) => r.ownerUid)]);
 
   useEffect(() => {
     if (!focusId || !ready) return;
     document.getElementById(`mp-${focusId}`)?.scrollIntoView?.({ block: 'center' });
-  }, [focusId, ready]);
+  }, [focusId, ready, sharedRows.length]);
 
   const clearIncoming = () => navigate(location.pathname, { replace: true, state: null });
 
+  // Live: they can open it while it's shared, and get a notice (friends only).
   const shareTo = async ({ uid: toUid, name }) => {
     const place = sharing;
     try {
       const username = await myUsername(uid);
-      await sharePrivatePlace({ toUid, place, username });
+      await sharePlaceWith(uid, place, toUid, { username });
       setSharing(null);
-      toast?.show(`Shared ${place.name} with ${name ? `@${name}` : 'your friend'}.`, { tone: 'success' });
+      toast?.show(`Shared ${place.name} with ${name ? `@${name}` : 'your friend'}. They can see it until you unshare it.`, { tone: 'success' });
     } catch (e) {
       toast?.show(errText(e, "Couldn't share that place. Try again."));
     }
@@ -496,29 +726,44 @@ export default function MyPlaces() {
       <p className="nl-label">Only you see these</p>
       <h1 className="screen-title">My Places</h1>
       <p className="screen-subtitle">
-        Your hotel, a restaurant, a hidden gem. They show on your map and can go on your trips, but never on anyone else's, in search, or on a leaderboard.
+        Your hotel, a restaurant, a hidden gem. They show on your map and can go on your trips, but never on anyone else's, in search, or on a leaderboard, unless you share one. They don't earn points.
       </p>
 
-      {incoming && <SharedPlaceCard uid={uid} notice={incoming} onDone={clearIncoming} />}
+      {incoming && <SharedPlaceCard uid={uid} notice={incoming} places={places} onDone={clearIncoming} />}
 
       <AddPlaceForm uid={uid} />
+      <Link className="btn btn-ghost btn-block mp-pin-link" to="/add-landmark">
+        Drop a pin instead, with a photo and a description
+      </Link>
 
       <h2 className="mp-section">Your places</h2>
       {error && <p className="mp-error">{friendlyError(error, "Couldn't load your places.")}</p>}
       {!ready && <p className="screen-subtitle">Loading…</p>}
       {ready && !error && places.length === 0 && <p className="screen-subtitle">Nothing here yet. Add your first place above.</p>}
       {places.map((p) => (
-        <PlaceRow key={p.id} uid={uid} place={p} focused={p.id === focusId} onShare={setSharing} />
+        <PlaceRow key={p.id} uid={uid} place={p} places={places} names={names} focused={p.id === focusId} onShare={setSharing} onGroupTrip={setGrouping} />
       ))}
+
+      {sharedRows.length > 0 && (
+        <>
+          <h2 className="mp-section">Shared with me</h2>
+          <p className="screen-subtitle">Places people shared with you. Only they can change them. Save one to keep your own copy; checking in and rating go on your copy.</p>
+          {sharedRows.map((r) => (
+            <SharedWithMeCard key={`${r.ownerUid}/${r.id}`} uid={uid} row={r} places={places} names={names} focused={focusId === `shared-${r.ownerUid}-${r.id}`} />
+          ))}
+        </>
+      )}
 
       {sharing && (
         <AddMemberSheet
           title={`Share ${sharing.name}`}
-          alreadyText="You can't share with them."
+          excludeUids={Array.isArray(sharing.sharedWith) ? sharing.sharedWith : []}
+          alreadyText="It's already shared with them."
           onPick={shareTo}
           onClose={() => setSharing(null)}
         />
       )}
+      {grouping && <GroupTripPicker uid={uid} place={grouping} onClose={() => setGrouping(null)} />}
     </div>
   );
 }
