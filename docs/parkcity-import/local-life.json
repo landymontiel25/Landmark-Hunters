@@ -1,0 +1,166 @@
+{
+ "category": "local-life",
+ "count": 10,
+ "commonsPhotos": 0,
+ "commonsPhotoPct": 0,
+ "withFacts": 1,
+ "withHours": 2,
+ "photoSkips": [],
+ "sample": [
+  {
+   "id": "osm-w227961378",
+   "name": "The Marquis",
+   "topic": "bar",
+   "lat": 40.643642,
+   "lng": -111.496227,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/way/227961378"
+  },
+  {
+   "id": "osm-n11682852068",
+   "name": "Premiere Bar and Lounge",
+   "topic": "bar",
+   "lat": 40.641982,
+   "lng": -111.494744,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/11682852068"
+  },
+  {
+   "id": "osm-n1203940358",
+   "name": "Flanagan's",
+   "topic": "pub",
+   "lat": 40.643782,
+   "lng": -111.495761,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/1203940358"
+  },
+  {
+   "id": "osm-n11961607758",
+   "name": "The Star Bar",
+   "topic": "bar",
+   "lat": 40.641334,
+   "lng": -111.49472,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/11961607758"
+  },
+  {
+   "id": "osm-w227967876",
+   "name": "Top of Main Brew Pub",
+   "topic": "pub",
+   "lat": 40.641821,
+   "lng": -111.494497,
+   "photo": false,
+   "facts": [
+    "Top of Main Brew Pub brews its own beer.",
+    "Top of Main Brew Pub is wheelchair accessible."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/227967876"
+  },
+  {
+   "id": "osm-n4299141277",
+   "name": "The Cabin",
+   "topic": "pub",
+   "lat": 40.643603,
+   "lng": -111.496031,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/4299141277"
+  },
+  {
+   "id": "osm-n14060836109",
+   "name": "The Pool House",
+   "topic": "bar",
+   "lat": 40.683587,
+   "lng": -111.556067,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/14060836109"
+  },
+  {
+   "id": "osm-n9941067395",
+   "name": "Boneyard Saloon",
+   "topic": "bar",
+   "lat": 40.661182,
+   "lng": -111.503996,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/9941067395"
+  },
+  {
+   "id": "osm-n11163681106",
+   "name": "710 Bodega Tapas and Wine",
+   "topic": "bar",
+   "lat": 40.647179,
+   "lng": -111.49728,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/11163681106"
+  },
+  {
+   "id": "osm-n4299141272",
+   "name": "Downstairs",
+   "topic": "bar",
+   "lat": 40.646138,
+   "lng": -111.49744,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/4299141272"
+  }
+ ],
+ "points": [
+  [
+   40.647179,
+   -111.49728,
+   0
+  ],
+  [
+   40.661182,
+   -111.503996,
+   0
+  ],
+  [
+   40.646138,
+   -111.49744,
+   0
+  ],
+  [
+   40.643782,
+   -111.495761,
+   0
+  ],
+  [
+   40.641982,
+   -111.494744,
+   0
+  ],
+  [
+   40.643603,
+   -111.496031,
+   0
+  ],
+  [
+   40.643642,
+   -111.496227,
+   0
+  ],
+  [
+   40.683587,
+   -111.556067,
+   0
+  ],
+  [
+   40.641334,
+   -111.49472,
+   0
+  ],
+  [
+   40.641821,
+   -111.494497,
+   0
+  ]
+ ]
+}

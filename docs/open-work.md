@@ -3,6 +3,43 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Drinks is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31, NOT verified on a phone)
+
+- **What:** Drinks (category id `local-life`) stays separate from Food and
+  means bars, pubs, beer gardens and nightclubs. Park City's Drinks was empty
+  (its hand-written bars sit in the owner's Eating group, so Food), as were
+  El Escorial, Lake Como and the Abacos. A Drinks-only OpenStreetMap import
+  (`scripts/osm-import/regions.js` `parkcity`, `elescorial`, `aranjuez`,
+  `lakecomo`, `abacos`; `isDrinksPlace`) now packs their bars into
+  `public/places/<region>/local-life.*.json`. No restaurant, café, coffee bar
+  or shop comes along (by OSM tag and name; Lake Como keeps a plain "Bar"
+  only when its name says pub, wine, beer, lounge or club, because there it
+  usually means a coffee bar). `node scripts/count-category.mjs` prints every
+  region's Drinks count after load-time normalization (hand data plus packs).
+- **Counts before -> after:** Park City 0 -> 10, El Escorial 0 -> 21,
+  Aranjuez 2 -> 10, Lake Como 0 -> 31, Abacos 0 -> 2; every other region
+  unchanged (Miami 74, San Francisco 72, Silicon Valley 20, Philadelphia 233,
+  Madrid 12, Milan 8, NYC 7, Paris 7, Villanova 3, Cape Town 1, Frankfurt 1,
+  Switzerland 1, F1 circuits 0).
+- **Left to do:**
+  - The new pack places have few or no facts (only what OSM tags say) and
+    no photos (listed in `src/data/photoless.json`). They need the web
+    research pass (`scripts/osm-import/research/README.md`) and a Commons
+    photo search.
+  - Park City's bars that are also restaurants (No Name Saloon, High West
+    Saloon, Old Town Cellars, Alpine Distilling, Pig Pen Saloon, Umbrella
+    Bar, Après Pendry; OSM tags most of them bar or pub) stay in Food only:
+    the app's filters match any category, but the catalog rule is one
+    category per landmark (`landmarks.test.js`). Owner decision: allow a
+    second category, or move true bars to Drinks.
+  - Still thin, not fixed here: Cape Town 1, Frankfurt 1, Switzerland 1
+    (Hallenstadion, an arena), Villanova 3. Cape Town, Frankfurt and
+    Switzerland have hundreds of OSM bars, so they need a curated pick with
+    researched facts, not a raw pull. Some hand-written Drinks places are
+    venues rather than bars (Accor Arena, Beacon Theatre, Hallenstadion,
+    Navigli District).
+  - Check the Drinks chip in Park City on an iPhone, light and dark mode.
+
 ## Guide cards with topic pictures, no "Download" word (2026-12-30, NOT verified on a phone)
 
 - **What:** each PDF guide under a trip and on the Guides home is now a
