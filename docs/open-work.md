@@ -3,6 +3,35 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## App Check inventory, phone code limits, dashboard sign-in by account (2026-12-31, owner steps open)
+
+- **What:** `docs/app-check.md` lists every API route's App Check gate and
+  switch; the 401 in enforce mode now says why (`reason`
+  `app-check-required` or `app-check-invalid`), and the `app_check` log
+  line carries route, outcome (missing / invalid / valid) and a platform
+  hint, never the token. The Mapr provider live check is gated too.
+  Phone code texts go through a server preflight first
+  (`POST /api/phone-send-check`, `docs/phone-sms.md`): per account, per
+  number (keyed hash) and per IP limits, premium and test numbers refused
+  on production. Phone verify at sign-up stays off. The admin dashboard
+  signs in by each person's own Firebase account (email link, ID token
+  verified on the server, allowlist or `dashboardAdmin` claim, optional
+  TOTP); the shared password only works as an emergency fallback, off by
+  default (`docs/admin-access.md`).
+- **Left to do (Landy):** App Check: the monitor-then-enforce steps in
+  `docs/app-check.md` (enforce is NOT on for `APP_CHECK_MODE` because of
+  this change). Phone: delete Firebase console test numbers, set the SMS
+  region policy, turn on SMS toll fraud protection, set `PHONE_HASH_KEY`
+  in Vercel (`docs/phone-sms.md`). Dashboard: turn on Email link sign-in
+  and add the dashboard domain to Authorized domains (and to the Web API
+  key's website restrictions if it has any), then turn off
+  `DASHBOARD_PASSWORD_FALLBACK` and delete `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`. The
+  dashboard uses the app's public Web API key unless
+  `FIREBASE_WEB_API_KEY` is set, so it needs no new setting to deploy.
+  Until Email link sign-in is on, `DASHBOARD_PASSWORD_FALLBACK=1` with
+  `ADMIN_SECRET_TOKEN` lets the old password in (emergency only, logged,
+  bannered; turn it off afterwards, docs/admin-access.md). `PHONE_HASH_KEY`
+  unset only means an unkeyed hash, never refused sends.
 ## My Places: private places only you see (2026-12-31, NOT verified on a phone)
 
 - **What:** `users/{uid}/private_places/{placeId}` (`src/lib/privatePlaces.js`,

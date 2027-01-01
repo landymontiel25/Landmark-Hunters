@@ -13,7 +13,8 @@ import { createPublicKey, createVerify } from 'node:crypto';
 //   off (default)  no check at all
 //   monitor        check and log `app_check` lines, never block
 //   enforce        a missing or bad token gets 401
-// Stay on monitor until the iOS app sends tokens too (docs/rate-limits.md).
+// Which route uses which switch, and the steps to turn on enforce:
+// docs/app-check.md.
 
 const JWKS_URL = 'https://firebaseappcheck.googleapis.com/v1/jwks';
 const JWKS_TTL_MS = 6 * 60 * 60 * 1000;
@@ -68,23 +69,63 @@ export async function verifyAppCheckToken(token, { env = process.env, fetchImpl 
   }
 }
 
+// Which client sent a request, from its Origin header (set by the browser
+// or the native web view, so a script can fake it; a hint for reading the
+// logs only, never used to decide anything): 'ios-app' for the Capacitor
+// app, 'web' for an http(s) page, 'none' when there's no Origin (curl,
+// servers, a browser's same-origin GET).
+export function platformHint(req) {
+  const o = String(req.headers?.origin || '').trim().toLowerCase();
+  if (!o) return 'none';
+  if (o === 'capacitor://localhost' || o === 'https://localhost') return 'ios-app';
+  if (/^https?:\/\//.test(o)) return 'web';
+  return 'other';
+}
+
+// The 401 sent in enforce mode. `code` stays 'app-check-failed' (the app
+// keys its "couldn't confirm this device" message on it, friendlyError.js)
+// and `error` stays plain words, since the app shows a server's `error` text
+// as is. `reason` says why: 'app-check-required' (no token sent) or
+// 'app-check-invalid' (a token that didn't verify).
+export const APP_CHECK_MESSAGE = 'This request could not be verified. Update the app or reload the page and try again.';
+export const APP_CHECK_REQUIRED = 'app-check-required';
+export const APP_CHECK_INVALID = 'app-check-invalid';
+
+function logOutcome(line) {
+  try {
+    const text = JSON.stringify(line);
+    if (line.outcome === 'valid') console.log(text);
+    else console.warn(text);
+  } catch {
+    /* logging must never break a reply */
+  }
+}
+
 /**
  * Checks the request's App Check token per APP_CHECK_MODE. Sends the 401
  * itself and returns false only in enforce mode; true means carry on.
+ *
+ * Logs one structured `app_check` line per check, never the token itself:
+ * { type, route, mode, outcome, platform }, outcome 'missing' (no
+ * X-Firebase-AppCheck header), 'invalid' (a token that failed to verify:
+ * wrong project, expired, forged) or 'valid'. Missing and invalid are
+ * logged in both modes; valid only in monitor mode, so the share of good
+ * traffic can be read off the logs before enforcing (docs/app-check.md).
+ * Mostly 'missing' from 'ios-app' points at an App Attest setup gap; a
+ * run of 'invalid' or 'missing' with platform 'none' is a script.
  */
 export async function appCheckGate(req, res, key, opts = {}) {
   const mode = opts.mode || appCheckMode(opts.env);
   if (mode === 'off') return true;
   const token = req.headers?.['x-firebase-appcheck'];
   const claims = await verifyAppCheckToken(token, opts);
-  if (claims) return true;
-  try {
-    console.warn(JSON.stringify({ type: 'app_check', key, mode, result: token ? 'invalid' : 'missing' }));
-  } catch {
-    /* logging must never break a reply */
+  const outcome = claims ? 'valid' : token ? 'invalid' : 'missing';
+  if (outcome !== 'valid' || mode === 'monitor') {
+    // `key` (the route's own name) kept for older log searches.
+    logOutcome({ type: 'app_check', route: key, key, mode, outcome, result: outcome, platform: platformHint(req) });
   }
-  if (mode !== 'enforce') return true;
-  res.status(401).json({ code: 'app-check-failed', error: 'This request could not be verified. Update the app or reload the page and try again.' });
+  if (claims || mode !== 'enforce') return true;
+  res.status(401).json({ code: 'app-check-failed', reason: token ? APP_CHECK_INVALID : APP_CHECK_REQUIRED, error: APP_CHECK_MESSAGE });
   return false;
 }
 
