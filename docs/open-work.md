@@ -23,6 +23,35 @@ the PR that finishes it.
   and the first iOS compile run. Zones east of UTC (e.g. Asia/Tokyo) still
   fail several `streaks.test.js` tests, the same on main; CI does not run
   one.
+## App Check inventory, phone code limits, dashboard sign-in by account (2026-12-31, owner steps open)
+
+- **What:** `docs/app-check.md` lists every API route's App Check gate and
+  switch; the 401 in enforce mode now says why (`reason`
+  `app-check-required` or `app-check-invalid`), and the `app_check` log
+  line carries route, outcome (missing / invalid / valid) and a platform
+  hint, never the token. The Mapr provider live check is gated too.
+  Phone code texts go through a server preflight first
+  (`POST /api/phone-send-check`, `docs/phone-sms.md`): per account, per
+  number (keyed hash) and per IP limits, premium and test numbers refused
+  on production. Phone verify at sign-up stays off. The admin dashboard
+  signs in by each person's own Firebase account (email link, ID token
+  verified on the server, allowlist or `dashboardAdmin` claim, optional
+  TOTP); the shared password only works as an emergency fallback, off by
+  default (`docs/admin-access.md`).
+- **Left to do (Landy):** App Check: the monitor-then-enforce steps in
+  `docs/app-check.md` (enforce is NOT on for `APP_CHECK_MODE` because of
+  this change). Phone: delete Firebase console test numbers, set the SMS
+  region policy, turn on SMS toll fraud protection, set `PHONE_HASH_KEY`
+  in Vercel (`docs/phone-sms.md`). Dashboard: turn on Email link sign-in
+  and add the dashboard domain to Authorized domains (and to the Web API
+  key's website restrictions if it has any), then turn off
+  `DASHBOARD_PASSWORD_FALLBACK` and delete `ADMIN_SECRET_TOKEN`; optional TOTP and `DASHBOARD_REQUIRE_MFA=1`. The
+  dashboard uses the app's public Web API key unless
+  `FIREBASE_WEB_API_KEY` is set, so it needs no new setting to deploy.
+  Until Email link sign-in is on, `DASHBOARD_PASSWORD_FALLBACK=1` with
+  `ADMIN_SECRET_TOKEN` lets the old password in (emergency only, logged,
+  bannered; turn it off afterwards, docs/admin-access.md). `PHONE_HASH_KEY`
+  unset only means an unkeyed hash, never refused sends.
 ## My Places: private places only you see (2026-12-31, NOT verified on a phone)
 
 - **What:** `users/{uid}/private_places/{placeId}` (`src/lib/privatePlaces.js`,
@@ -8597,6 +8626,32 @@ Left for the owner and later PRs:
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
 
+## Guide covers: one picture per guide, and the "Most Photographed" rename (owner, 2026-12-31)
+
+Done: every guide the app knows (the 2 static Park City guides and the 15
+published ones) has its own card picture, keyed by guide id in
+`src/data/guideCovers.js` `GUIDE_COVER_OVERRIDES`; no picture is used twice,
+and `guideCovers.test.js` fails if a known guide falls back to a topic
+picture. Single-landmark guides show the landmark, city guides the city
+(Park City's Winter Edition is Main Street after snow, not the City Guide's
+summer Main Street; the two Abacos guides are Hope Town harbour and Green
+Turtle Cay), and the five multi-landmark guides a three-photo collage with a
+credit line per photo. All are Wikimedia Commons files with the license read
+from the file page; the table is in `docs/guides.md`. The published guide
+"Most Photographed" shows as "Most Photographed Landmarks" everywhere
+(`GUIDE_TITLE_FIXES` in `src/data/cityGuides.js`).
+
+Left for the owner:
+- Run `node scripts/guides-fixup.mjs` (dry run) and then
+  `node scripts/guides-fixup.mjs --apply` with production credentials to write
+  the new title and `fileName` to `city_guides/g_e5f8172561bd0ed67d3d4139`.
+  The app already shows the new title; the stored PDF's own download header
+  keeps the old file name until the guide is republished.
+- The PDFs' own first pages were not changed. No image license inside any PDF
+  is recorded; the Abacos Expanded guide's Pelican Cays photo is a courtesy
+  credit (not CC), Seven Wonders' credits have no authors, and 150 Most
+  Famous Landmarks has an uncredited 6-photo grid and an unverified source
+  (listchallenges.com). See the table in `docs/guides.md`.
 ## Guides carry only what stays true (owner, 2026-12-31, PR pl/guide-temporary-content)
 
 Done in the repo: the ski and city guides' text for Mapr (`api/_lib/parkCityGuide.js`,

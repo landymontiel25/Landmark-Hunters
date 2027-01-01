@@ -87,10 +87,68 @@ icon swaps (`IconSwap`) to a still progress ring; nothing spins
 (`MaprGuideDownloads.jsx`) show the icon and the title only, no picture.
 
 The picture comes from `src/data/guideCovers.js` `guideCoverFor(item,
-cityId)`, so every guide has one, static or published. The type decides
-first (`ski`, then `city`); only a guide with no type, or type `other`, goes
-by its title: a whole ski word (ski, skis, skiing, skier, skiers, so
-"Skiathos" doesn't count), then "city guide".
+cityId)`, so every guide has one, static or published.
+
+### Every known guide has its own picture (2026-12-31)
+
+Each guide the app knows has its own cover, keyed by guide id in
+`GUIDE_COVER_OVERRIDES` (a published guide by its `city_guides` id, a
+static one by `<cityId>/<title slug>`, so `park-city/city-guide`), checked
+before the topic fallback. No picture is used twice across the 17 guides.
+Single-landmark guides show that landmark, city guides that city, and
+guides about many landmarks a collage of three landmarks (three photos side
+by side, each credited on its own line under the card: "Photo: Colosseum, by
+Nicholas Hartmann, CC BY-SA 4.0"). `KNOWN_GUIDES` lists the 17;
+`guideCovers.test.js` fails if one of them falls back to a topic picture,
+if two share a file or a source photo, or if a credit lacks its source,
+author, license or license URL.
+
+Every photo is a Wikimedia Commons file whose license was read from its
+file page (the Commons API, `imageinfo` `extmetadata`) on 2026-12-31. Each
+cover is 1600 x 900 WebP under 250 KB in `public/guides/covers/`, cropped
+from a source at least 1600 px wide (a collage from its parts, built with
+sharp). CC BY and BY-SA ask that changes be indicated, so each credit says
+what was done (`coverChanges` in `guideCovers.js`): a single photo's line
+ends ", cropped" ("Photo: Michelle Maria, CC BY 3.0, cropped"), and under a
+collage's per-photo lines a last line reads "Cropped and combined, shared
+under CC BY-SA 4.0", the license linking to its terms. A collage is an
+adaptation, so it is shared under CC BY-SA 4.0; every part is CC0, CC BY or
+CC BY-SA 2.0 to 4.0, which all allow that. The line is the same 12 px
+caption as the credits, black (white in dark mode), with a 44 pt tap area on
+its link.
+
+| # | Guide | Card cover | Source (Commons file page) | Author | License |
+|---|---|---|---|---|---|
+| 1 | City Guide (static, Park City) | Park City's Main Street in summer | [View on Main Street in Park City Utah](https://commons.wikimedia.org/wiki/File:View_on_Main_Street_in_Park_City_Utah.JPG) | Saalebaer | CC0 1.0 |
+| 2 | Ski Guide (static, Park City) | Eagle Race Arena's runs and lifts, Park City Mountain | [Eagle Race Arena at Park City Resort](https://commons.wikimedia.org/wiki/File:Eagle_Race_Arena_at_Park_City_Resort.jpg) | Rudi Riet | CC BY-SA 2.0 |
+| 3 | Park City, Utah: Winter Edition | Park City's Main Street after snow | [After the snow Main Street, Park City](https://commons.wikimedia.org/wiki/File:After_the_snow_Main_Street,_Park_City,_Utah_United_States_-_panoramio_(1).jpg) | Michelle Maria | CC BY 3.0 |
+| 4 | The Abacos Top 25 Must-See Places | Hope Town harbour, Elbow Cay, from the lighthouse | [Hope Town Panorama](https://commons.wikimedia.org/wiki/File:Hope_Town_Panorama-Roman_Tokman.jpg) | Roman Tokman | CC BY-SA 4.0 |
+| 5 | The Abacos Top 25 Must-See Places Expanded | Green Turtle Cay from the air | [Green Turtle Cay](https://commons.wikimedia.org/wiki/File:Green_Turtle_Cay.jpg) | Gregor Julien Straube | CC BY-SA 4.0 |
+| 6 | Top 8 Articles | collage: Taj Mahal, Machu Picchu, Great Sphinx of Giza | [Taj Mahal](https://commons.wikimedia.org/wiki/File:20191204_Taj_Mahal_Agra_0641_6555.jpg); [Machu Picchu](https://commons.wikimedia.org/wiki/File:Machu_Picchu,_Per%C3%BA,_2015-07-30,_DD_47.JPG); [Great Sphinx](https://commons.wikimedia.org/wiki/File:Great_Sphinx_of_Giza_(%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D9%87%D9%88%D9%84).jpg) | Jakub Hałun; Diego Delso; Petar Milošević | CC BY-SA 4.0 (all three) |
+| 7 | Most Beautiful Places | collage: Moraine Lake, Oia on Santorini, Matterhorn | [Moraine Lake](https://commons.wikimedia.org/wiki/File:Moraine_Lake-Banff_NP.JPG); [Oia](https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg); [Matterhorn](https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg) | Tobias Alt; Giles Laurent; Roy Egloff | CC BY-SA 4.0 (all three) |
+| 8 | Seven Wonders | collage: Colosseum, Petra's Treasury, Christ the Redeemer | [Colosseum](https://commons.wikimedia.org/wiki/File:Rome_Colosseum_exterior_2.jpg); [Petra](https://commons.wikimedia.org/wiki/File:Al-Khazneh_(The_Treasury)_2,_Petra,_Jordan.jpg); [Christ the Redeemer](https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer-(Corcovado)_front_view.jpg) | Nicholas Hartmann; Vyacheslav Argenberg; Mucio Scorzelli | CC BY-SA 4.0; CC BY 4.0; CC BY-SA 4.0 |
+| 9 | Machu Picchu | Machu Picchu below Huayna Picchu | [Machu Picchu, June 2009](https://commons.wikimedia.org/wiki/File:80_-_Machu_Picchu_-_Juin_2009_-_edit.2.jpg) | Martin St-Amant | CC BY-SA 3.0 |
+| 10 | Eiffel Tower | the Eiffel Tower from the Trocadéro | [Eiffel tower from trocadero](https://commons.wikimedia.org/wiki/File:Eiffel_tower_from_trocadero.jpg) | NonOmnisMoriar | CC BY-SA 3.0 |
+| 11 | Taj Mahal | the Taj Mahal over its garden pool | [Taj Mahal, Agra, India edit2](https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg) | Yann, edited by King of Hearts | CC BY-SA 4.0 |
+| 12 | Great Wall | the Great Wall at Mutianyu | [The Mutianyu section of the Great Wall of China](https://commons.wikimedia.org/wiki/File:The_Mutianyu_section_of_the_Great_Wall_of_China.jpg) | Lloyd Tudor | CC BY-SA 4.0 |
+| 13 | Pyramids of Giza | the Pyramids of Giza | [All Gizah Pyramids](https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg) | Ricardo Liberato | CC BY-SA 2.0 |
+| 14 | Sagrada Familia | the Sagrada Família from Plaça de Gaudí | [Plaça de Gaudí, view on La Sagrada Família](https://commons.wikimedia.org/wiki/File:Barcelona_-_Pla%C3%A7a_de_Gaud%C3%AD_-_View_SW_on_La_Sagrada_Fam%C3%ADlia_-_Nativity_fa%C3%A7ade_I.jpg) | Txllxt TxllxT | CC BY-SA 4.0 |
+| 15 | Burj Khalifa | the Burj Khalifa over the Dubai skyline | [Burj Khalifa](https://commons.wikimedia.org/wiki/File:Burj_Khalifa_(16260269606).jpg) | Laika ac | CC BY-SA 2.0 |
+| 16 | 150 Most Famous Landmarks | collage: Statue of Liberty, Sydney Opera House, Golden Gate Bridge | [Statue of Liberty](https://commons.wikimedia.org/wiki/File:Statue_of_Liberty,_NY.jpg); [Sydney Opera House](https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_-_Dec_2008.jpg); [Golden Gate Bridge](https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Marshall%E2%80%99s_Beach,_March_2018.jpg) | William Warby; Diliff; Frank Schulenburg | CC BY 2.0; CC BY-SA 3.0; CC BY-SA 4.0 |
+| 17 | Most Photographed Landmarks | collage: Times Square, Eiffel Tower at sunrise, Big Ben | [Times Square](https://commons.wikimedia.org/wiki/File:Times_Square_at_night_20170313.jpg); [Eiffel Tower](https://commons.wikimedia.org/wiki/File:Tour_eiffel_at_sunrise_from_the_trocadero.jpg) (a different photo from #10); [Big Ben](https://commons.wikimedia.org/wiki/File:Big_Ben_in_the_June_evening.jpg) | Suicasmo; Tristan Nitot; Ввласенко | CC BY-SA 4.0; CC BY-SA 3.0; CC BY-SA 4.0 |
+
+Guides 3 to 17 are the published `city_guides` docs (ids in
+`KNOWN_GUIDES`). Every collage landmark was checked against its guide's
+text on 2026-12-31 (Most Photographed Landmarks covers Times Square on its
+page 1, the Eiffel Tower on page 2 and Big Ben on page 22; Most Beautiful
+Places covers the Matterhorn).
+
+### The topic fallback (a guide with no override)
+
+A guide published later, with no override yet, gets a topic picture. The
+type decides first (`ski`, then `city`); only a guide with no type, or type
+`other`, goes by its title: a whole ski word (ski, skis, skiing, skier,
+skiers, so "Skiathos" doesn't count), then "city guide".
 
 | Guide | Picture | File |
 |---|---|---|
@@ -100,14 +158,37 @@ by its title: a whole ski word (ski, skis, skiing, skier, skiers, so
 | everything else, and every Global/World guide that isn't ski | Top view of a compass on a map, Himesh Kumar Behera | `travel-compass.webp` |
 
 All four are CC0 1.0 files on Wikimedia Commons (license checked on each
-file page on 2026-12-30), cropped to 1600 x 900 WebP under 250 KB and served
-from our own origin. Each card shows its credit as a visible caption
+file page on 2026-12-30). Each card shows its credit as a visible caption
 line under the card, outside the button (`CommonsCredit`, not compact):
-"Photo: <author>, CC0 1.0", the author linking to the Commons file page and
-"CC0 1.0" to the license. Each link's tap area is 44 pt. Nothing but the
+"Photo: <author>, <license>, cropped", the author linking to the Commons
+file page and the license to its terms. Each link's tap area is 44 pt. Nothing but the
 title and the icon sits on the photo. To change a picture, replace the
-file and its entry in `guideCovers.js`; `guideCovers.test.js` checks every entry has a local file,
-alt text and a full credit.
+file and its entry in `guideCovers.js`.
+
+### The PDFs' own first pages (not changed here)
+
+The card cover is the app's; each PDF's page 1 is the owner's own and was
+not edited. What page 1 shows, as reported on 2026-12-31 (no PDF was
+re-read for this table):
+
+| # | Guide | PDF page 1 | Its image license |
+|---|---|---|---|
+| 1 | City Guide (static) | not reported | not recorded |
+| 2 | Ski Guide (static) | not reported | not recorded |
+| 3 | Park City, Utah: Winter Edition | a photo | not recorded |
+| 4 | The Abacos Top 25 Must-See Places | a photo | not recorded |
+| 5 | The Abacos Top 25 Must-See Places Expanded | a Pelican Cays photo, "courtesy of the Bahamas National Trust" | **not CC**: a courtesy credit, no license recorded |
+| 6 | Top 8 Articles | a text title page, no photo | n/a |
+| 7 | Most Beautiful Places | a photo | not recorded |
+| 8 | Seven Wonders | a photo | not recorded; its image credits lack authors |
+| 9 to 15 | Machu Picchu, Eiffel Tower, Taj Mahal, Great Wall, Pyramids of Giza, Sagrada Familia, Burj Khalifa | a photo | not recorded |
+| 16 | 150 Most Famous Landmarks | a grid of 6 photos, uncredited | **not recorded**; the list's source (listchallenges.com) is unverified |
+| 17 | Most Photographed Landmarks | a photo | not recorded |
+
+Flagged: every guide with a photo inside has no recorded image license,
+and three need the owner's attention first: #5 (a courtesy photo, not CC),
+#8 (credits without authors) and #16 (an uncredited grid and an unverified
+source).
 
 ## The PDF DROPPER (Test tab)
 
@@ -158,6 +239,19 @@ Titles: an em or en dash in a title (from Mapr's suggestion or the form)
 becomes ": ", or ", " when the title already has a colon ("Park City, Utah:
 Winter Edition"), with spaces collapsed, before the 3-80 character check
 (`cleanTitle`). No em dashes in what the app shows.
+
+Title fixes (2026-12-31): a published guide whose stored title needs
+correcting is listed in `GUIDE_TITLE_FIXES` (`src/data/cityGuides.js`) by
+guide id, with its new title and download name. Both readers apply it
+(`src/lib/liveCityGuides.js guideFromDoc` for the app, `api/_lib/cityGuideText.js`
+for Mapr), so the card, the Guides list, the download name and Mapr's list
+and guide context all show the new title at once, before the doc changes.
+`node scripts/guides-fixup.mjs` prints the diff against the docs (a dry run,
+nothing written); `node scripts/guides-fixup.mjs --apply` writes it
+(credentials as in `scripts/trivia/upload-answers.mjs`). Today's one fix:
+`g_e5f8172561bd0ed67d3d4139` "Most Photographed" becomes "Most Photographed
+Landmarks" (`Most-Photographed-Landmarks.pdf`). The stored PDF keeps its
+own `Content-Disposition` name until it is republished.
 
 ## Server routes
 

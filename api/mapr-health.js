@@ -3,6 +3,7 @@ import { verifyIdToken } from './_lib/verifyAuth.js';
 import { isRateLimited } from './_lib/rateLimit.js';
 import { withCors } from './_lib/cors.js';
 import { testAccessAllowed } from './_lib/testAccess.js';
+import { appCheckGate } from './_lib/appCheck.js';
 import { MAPR_SPARK_MODEL, PLAN_AI_FAST_MODEL, PLAN_AI_MODEL } from './_lib/aiModels.js';
 import { providerStatus, readSparkDiagnostics, redactSecrets, sparkClientOptions, sparkErrorFields } from './_lib/maprSpark.js';
 
@@ -65,6 +66,9 @@ async function handler(req, res) {
   if (!testAccessAllowed(account)) return send(res, 403, { error: 'Not allowed.' });
 
   if (live) {
+    // The live check spends a model call: App Check per APP_CHECK_MODE,
+    // like every other AI route (docs/app-check.md).
+    if (!(await appCheckGate(req, res, 'mapr-health-live'))) return undefined;
     if (req.body?.live !== true) return send(res, 400, { error: 'Send { live: true }.' });
     return send(res, 200, await liveSpark());
   }
