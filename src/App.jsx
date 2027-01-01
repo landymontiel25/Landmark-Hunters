@@ -23,6 +23,7 @@ import BottomNav, { BottomNavFallback } from './components/BottomNav';
 import ErrorBoundary from './components/ErrorBoundary';
 import TestTabGuard from './components/TestTabGuard';
 import OfflineBanner from './components/OfflineBanner';
+import LocationPrimer from './components/LocationPrimer';
 import StreakWarningBanner from './components/StreakWarningBanner';
 import AnnouncementBanner from './components/AnnouncementBanner';
 import CheckInReview from './components/CheckInReview';
@@ -185,6 +186,7 @@ const EditProfile = lazyScreen(() => import('./screens/EditProfile'));
 const AdminPanel = lazyScreen(() => import('./screens/AdminPanel'));
 const FullStats = lazyScreen(() => import('./screens/FullStats'));
 const MyCheckins = lazyScreen(() => import('./screens/MyCheckins'));
+const MyPlaces = lazyScreen(() => import('./screens/MyPlaces'));
 const MyMaprRatings = lazyScreen(() => import('./screens/MyMaprRatings'));
 const MyCities = lazyScreen(() => import('./screens/MyCities'));
 const MyStreaks = lazyScreen(() => import('./screens/MyStreaks'));
@@ -233,6 +235,7 @@ function AppRoutes() {
           <Route path="/stats" element={<FullStats />} />
           <Route path="/checkins" element={<MyCheckins />} />
           <Route path="/favorites" element={<Navigate to="/itinerary" replace state={{ section: 'favorites' }} />} />
+          <Route path="/my-places" element={<AppleSkin name="itinerary"><MyPlaces /></AppleSkin>} />
           <Route path="/mapr-ratings" element={<MyMaprRatings />} />
           <Route path="/cities" element={<MyCities />} />
           <Route path="/streaks" element={<MyStreaks />} />
@@ -341,6 +344,8 @@ export default function App() {
           <Soft><FirstRunGate /></Soft>
           <Soft><FeedHome /></Soft>
           <Soft><OfflineBanner /></Soft>
+          {/* The one-line location primer, only when location is denied or unavailable. */}
+          <Soft><LocationPrimer /></Soft>
           <Soft><AnnouncementBanner /></Soft>
           <Soft><StreakWarningBanner /></Soft>
           <Soft><Header /></Soft>

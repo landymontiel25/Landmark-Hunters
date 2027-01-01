@@ -684,7 +684,7 @@ service cloud.firestore {
     // The notification switches: NOTIFICATION_TYPE_IDS in src/lib/alerts.js.
     function notificationPrefsOk(p) {
       return p is map
-        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind', 'cityArrived', 'offlineCheckinPaid', 'streakPartner', 'airportLanding'])
+        && p.keys().hasOnly(['tipWent', 'tipHelpful', 'levelUp', 'newFollower', 'followTip', 'nearbyFind', 'cityArrived', 'offlineCheckinPaid', 'streakPartner', 'airportLanding', 'trialReminder'])
         && (!('tipWent' in p) || p.tipWent is bool)
         && (!('tipHelpful' in p) || p.tipHelpful is bool)
         && (!('levelUp' in p) || p.levelUp is bool)
@@ -694,7 +694,8 @@ service cloud.firestore {
         && (!('cityArrived' in p) || p.cityArrived is bool)
         && (!('offlineCheckinPaid' in p) || p.offlineCheckinPaid is bool)
         && (!('streakPartner' in p) || p.streakPartner is bool)
-        && (!('airportLanding' in p) || p.airportLanding is bool);
+        && (!('airportLanding' in p) || p.airportLanding is bool)
+        && (!('trialReminder' in p) || p.trialReminder is bool);
     }
     match /users/{uid}/private/{docId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -794,6 +795,46 @@ service cloud.firestore {
         && request.resource.data.note.size() <= 500
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 200;
+    }
+    // My Places (src/lib/privatePlaces.js): places only this user sees (a
+    // hotel, a restaurant, a hidden gem). Owner-only in every direction, like
+    // favorites (a guest keeps its own too); never a landmark, never on
+    // anyone else's map or a leaderboard. Created whole; afterwards the name,
+    // kind, note, rating and private visits can change, never the point, the
+    // address it was found at, where it came from or who shared it.
+    function privatePlaceKind(k) {
+      return k in ['hotel', 'restaurant', 'bar', 'hidden-gem', 'other'];
+    }
+    function privatePlaceEditableOk(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 120 && plainText(d.name)
+        && privatePlaceKind(d.kind)
+        && d.note is string && d.note.size() <= 500 && plainText(d.note)
+        && (d.myRating == null || (d.myRating is int && d.myRating >= 1 && d.myRating <= 5))
+        && d.visits is list && d.visits.size() <= 200
+        && d.updatedAt == request.time;
+    }
+    match /users/{uid}/private_places/{placeId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && placeId.matches('^[A-Za-z0-9_-]{1,64}$')
+        && request.resource.data.keys().hasOnly(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'myRating', 'visits', 'sharedFrom', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'myRating', 'visits', 'createdAt', 'updatedAt'])
+        && privatePlaceEditableOk(request.resource.data)
+        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && request.resource.data.address is string && request.resource.data.address.size() <= 300 && plainText(request.resource.data.address)
+        && request.resource.data.source in ['gps', 'address', 'shared']
+        && (!('sharedFrom' in request.resource.data)
+            || (request.resource.data.source == 'shared'
+                && request.resource.data.sharedFrom is map
+                && request.resource.data.sharedFrom.keys().hasOnly(['uid', 'name'])
+                && request.resource.data.sharedFrom.uid is string && request.resource.data.sharedFrom.uid.size() <= 128
+                && request.resource.data.sharedFrom.name is string && request.resource.data.sharedFrom.name.size() <= 80
+                && plainText(request.resource.data.sharedFrom.name)))
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'myRating', 'visits', 'updatedAt'])
+        && privatePlaceEditableOk(request.resource.data);
     }
     // What this user reported (src/lib/myReports.js), so Settings can list it.
     // Owner-only in every direction; create and delete only. Nothing here
@@ -1986,6 +2027,9 @@ service cloud.firestore {
     }
     // offline_checkins and offline_checkin_days (api/offline-checkin.js) are
     // server-only: no rule matches them, so every client is refused.
+    // So are store_transactions (an App Store purchase to its account) and
+    // store_notifications (App Store notices already handled), written by
+    // api/_lib/appStore.js (docs/storekit-server.md).
 
     // Mapr chats and projects (src/lib/maprChats.js). A chat's memberUids
     // always equals its project's memberUids, or just its owner when it's in
@@ -2156,7 +2200,9 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.get('fromUid', null) == request.auth.uid
         && d.uid != request.auth.uid
-        && d.keys().hasOnly(['uid', 'type', 'message', 'landmarkId', 'groupTripId', 'featureRequestId', 'bugReportId', 'maprProjectId', 'regionId', 'fromUid', 'read', 'createdAt'])
+        && d.keys().hasOnly(['uid', 'type', 'message', 'landmarkId', 'groupTripId', 'featureRequestId', 'bugReportId', 'maprProjectId', 'regionId', 'place', 'fromUid', 'read', 'createdAt'])
+        // Only a shared place carries a place (placeShareOk checks it).
+        && (!('place' in d) || d.type == 'place_share')
         && d.read == false
         && d.createdAt == request.time
         && d.message is string && d.message.size() <= 500
@@ -2300,6 +2346,18 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/blocks/$(d.uid + '_' + request.auth.uid))
         && legacyGroupInviteText(d.message, trip);
     }
+    // A shared place's copy: name, address, point, kind and note, nothing else.
+    function placeShareOk(p) {
+      return p is map
+        && p.keys().hasOnly(['name', 'address', 'lat', 'lng', 'kind', 'note'])
+        && p.keys().hasAll(['name', 'address', 'lat', 'lng', 'kind', 'note'])
+        && p.name is string && p.name.size() >= 1 && p.name.size() <= 120 && plainText(p.name)
+        && p.address is string && p.address.size() <= 300 && plainText(p.address)
+        && p.note is string && p.note.size() <= 500 && plainText(p.note)
+        && p.lat is number && p.lat >= -90 && p.lat <= 90
+        && p.lng is number && p.lng >= -180 && p.lng <= 180
+        && privatePlaceKind(p.kind);
+    }
     function crossUserNoticeTypeOk() {
       // LEGACY (2026-12-18; remove after the next App Store release): an
       // old build's notice, sent after its own invite write.
@@ -2330,6 +2388,21 @@ service cloud.firestore {
                 && request.resource.data.message ==
                    '@' + get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', '') + ' tagged you in their rating.'
                 && request.resource.data.read == false)
+            // A friend shared one of their private places with you
+            // (privatePlaces.js): only by the owner's own tap, only to a
+            // friend, never from a guest, never across a block (crossUserNoticeOk),
+            // counted in the day allowance like a tag (tagSent). The message
+            // is fixed; the place is a plain-text copy, run through the tip
+            // word filter on both phones before a friend sees it.
+            || (request.resource.data.type == 'place_share'
+                && request.resource.data.fromUid == request.auth.uid
+                && request.resource.data.uid != request.auth.uid
+                && tagSent(request.resource.data.uid)
+                && request.resource.data.message ==
+                   '@' + get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', '') + ' shared a place with you.'
+                && request.resource.data.get('landmarkId', null) == null
+                && request.resource.data.get('groupTripId', null) == null
+                && placeShareOk(request.resource.data.get('place', null)))
             // To the admin only, and only as the notice for a request/report
             // the writer really filed: it must point at their own doc and
             // its message must carry that doc's own name and title (so it

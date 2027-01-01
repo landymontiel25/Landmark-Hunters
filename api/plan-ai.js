@@ -1723,9 +1723,9 @@ async function handler(req, res) {
     }
 
     if (placeTarget) replyText = withoutPlaces(replyText, placeTarget, { others: otherPlaces, places: ALL_LANDMARKS });
-    // The ski guide's December 12, 2026 snow and lift numbers, or the city
-    // guide's Winter 2026-27 hours, prices and dates, said as today's: dated,
-    // never passed off as current. A reply a search or an hours lookup
+    // A lift or run status, or the city guide's Winter 2026-27 hours, prices
+    // and dates, said as today's: labeled unchecked, never passed off as
+    // current. A reply a search or an hours lookup
     // backed is left alone.
     if (aboutParkCity && !searchesRun() && !hoursRun() && datedAsCurrent(replyText)) replyText = fixDatedConditions(replyText);
     // Nothing unbacked reaches the traveler: no sentence about a place the

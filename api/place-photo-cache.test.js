@@ -39,7 +39,7 @@ vi.mock('./_lib/firebaseAdmin.js', () => ({
   },
 }));
 
-const { default: handler, _setKnownPlaceIds } = await import('./place-photo.js');
+const { default: handler, _setKnownPlaceIds, _setBlockedPhotoIds } = await import('./place-photo.js');
 
 const realFetch = globalThis.fetch;
 let n = 0;
@@ -738,5 +738,46 @@ describe('place-ID cache', () => {
       expect((await call(CQ)).status).toBe(503);
       expect(calls('searchText')).toHaveLength(0);
     });
+  });
+});
+
+// Audit 2026-12-31 (A13): a place in src/data/googlePhotoBlocked.json gets a
+// definite "no photo" with no Google or Firestore call, for older builds and
+// direct callers too.
+describe('blocked places (googlePhotoBlocked.json)', () => {
+  afterEach(() => {
+    _setBlockedPhotoIds(null);
+    globalThis.fetch = realFetch;
+  });
+
+  it('answers {url: null, none: true} for a listed region/id, asking Google nothing, even with a known place ID', async () => {
+    mockApi();
+    _setKnownPlaceIds({ 'sf/lm1': { googlePlaceId: 'ChIJknown' } });
+    _setBlockedPhotoIds({ 'sf/lm1': 'Google photo shows another place' });
+    store.set(KEY, seeded());
+    const r = await call(CQ);
+    expect(r.status).toBe(200);
+    expect(r.json).toEqual({ url: null, attributions: [], none: true });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('still answers for a place that is not listed', async () => {
+    mockApi();
+    _setBlockedPhotoIds({ 'sf/other': 'x' });
+    expect((await call(CQ)).json.url).toBe(PHOTO_URI);
+  });
+
+  it('reads the real list: Saddleback Express, 9990 Express and Kokopelli are blocked', async () => {
+    mockApi();
+    _setBlockedPhotoIds(null);
+    for (const [name, id, lat, lng] of [
+      ['Saddleback Express', 'saddleback-express-canyons', '40.677048', '-111.578016'],
+      ['9990 Express', '9990-express-canyons', '40.663438', '-111.57723'],
+      ['Kokopelli', 'kokopelli-canyons', '40.679949', '-111.587947'],
+    ]) {
+      const r = await call({ name, lat, lng, region: 'park-city', id });
+      expect([id, r.status, r.json.none, r.json.url]).toEqual([id, 200, true, null]);
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });

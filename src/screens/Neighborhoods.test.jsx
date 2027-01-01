@@ -188,12 +188,31 @@ describe('Neighborhood detail', () => {
     expect(el.querySelectorAll('.nb-slider-value')[2].textContent).toBe('4.5');
   });
 
-  it('Restaurants opens Quantity, Price (Coming soon) and Diversity', async () => {
+  // Pre-launch sweep (2026-12-31): no "Coming soon" rows. Price shows only
+  // once a neighborhood has a Price score.
+  it('Restaurants opens Quantity and Diversity, with no unscored Price row and no "Coming soon"', async () => {
     await mount(<NeighborhoodDetail n={{ ...base, info: '', ratings: ratings() }} onBack={() => {}} />);
     await click(el.querySelector('.nb-expand'));
     const sub = [...el.querySelectorAll('.nb-sub-sliders .nb-slider')];
+    expect(sub.map((s) => s.querySelector('.nb-slider-label').textContent)).toEqual(['Quantity', 'Diversity']);
+    expect(el.textContent).not.toMatch(/coming soon/i);
+  });
+
+  it('a scored Price shows between Quantity and Diversity', async () => {
+    await mount(<NeighborhoodDetail n={{ ...base, info: '', ratings: ratings({ restaurants: { quantity: 3, price: 2.5, diversity: 4 } }) }} onBack={() => {}} />);
+    await click(el.querySelector('.nb-expand'));
+    const sub = [...el.querySelectorAll('.nb-sub-sliders .nb-slider')];
     expect(sub.map((s) => s.querySelector('.nb-slider-label').textContent)).toEqual(['Quantity', 'Price', 'Diversity']);
-    expect(sub[1].querySelector('.nb-slider-value').textContent).toBe('Coming soon');
+    expect(sub[1].querySelector('.nb-slider-value').textContent).toBe('2.5');
+  });
+
+  it('the list and a detail have no "Coming soon", test or admin rows', async () => {
+    await mount(<NeighborhoodsView data={DATA} />);
+    expect(el.textContent).not.toMatch(/coming soon|send test notification|\badmin\b/i);
+    el.remove();
+    await mount(<NeighborhoodDetail n={{ ...base, info: '', ratings: ratings() }} onBack={() => {}} />);
+    await click(el.querySelector('.nb-expand'));
+    expect(el.textContent).not.toMatch(/coming soon|send test notification|\badmin\b/i);
   });
 
   it('a card opens its detail and Back returns to the list', async () => {

@@ -33,6 +33,7 @@ import MapCategoryBar, { passesMapCategories, MAP_CATEGORIES_DEFAULT, MY_ITINERA
 import { useItineraryOrder, numberItinerary, myItineraryRegion } from '../lib/useItineraryOrder';
 import { setMapCardOpen, cardPanPadding } from '../lib/mapCardFocus';
 import { flyMap, mapAnimate } from '../lib/mapMotion';
+import LocateControl from '../components/LocateControl';
 import { mapFocusFromState } from '../lib/maprPlaceLinks';
 import MapDrawOverlay from '../components/MapDrawOverlay';
 import { inArea } from '../lib/cityScope';
@@ -66,6 +67,7 @@ import { friendlyError } from '../lib/friendlyError';
 import OnboardingBanner from '../components/OnboardingBanner';
 import { useRatings } from '../lib/RatingsContext';
 import MapPicksOverlay from '../components/nearbyPicks/MapPicksOverlay';
+import PrivatePlacesLayer from '../components/PrivatePlacesLayer';
 import { useGoogleTiles, googleTileUrl } from '../lib/googleTiles';
 import GoogleMapAttribution from '../components/GoogleMapAttribution';
 import MapPopupRating from '../components/ratings/MapPopupRating';
@@ -361,27 +363,6 @@ function PinDropHandler({ onDrop, disabled }) {
     },
   });
   return null;
-}
-
-function LocateControl({ coords, radiusMiles, locationOff, onRetry }) {
-  const map = useMap();
-  // Location off: the button stays tappable and asks for location again,
-  // instead of a greyed-out "Locating…" (owner, 2026-11-14).
-  const label = coords ? 'Center on my location' : locationOff ? 'Location is off. Tap to try again' : 'Locating…';
-  return (
-    <button
-      type="button"
-      className={`map-locate-btn ${locationOff && !coords ? 'is-off' : ''}`}
-      disabled={!coords && !locationOff}
-      title={label}
-      aria-label={label}
-      onClick={() => (coords ? flyMap(map, [coords.lat, coords.lng], zoomForRadiusMiles(map, coords.lat, radiusMiles)) : onRetry?.())}
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" transform="rotate(45 12 12)" />
-      </svg>
-    </button>
-  );
 }
 
 // Frames the whole route once directions come back (and again after a
@@ -1723,7 +1704,7 @@ export default function MapExplore({ experiments = false }) {
             radiusMiles={radiusMiles}
             restoreView={restoreView}
           />
-          {!placingPin && <LocateControl coords={coords} radiusMiles={radiusMiles} locationOff={!!geoError} onRetry={refreshGeo} />}
+          {!placingPin && <LocateControl coords={coords} radiusMiles={radiusMiles} zoomFor={zoomForRadiusMiles} locationOff={!!geoError} onRetry={refreshGeo} />}
           <AttributionControl position="bottomright" prefix={false} />
           {SHOW_ADD_LANDMARK && <PinDropHandler onDrop={setPinDrop} disabled={placingPin} />}
           {googleMap ? (
@@ -1887,6 +1868,8 @@ export default function MapExplore({ experiments = false }) {
               })}
             </>
           )}
+          {/* My Places: your own private places, never anyone else's. */}
+          <PrivatePlacesLayer />
           {coords && (
             <Marker position={[coords.lat, coords.lng]} icon={userIcon}>
               <Popup>You are here</Popup>
