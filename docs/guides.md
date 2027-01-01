@@ -265,3 +265,98 @@ same-origin and keep the plain fetch, with no fallback.
   the iPhone share sheet (closing it is not an error).
 - `src/components/PdfDropper.test.jsx`, `src/lib/guideDropper.test.js`: the
   dropper UI and upload.
+
+## Temporary content audit (owner, 2026-12-31)
+
+A guide carries only information that stays true. Temporary content is a
+one-day report, a forecast, a lift or trail status, snow totals, one day's
+picks, an event calendar for one specific week, a one-off event date, or a
+count "as of" a day. Permanent content stays even when it names a season or
+a year: history (the Skyway opened November 19, 2026; the Egyptian Theatre
+opened Christmas Day 1926), recurring things described without a one-off
+date ("some evenings, Silver Sky Nights"), and sourced facts with their year
+attached ("the 2026 study counted..."). A seasonal edition's hours, prices,
+season dates and schedules stay under the edition's label (the SEASON NOTE);
+Mapr already treats them as that season's values (`parkCityRules`).
+
+`api/guideKnowledge.temporary.test.js` scans every guide text Mapr reads from
+the repo for a weekday date, "Today's", LIFTS OPEN, TRAILS OPEN, new snow,
+forecast, Top 3 Recommended Runs, a weather line and NOT RUNNING TODAY.
+
+### Static guides (repo, done)
+
+Both PDFs in `public/guides/` are fixed in place by true redaction
+(`scripts/guides-redact-static.py`, PyMuPDF `add_redact_annot` +
+`apply_redactions`): the dated text is deleted from the file, not covered.
+Where a label or sentence still needs words, a neutral replacement is set in
+the guide's own typefaces (Playfair Display, Playfair Display Italic, Open
+Sans, OFL, from github.com/google/fonts) at the old text's size, colour and
+baseline. The script stops if a text it expects is missing, or a replacement
+would run into what follows it, or an edited line doesn't read as the text
+before + the new words + the text after. Every changed page was rendered to
+PNG and checked by eye (no overlaps). Mapr's text (`parkCityGuide.js`,
+`parkCityTownGuide.js` and the `.txt` files) follows the new PDFs. Run it
+again only on the original files (it checks for the old text):
+
+    python3 -m venv venv && venv/bin/pip install pymupdf fonttools
+    venv/bin/python scripts/guides-redact-static.py <fonts dir> [ski] [city]
+
+| Guide | Finding | Kind | Done |
+|---|---|---|---|
+| Ski Guide | Page 2, Today's Ski Report: 19 / 41 LIFTS OPEN, 64 / 349 TRAILS OPEN, 8 in. new snow, 32 in. base, Before you go today, the lift status lists, WEATHER (high near 10F, Sunday's forecast), The area in 60 seconds ("not running yet", "this week") | temporary (the area blurb's evergreen lines are also in the City Guide) | page removed (pdf-lib) |
+| Ski Guide | Page 3, Today's Top 3 Recommended Runs ("Saturday, December 12, 2026", today's groomers' picks, "today's 8 in.") | temporary | page removed (12 to 10 pages). It printed the only credit for the Canyons Village base photo, which the last page reuses, so that credit ("Canyons Village base. Photo: Leijurv, CC BY-SA, via Wikimedia Commons.", word for word; the old page had no link) is set under landmark 8 on the last page, right of the photo, in Open Sans 6.4 pt. Its other photo (Historic Main Street, Farragutful) appeared only on that page and left with it |
+| Ski Guide | Cover: "with today's open lifts"; caption "Eight inches of new snow fell overnight, and 19 lifts and 64 trails were reported open in the 5 AM report on Saturday, December 12, 2026." | temporary | "with the lifts"; the caption keeps "Groomed runs above the Mountain Village base." |
+| Ski Guide | Run pages: "Open since Nov 25", "Opened Dec 5/7/8" (13 runs), "Groomers' pick today", "today's groomers' pick for beginners", "the best shot at today's 8 inches of new snow", "Highest open pod on this side; 8 in. fell in 24 hours. Go before lunch.", "The best of today's 8 inches", "Steepest open terrain on this side", "Trees hold new snow" | temporary | labels deleted; the lines read "It has a green run all the way home.", "Build from the Bonanza blues to Powder Monkey.", "A blue off McConkey's Express.", "An open bowl off McConkey's Express.", "Follow patrol signage to the gate.", "Trees hold snow and light on a snowy, flat-light day." |
+| Ski Guide | Lift field guide: header "LIFTS OPEN TODAY", "every lift confirmed open today", tips with Dec 11, Nov 25, "10:24 AM today", "today's open terrain", "opens Dec 16", "today's 5-run plans", "today's Canyons groomers' pick", "open dates from @PCMtnAlert" | temporary | header "LIFTS"; "each lift"; tips reworded to what stays true (warm-up laps, start here before your first chairlift, Summit House lunch, Mid-Mountain Lodge is at its base, ride the Red Pine Gondola up, which runs are open changes through the day) |
+| Ski Guide | Landmarks: Quicksilver "NOT RUNNING TODAY" and "Not running today: drive...", Miners Camp "not confirmed open today", Mid-Mountain Lodge "OPENS DEC 16" and "Opens Dec 16." | temporary | labels deleted; "When it is not running, drive or take the free Park City bus..."; "Check the live lift status first." |
+| Ski Guide | Sources: "Sources checked Dec 12, 2026", 18/43 lifts and 62/349 trails at 10:55 AM, Park Record (Dec 11), "no closure posted today" | temporary | "Sources checked December 2026" with the sources' names; the live counts are gone |
+| Ski Guide | Footers printed 1, 4 to 12 after the two pages came out | | renumbered 1 to 10 |
+| Ski Guide | Sunrise Gondola "new for 2025-26"; Quicksilver joined the sides in 2015; Summit House lunch 11 AM-3 PM; Skyway 7 AM-6 PM | permanent / seasonal | kept |
+| City Guide | SEASON NOTE, season dates November 25, 2026 to April 19, 2027, hours, prices, Viking Yurt Dec 18 to Apr 4, Legends hours from Dec 18, bus schedules from Dec 6 | seasonal (edition label) | kept |
+| City Guide | Skyway "opened on November 19, 2026" | permanent | kept |
+| City Guide | p1 cover "8 hidden gems" (7 after the Snowglobe Stroll came out) | count | "7 hidden gems" |
+| City Guide | p5 "Winter schedules started December 6." | this season's start date | "Winter schedules run all ski season." |
+| City Guide | p6 "From December 18, Legends closes at 6 pm Sunday-Thursday and 7:30 pm Friday-Saturday." | a one-season change of hours, not recurring | deleted (the card keeps a blank line above its links) |
+| City Guide | p14 "The theatre opened on Christmas Day 1926, so it turns 100 years old on December 25, 2026." | the centenary is a one-off; the opening is permanent | "The theatre opened on Christmas Day 1926." (the Egyptian Theatre history page the guide cites); the paragraph is re-set so it has no early break |
+| City Guide | p4 the paragraph after the removed sentence broke early | layout | re-set as two full lines |
+| City Guide | p4 "This winter it was not on the list of open lifts on opening day (November 25)." | temporary | deleted; the line reads "Check the live lift page before you plan on it." |
+| City Guide | p5 "Deer Valley has a torchlight parade (skiers carrying lights down the slope) at sunset on December 30." | temporary | deleted |
+| City Guide | p8 "Book dinners early from December 26 to January 2"; p13 "for December 26-January 2" | temporary dates, evergreen advice | "over Christmas and New Year's"; "for the week between Christmas and New Year's" |
+| City Guide | p12 hidden gem 8, the Snowglobe Stroll "until early January" | temporary | the item, its number circle and its four links removed |
+| City Guide | p17 Holiday-Week Calendar: "Dec 24 · 3-7 pm" 60th parade, "Dec 25" Egyptian Theatre turns 100, "Until about Jan 3-4" Snowglobe Stroll, "Dec 30 · sunset" Deer Valley parade, "Dec 31" | dated rows of annual events, plus one-offs | undated annual rows only: Christmas Eve (Christmas Eve Torchlight Parade at Canyons Village, no "60th"), Christmas Day (Park City Museum is closed), New Year's Eve (parties and fireworks), Some evenings (Silver Sky Nights). The Snowglobe and Deer Valley rows and their shading are gone. Pick Your Day is untouched |
+
+### Published guides (Firestore and Storage, pending `--apply`)
+
+`scripts/guides-scrub-temporary.mjs` (dry run by default; `--apply` writes).
+It needs `FIREBASE_SERVICE_ACCOUNT` or `GOOGLE_APPLICATION_CREDENTIALS`, and
+`VITE_FIREBASE_STORAGE_BUCKET`. It rewrites `city_guide_text/{id}/chunks/{n}`
+and, for a page that is wholly temporary, writes a new PDF to the same path
+with the same download token after copying the old one to
+`guides_backup/{id}-{timestamp}.pdf`, then updates `pageCount`, `sizeBytes`,
+`sha256` and `updatedAt`. It checks the stored file's sha256 and the page's
+text before any write, and lists any edit that matched nothing. Before it
+overwrites any text it saves the old chunks to a JSON file in
+`~/.landmark-hunters/guides-text-backup/` (outside the repo) and to
+`guides_text_backup/{id}-{timestamp}` (with `chunks/{n}`; no client rule).
+
+| Guide | Finding | Kind | Script |
+|---|---|---|---|
+| `g_a37fd43d3b2fb43a6862bef8` Park City Winter Edition | p17 Holiday-Week Calendar | dated rows | text: the calendar becomes the same undated annual rows as the static PDF. PDF: page 17 dropped only if nothing evergreen is on it; the static copy has Pick Your Day on it, so it stays. If the published file is the static copy, Replace it in the PDF DROPPER with the redacted `public/guides/Park-City-Winter-2026-27-City-Guide.pdf` instead (that fixes the PDF and its text in one step) |
+| same | p5 parade "at sunset on December 30"; p12 Snowglobe Stroll "until early January"; p4 "not on the list of open lifts on opening day" | temporary | text: sentence or item out |
+| same | p8, p13 "Book dinners early from December 26 to January 2" | temporary dates | text: "over Christmas and New Year's" (p8), "for the week between Christmas and New Year's" (p13), as in the static PDF |
+| `g_9695dab5e8edf062a5b48efd` Top 8 Articles | p3 "22,287,919 views when checked on 6 December 2026" | temporary | text: sentence out |
+| same | p2 "the two published guides" | temporary count | text: "the published guides" |
+| same | p11 "posted 10 November 2026" | permanent (a publication date) | kept |
+| `g_e5f8172561bd0ed67d3d4139` Most Photographed | "9 million tagged posts in the 2026 study" (p2) and "the 2026 study counted 8.5 million" (p47) | permanent (sourced, year attached), but the two numbers disagree | kept; the owner decides which is right |
+| `g_cd73858f10a3a8b2dbf4632b` Taj Mahal | "NO. 4 IN THE TOP 20" header, a series not in the guide | not temporary (missing context) | kept; the owner decides |
+| `g_ac08611b0129650072d8e626` Burj Khalifa, `g_2bd1a8eacd413e39c393e778` Eiffel Tower | "sixth in Drew Binsky's 2026 countdown", "first in the 2026 most-photographed countdown" | permanent (year attached) | kept |
+| `g_1d5f7b88a3386285fc18fc2e` Pyramids | "(reported in the Landmark Hunters research, December 2026)" | permanent (year attached) | kept |
+| Abacos guides | "November 2026" footers | edition label | kept |
+
+### Left in the PDFs
+
+Nothing dated is left in the two static PDFs. One thing the redaction can't
+fix, for the owner's next export: the Utah Olympic Park photo on the ski
+guide's last page has no credit anywhere in the PDF (that was so before this
+change; the PDF doesn't name the file). The published guides are fixed only
+after `--apply` (above).

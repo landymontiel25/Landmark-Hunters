@@ -99,7 +99,7 @@ const SHORT_SKI = { 'first-time-run-park-city': 4, 'snow-dancer-canyons': 4, 'ec
 // The places carrying an unverified or derived point or name.
 const FLAGGED = ['bonanza-access-park-city', 'mcconkeys-bowl-park-city', 'ecstasy-canyons'];
 
-// The guide is dated Saturday, December 12, 2026: none of its day-specific
+// The guide's first edition carried a one-day report: no day-specific
 // status may show as a place's attribute. "Open space" (McPolin Farm) is a
 // field, OpenStreetMap a source and "opened in 1963" history, not a status.
 const DATED =
