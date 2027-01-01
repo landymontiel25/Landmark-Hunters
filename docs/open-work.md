@@ -30,6 +30,38 @@ the PR that finishes it.
 - **Not verified:** no real Sandbox purchase or notification yet; rules
   tests for `store_transactions` / `store_notifications` and the
   `trialReminder` switch run only in CI here (no Java on this Mac).
+## Account deletion by email request: admin tool (2026-12-31, NOT run against production)
+
+- **Done:** the admin dashboard's Tools page has "Delete an account on
+  request" for someone who can't sign in. It goes through
+  `api/admin-jobs.js` (`delete-account-on-request`,
+  `api/_lib/adminAccountDelete.js`): email or uid typed twice, a reason,
+  the same wipe as Delete Account (`accountWipe.js`), then the sign-in is
+  deleted, and an audit record goes to `account_deletion_audit` (server
+  only; admin uid, a hash of the deleted uid, time, reason, outcome). The
+  reply is a summary only. Steps: `docs/account-deletion-requests.md`.
+- `account_deletion_audit` is in `ownedData.js` NOT_OWNED.
+- **Left:** when the launch docs PR (support-replies.md,
+  incident-runbook.md) is merged, point the "Delete my account" reply's
+  owner note at `docs/account-deletion-requests.md` (it says there's no
+  admin tool yet).
+
+## Check-in Download the App link and green checked-in stops (2026-12-31, NOT verified on a phone)
+
+- **What (A15):** the check-in Congratulations screen is Share (gold), Done
+  (white, always), then a "Download the App" link (`AchievementCelebration.jsx`).
+  It goes to `APP_STORE_URL` in `src/lib/appLinks.js`, empty until the app is
+  live, so it goes to the new public page `/download` (`download.html`, built
+  by Vite, rewrite in `vercel.json`) that says "Coming soon to the App Store"
+  and links to the web app. The share picture is unchanged.
+- **What (A16):** checked-in itinerary and group trip stops are done green
+  (`--nl-done` tokens): "Checked in" with a check under the name, the green
+  number circle and a green "Check in again".
+- **Left to do:** set `APP_STORE_URL` when the App Store page is live (the
+  download page then shows the link; consider Apple's official badge art
+  there). Decide whether "Download the App" should hide inside the iPhone app
+  itself. Check both screens on an iPhone in light and dark mode, and
+  /download on the deployed site.
 ## Account deletion and data export cover every collection (2026-12-31, NOT verified live or on a phone)
 
 - **What:** `api/_lib/ownedData.js` now also wipes and exports

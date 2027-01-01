@@ -93,6 +93,14 @@
   },
   "rewrites": [
     {
+      "source": "/download",
+      "destination": "/download.html"
+    },
+    {
+      "source": "/download/",
+      "destination": "/download.html"
+    },
+    {
       "source": "/dashboard",
       "destination": "/index.html"
     },
