@@ -8,8 +8,11 @@ import { SettingsGroup, SwitchRow } from './settings/SettingsList';
 // Off means no push and no row in Notifications (the server checks it).
 // Pushes also need Push Notifications on.
 const SWITCHES_FOOTER = "Turn a type off and you won't get it as a push or in Notifications.";
+// Said under the first group when Push Notifications is off: a switch here
+// can't send a push on its own, and turning one on never asks iOS.
+export const PUSH_OFF_NOTE = 'Push Notifications is off, so these show in the app only.';
 
-export default function AlertSettings({ uid, toast = null }) {
+export default function AlertSettings({ uid, toast = null, pushOn = true }) {
   const [prefs, setPrefs] = useState(null);
   // The latest prefs and toggle, for the failure toast's Try again.
   const latestRef = useRef(null);
@@ -42,7 +45,13 @@ export default function AlertSettings({ uid, toast = null }) {
   };
   latestRef.current = { prefs, toggle };
   return NOTIFICATION_SECTIONS.map((s, i) => (
-    <SettingsGroup key={s.label} label={s.label} footer={i === NOTIFICATION_SECTIONS.length - 1 ? <p>{SWITCHES_FOOTER}</p> : null}>
+    <SettingsGroup
+      key={s.label}
+      label={s.label}
+      footer={
+        i === 0 && !pushOn ? <p>{PUSH_OFF_NOTE}</p> : i === NOTIFICATION_SECTIONS.length - 1 ? <p>{SWITCHES_FOOTER}</p> : null
+      }
+    >
       {s.types.map((g) => (
         <SwitchRow
           key={g}
