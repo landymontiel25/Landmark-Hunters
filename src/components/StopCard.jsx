@@ -29,6 +29,9 @@ import { safeHref } from '../lib/safeHref';
 // 2026-12-24). Its tap stops there and never opens the place. It is the
 // gold pill (take-quiz-btn, the same gold as the Landmarks tab's Check in and
 // Take quiz), full width and 44 tall under Directions (owner, 2026-12-25).
+// A stop you've checked in to is green, meaning done (owner, 2026-12-31,
+// A16): a "Checked in" line with a check under the name, its number circle
+// and its "Check in again" button (new-ui-live.css, --nl-done tokens).
 
 // Google's line under the name (GoogleRatingLine: the rating with its review
 // count and Google's credit, a placeholder while it loads, or nothing when
@@ -69,6 +72,15 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
           </button>
         </h4>
         <StopRating stop={stop} />
+        {/* Done, in words and a check, not by color alone (owner, 2026-12-31, A16). */}
+        {visited && (
+          <p className="it-stop-done">
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            Checked in
+          </p>
+        )}
       </div>
       <p className="it-stop-desc">{descriptionLine(stop)}</p>
       {/* One of My Places: said in words, not by color alone. */}

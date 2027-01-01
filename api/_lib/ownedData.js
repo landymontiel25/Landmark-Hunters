@@ -155,4 +155,6 @@ export const NOT_OWNED = {
   usage_quota: 'daily rate-limit counters, a day each; removed by the Firestore TTL policy (docs/rate-limits.md)',
   usage_burst: 'short rate-limit windows; removed by the Firestore TTL policy (docs/rate-limits.md)',
   usage_spend: 'daily AI spend totals, no uid',
+  // Admin deletions on email request (adminAccountDelete.js).
+  account_deletion_audit: 'proof a deletion request was done: a hash of the uid, no personal data',
 };

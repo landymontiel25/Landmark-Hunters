@@ -29,7 +29,8 @@ import { numberedStart, orderedStops } from '../lib/orderedStops';
 import { isAdmin } from '../lib/admins';
 import { useAdminMode } from '../lib/AdminModeContext';
 import { useLandmarkEdits } from '../lib/LandmarkEditsContext';
-import MapCategoryBar, { passesMapCategories, MAP_CATEGORIES_DEFAULT } from '../components/MapCategoryBar';
+import MapCategoryBar, { passesMapCategories, MAP_CATEGORIES_DEFAULT, MY_ITINERARY } from '../components/MapCategoryBar';
+import { useItineraryOrder, numberItinerary, myItineraryRegion } from '../lib/useItineraryOrder';
 import { setMapCardOpen, cardPanPadding } from '../lib/mapCardFocus';
 import { flyMap, mapAnimate } from '../lib/mapMotion';
 import { mapFocusFromState } from '../lib/maprPlaceLinks';
@@ -134,6 +135,12 @@ const landmarkAtPath = (path) => {
   const m = /^\/landmarks\/([^/]+)\/([^/]+)$/.exec(path || '');
   return m ? ALL_LANDMARKS.find((l) => l.regionId === m[1] && l.id === m[2]) || null : null;
 };
+// A place the map highlights on its own (the focus pin, a search result),
+// as the catalog or custom landmark it is, for the category check; null
+// for a place that's neither (a city, or a web place Mapr found). Looked up
+// live: imported places join ALL_LANDMARKS after this module loads.
+const catalogLandmark = (regionId, id) => ALL_LANDMARKS.find((l) => l.regionId === regionId && l.id === id) || null;
+
 // The photo on a pin's popup card, from any tap inside the card.
 const popupPhoto = (e) => e?.currentTarget?.closest?.('.map-popup')?.querySelector('.map-popup-photo') || null;
 
@@ -999,6 +1006,49 @@ export default function MapExplore({ experiments = false }) {
   const customLandmarksRef = useRef(customLandmarks);
   customLandmarksRef.current = customLandmarks;
 
+  // My Itinerary (MapCategoryBar): only your itinerary's stops for the
+  // city, numbered in the Itinerary screen's own visit order
+  // (lib/useItineraryOrder.js, the same hook that screen orders its list
+  // with), so pin 3 here is stop 3 there.
+  const itinOn = mapCats === MY_ITINERARY;
+  const itinRegion = getRegion(myItineraryRegion(trip, { mapFocus, coords }));
+  const itinOrder = useItineraryOrder({ region: itinRegion, trip, coords, customLms: customLandmarks, loadReviews: false, geocode: itinOn });
+  const itinNumbered = numberItinerary(itinOrder.stopStart, itinOrder.route);
+  const itinStart = itinNumbered.offset && !itinNumbered.entries[0].pending ? itinNumbered.entries[0] : null;
+  const itinStops = itinNumbered.entries.filter((e) => e.kind === 'stop' && Number.isFinite(e.stop.lat) && Number.isFinite(e.stop.lng));
+  const itinKeys = new Set(itinOrder.selectedLandmarks.map((l) => `${l.regionId}/${l.id}`));
+  const inDrawn = (p) => !drawnShape || inArea(p.lat, p.lng, drawnShape);
+  // Shown in My Itinerary: the stops (and an entered start) inside a drawn
+  // area, if there is one. Their numbers stay the list's.
+  const itinShownStops = itinStops.filter((e) => inDrawn(e.stop));
+  const itinShownStart = itinStart && inDrawn(itinStart) ? itinStart : null;
+  const itinFan = fanOutStops([...(itinShownStart ? [itinShownStart] : []), ...itinShownStops.map((e) => e.stop)]);
+  // Framed once each time My Itinerary is picked (not on a return to the
+  // Map with it already on, which keeps where you were).
+  const [itinFitKey, setItinFitKey] = useState(0);
+  const pickMapCats = (v) => {
+    if (v === MY_ITINERARY && mapCats !== MY_ITINERARY) setItinFitKey((k) => k + 1);
+    setMapCats(v);
+  };
+
+  // Whether a place the map highlights on its own (the focus pin, a search
+  // result) may show for the bar's choice (owner, 2026-12-31: once
+  // categories are picked, only places in them stay, gold pin and label
+  // included). Nothing picked keeps it: the Select All callout (catUrgent)
+  // points at it. A place that isn't a landmark (a city, a web place) only
+  // shows under Select All.
+  const highlightPasses = (p) => {
+    if (!p) return false;
+    if (mapCats == null) return true;
+    const key = p.regionId && p.id ? `${p.regionId}/${p.id}` : null;
+    if (itinOn) return !!key && itinKeys.has(key) && inDrawn(p);
+    const lm = key ? catalogLandmark(p.regionId, p.id) : null;
+    const custom = key && !lm ? customLandmarks.find((c) => c.region === p.regionId && c.id === p.id) : null;
+    const l = lm || (custom ? { ...custom, categories: custom.categories || [] } : null);
+    if (!l) return mapCats === 'all' && inDrawn(p);
+    return passesFilter({ ...l, lat: p.lat, lng: p.lng });
+  };
+
   // The built-in pins always show; these two only add community pins and
   // pin corrections on top. If either fails, one quiet toast offers a retry
   // instead of the map silently missing pins.
@@ -1062,7 +1112,16 @@ export default function MapExplore({ experiments = false }) {
   // "Show on Landmark Hunters map" on a place Mapr named (MaprPlaceLink,
   // owner 2026-12-29) arrives as location.state.focusPlace and is focused
   // the same way: centered, with its named pin.
-  const [focusLandmark, setFocusLandmark] = useState(() => mapFocusFromState(location.state) || mapFocusPoint);
+  // explicit: asked for by name ("See it on the Map", Mapr's "Show on
+  // map"), so it shows even outside the picked categories until they're
+  // changed; cats: the bar's choice when it arrived. A landmark you only
+  // viewed (LandmarkDetail sets the point as it opens) shows only when it
+  // passes the bar (highlightPasses).
+  const [focusLandmark, setFocusLandmark] = useState(() => {
+    const asked = mapFocusFromState(location.state);
+    if (asked) return { ...asked, explicit: true, cats: mapCatsRaw };
+    return mapFocusPoint ? { ...mapFocusPoint, cats: mapCatsRaw } : null;
+  });
   useEffect(() => {
     if (mapFocusPoint) setMapFocusPoint(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1070,7 +1129,7 @@ export default function MapExplore({ experiments = false }) {
   useEffect(() => {
     const place = mapFocusFromState(location.state);
     if (!place) return;
-    setFocusLandmark(place);
+    setFocusLandmark({ ...place, explicit: true, cats: mapCatsRaw });
     // Already on the Map: fly there (a fresh Map frames it on its own).
     flyMap(mapRef.current, [place.lat, place.lng], 17);
     navigate(location.pathname, { replace: true, state: {} });
@@ -1091,6 +1150,23 @@ export default function MapExplore({ experiments = false }) {
   // picked it can't be tapped: say so loudly, and nudge again on every tap
   // on the map until Select All or a category is picked.
   const catUrgent = mapCats == null && focusLandmarkPos ? focusLandmarkPos.name || 'this place' : null;
+  // The gold focus pin and its label: only for a place the bar lets
+  // through, or one asked for by name while the bar is as it was then.
+  const showFocus = !!focusLandmarkPos && (highlightPasses(focusLandmarkPos) || (focusLandmarkPos.explicit && focusLandmarkPos.cats === mapCatsRaw));
+  // A search result you picked is asked for by name: it shows as picked,
+  // and after the bar changes only if it passes. A city, state or country
+  // (no page) is an area label, not a place, so it always shows.
+  const searchAt = /^\/landmarks\/([^/]+)\/([^/]+)$/.exec(searchFocus?.path || '');
+  const showSearchFocus =
+    !!searchFocus &&
+    (!searchAt || searchFocus.cats === mapCatsRaw || highlightPasses({ regionId: searchAt[1], id: searchAt[2], lat: searchFocus.lat, lng: searchFocus.lng }));
+  // A pin's radius bubble goes with its pin when the bar hides it.
+  useEffect(() => setBubble(null), [mapCats]);
+  // My Itinerary with no stops: Add places opens Landmarks on the city.
+  const addItineraryPlaces = () => {
+    const city = itinRegion?.id || mapFocus || trip.activeRegion || null;
+    navigate('/landmarks', city ? { state: { city } } : undefined);
+  };
   const [catNudge, setCatNudge] = useState(0);
 
   // The city you actively opened this session (list / detail / itinerary). The
@@ -1253,7 +1329,7 @@ export default function MapExplore({ experiments = false }) {
 
   const selectSearchResult = (result) => {
     recentSearches.add(searchTerm);
-    setSearchFocus(result);
+    setSearchFocus({ ...result, cats: mapCatsRaw });
     setSearchOpen(false);
     setSearchTerm('');
     setAreaFlash(null);
@@ -1644,7 +1720,7 @@ export default function MapExplore({ experiments = false }) {
             homeBounds={homeBounds}
             regionBounds={regionBounds}
             stopBounds={stopBounds}
-            focusPoint={focusLandmarkPos}
+            focusPoint={showFocus ? focusLandmarkPos : null}
             radiusMiles={radiusMiles}
             restoreView={restoreView}
           />
@@ -1823,7 +1899,7 @@ export default function MapExplore({ experiments = false }) {
               same spot. interactive={false} gives them pointer-events: none, so
               a tap falls through to the real pin and opens its popup -- without
               it the highlight swallowed the tap and nothing happened. */}
-          {focusLandmarkPos && (
+          {showFocus && (
             <Marker
               position={[focusLandmarkPos.lat, focusLandmarkPos.lng]}
               icon={focusIcon}
@@ -1855,7 +1931,7 @@ export default function MapExplore({ experiments = false }) {
           {areaFlash && !areaFlash.area && areaFlash.radius && (
             <Circle key={areaFlash.at} center={[areaFlash.lat, areaFlash.lng]} radius={areaFlash.radius} interactive={false} className="map-area-flash" pathOptions={areaFlashStyle(areaFlash.kind)} />
           )}
-          {searchFocus && (
+          {showSearchFocus && (
             // Keyed so the label's color class (set once by Leaflet) follows
             // each new search result.
             <Marker
@@ -1911,7 +1987,47 @@ export default function MapExplore({ experiments = false }) {
           {/* During an itinerary trip (Start Trip) or a group trip's route,
               only that trip's numbered stops show; every other place comes
               back when the trip ends or is closed. */}
-          {!navTrip && !orderedTrip && (
+          {/* My Itinerary: only its stops, numbered in the Itinerary
+              screen's order. Not clustered: each number stays readable. */}
+          {itinOn && !navTrip && !orderedTrip && (
+            <>
+              {itinFitKey > 0 && (
+                <FitTripRoute
+                  key={`itin-${itinFitKey}`}
+                  points={[...(itinShownStart ? [[itinShownStart.lat, itinShownStart.lng]] : []), ...itinShownStops.map((e) => [e.stop.lat, e.stop.lng])]}
+                />
+              )}
+              {itinShownStart && (
+                <Marker
+                  position={[itinShownStart.lat, itinShownStart.lng]}
+                  icon={tripStopIcon(itinShownStart.n, undefined, itinFan[0])}
+                  zIndexOffset={950}
+                  interactive={false}
+                  title={`${itinShownStart.n}. ${itinShownStart.name}`}
+                />
+              )}
+              {itinShownStops.map((e, i) => {
+                const st = e.stop;
+                const lm = st.external ? null : st;
+                return (
+                  <Marker
+                    key={`itin-${st.regionId}-${st.id}`}
+                    position={[st.lat, st.lng]}
+                    icon={tripStopIcon(e.n, undefined, itinFan[i + (itinShownStart ? 1 : 0)])}
+                    zIndexOffset={900}
+                    title={`${e.n}. ${st.name}`}
+                  >
+                    <PinPopup
+                      name={`${e.n}. ${st.name}`}
+                      landmark={lm}
+                      onOpen={lm ? (ev) => openFromMap(`/landmarks/${st.regionId}/${st.id}`, undefined, popupPhoto(ev)) : undefined}
+                    />
+                  </Marker>
+                );
+              })}
+            </>
+          )}
+          {!navTrip && !orderedTrip && !itinOn && (
             <MarkerClusterGroup
               chunkedLoading
               maxClusterRadius={55}
@@ -2083,7 +2199,7 @@ export default function MapExplore({ experiments = false }) {
           )}
           {/* Signed in, the bar sits in the picks sheet instead (owner,
               2026-11-08), and the "Pick what to see" hint is gone. */}
-          {!picksReady && !searchOpen && !drawMode && <MapCategoryBar value={mapCats} onChange={setMapCats} urgent={catUrgent} nudge={catNudge} />}
+          {!picksReady && !searchOpen && !drawMode && <MapCategoryBar value={mapCats} onChange={pickMapCats} urgent={catUrgent} nudge={catNudge} itineraryCount={itinNumbered.count} onAddPlaces={addItineraryPlaces} />}
           {drawnArea && !drawMode && (
             <button
               type="button"
@@ -2231,7 +2347,7 @@ export default function MapExplore({ experiments = false }) {
       {picksReady && (
         <MapPicksOverlay
           showRefresh
-          topSlot={<MapCategoryBar value={mapCats} onChange={setMapCats} className="map-cat-bar-sheet" urgent={catUrgent} nudge={catNudge} />}
+          topSlot={<MapCategoryBar value={mapCats} onChange={pickMapCats} className="map-cat-bar-sheet" urgent={catUrgent} nudge={catNudge} itineraryCount={itinNumbered.count} onAddPlaces={addItineraryPlaces} />}
           mapDistance={radiusOption}
           onMapDistance={chooseRadius}
           distanceOptions={ZOOM_RADIUS_OPTIONS}
