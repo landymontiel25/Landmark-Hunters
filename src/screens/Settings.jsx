@@ -19,7 +19,7 @@ import {
 } from '../lib/friends';
 import { requestAlwaysPermission } from '../lib/backgroundLocation';
 import { ALWAYS_LOCATION_ON } from '../lib/featureFlags';
-import { requestPushPermission, getPushToken } from '../lib/pushNotifications';
+import { requestPushPermission, getPushToken, hasPushPermission } from '../lib/pushNotifications';
 import { authHeaders } from '../lib/apiAuth';
 import { useAdminMode } from '../lib/AdminModeContext';
 import { authErrorMessage } from '../lib/authErrors';
@@ -136,6 +136,24 @@ export default function Settings() {
   // Opt-in, off by default -- turning this on asks for the OS notification
   // permission, same reasoning as background location above.
   const pushNotificationsEnabled = pushOverride ?? !!myProfile?.pushNotificationsEnabled;
+  // On for the account but not allowed on this phone (a new phone, or
+  // turned off in iOS Settings). The app never asks iOS on its own
+  // (usePushNotificationsSync.js), so this offers the ask as a row: on a
+  // tap, never on load, and a refusal just says where to turn it on.
+  const [devicePushOff, setDevicePushOff] = useState(false);
+  useEffect(() => {
+    if (!pushNotificationsEnabled || !Capacitor.isNativePlatform()) {
+      setDevicePushOff(false);
+      return undefined;
+    }
+    let live = true;
+    hasPushPermission()
+      .then((ok) => live && setDevicePushOff(!ok))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pushNotificationsEnabled]);
   // Drafts are per account (uid in the key). myProfile loads asynchronously
   // (FriendsContext); until you type, each field simply shows the server copy
   // whenever it lands. The taste-intro key is shared with onboarding's
@@ -405,6 +423,26 @@ export default function Settings() {
     } finally {
       pushInFlightRef.current = false;
       setPushOverride(null);
+    }
+  };
+
+  const allowPushOnDevice = async () => {
+    if (pushInFlightRef.current) return;
+    pushInFlightRef.current = true;
+    setPushErr(null);
+    try {
+      const granted = await requestPushPermission();
+      if (!granted) {
+        setPushErr('Notifications are off for Landmark Hunters. Turn them on in iOS Settings, then try again here.');
+        return;
+      }
+      const token = await getPushToken();
+      if (token) await savePushToken(user.uid, token, 'ios');
+      setDevicePushOff(false);
+    } catch (e) {
+      setPushErr(friendlyError(e, "Couldn't turn on notifications on this phone."));
+    } finally {
+      pushInFlightRef.current = false;
     }
   };
 
@@ -697,9 +735,18 @@ export default function Settings() {
             }
           >
             <SwitchRow title="Push Notifications" checked={pushNotificationsEnabled} onChange={togglePushNotifications} />
-            {pushNotificationsEnabled && <ButtonRow title="Send test notification" onClick={sendTestPush} />}
+            {pushNotificationsEnabled && devicePushOff && (
+              <ButtonRow
+                title="Allow on this phone"
+                detail="Notifications are on for your account but not allowed on this phone yet."
+                onClick={allowPushOnDevice}
+              />
+            )}
+            {/* A check of the push pipeline, for the admin only (pre-launch
+                sweep, 2026-12-31): not a row anyone else needs. */}
+            {pushNotificationsEnabled && canUseAdminMode && <ButtonRow title="Send test notification" onClick={sendTestPush} />}
           </SettingsGroup>
-          <AlertSettings uid={user.uid} toast={toast} />
+          <AlertSettings uid={user.uid} toast={toast} pushOn={pushNotificationsEnabled} />
         </SettingsSection>
       )}
 

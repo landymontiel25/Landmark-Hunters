@@ -10,6 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { visitBadge } from '../lib/visitProof';
 
 const submitReview = vi.fn();
 const reviewsAnswer = vi.hoisted(() => ({ list: [], mine: null }));
@@ -144,7 +145,7 @@ describe('landmark page verified visit badge', () => {
     const c = await mountPage();
     expect(names(c)).toEqual(['Ben', 'Ana', 'Cal', 'Dee']);
     expect(itemFor(c, 'Ben').querySelector('.verified-visit-badge')).toBeTruthy();
-    expect(itemFor(c, 'Ben').textContent).toContain('Verified visit');
+    expect(itemFor(c, 'Ben').textContent).toContain(visitBadge());
     for (const n of ['Ana', 'Cal', 'Dee']) {
       // Unverified ratings still show, with their tier and comment.
       expect(itemFor(c, n)).toBeTruthy();

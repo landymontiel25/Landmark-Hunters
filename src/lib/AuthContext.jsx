@@ -392,6 +392,24 @@ export function AuthProvider({ children }) {
     if (cur.emailVerified && !wasVerified) releaseGuestPayouts({ uid: cur.uid }).catch(() => {});
   };
 
+  // Re-check an unverified email whenever the app comes back to the front
+  // (D6, 2026-12-31): someone who tapped "Send verification email", opened
+  // the link in Mail and came back sees it verified, and their points
+  // start, with no sign-out or reload.
+  const needsVerifyCheck = !!user && !user.isAnonymous && !!user.email && !user.emailVerified;
+  const refreshRef = useRef(refreshUser);
+  useEffect(() => {
+    refreshRef.current = refreshUser;
+  });
+  useEffect(() => {
+    if (!needsVerifyCheck) return undefined;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshRef.current().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [needsVerifyCheck]);
+
   const signOutUser = async () => {
     // Drop this device's push token from the account first (needs the live
     // session), so the next person on a shared phone isn't sent this one's pushes.

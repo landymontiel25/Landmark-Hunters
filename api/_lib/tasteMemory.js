@@ -1,6 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { mainKinds, placeTasteWeight } from '../../src/lib/placeKinds.js';
 import { getLandmark } from '../../src/data/regions.js';
+import { learnedSinceReset, removedKindsOf } from '../../src/lib/tasteFields.js';
 
 // Mapr's memory of a traveler's taste (owner, 2026-11-24: "remembering his
 // taste is the most important part of the entire app"). Built on the server
@@ -103,17 +104,31 @@ export function tasteMemoryText(m) {
 }
 
 // Reads the account's ratings and real check-ins and builds the memory.
+// After "Reset what Mapr learned" (users/{uid}.tasteResetAt) only what came
+// later counts, and kinds the traveler removed from "What Mapr learned"
+// (tasteRemovedKinds) are left out (src/lib/tasteFields.js).
 export async function loadTasteMemory(db, uid) {
-  const [rs, cs] = await Promise.all([
+  const [rs, cs, us] = await Promise.all([
     db.collection('reviews').where('userId', '==', uid).limit(MAX_REVIEWS).get(),
     db.collection('checkins').where('userId', '==', uid).select('landmarkId', 'region', 'landmarkName', 'createdAt', 'ratingOnly', 'visited', 'points').limit(MAX_CHECKINS).get(),
+    Promise.resolve()
+      .then(() => db.collection('users').doc(uid).get())
+      .catch(() => null),
   ]);
-  const reviews = rs.docs.map((d) => d.data()).filter((r) => r.ratingTier);
+  const user = (us?.exists ? us.data() : null) || {};
+  const resetAt = user.tasteResetAt;
+  const reviews = rs.docs.map((d) => d.data()).filter((r) => r.ratingTier && learnedSinceReset(r, resetAt));
   const checkins = cs.docs
     .map((d) => d.data())
-    .filter((c) => !c.ratingOnly && (typeof c.visited === 'boolean' ? c.visited : c.points !== 0))
+    .filter((c) => !c.ratingOnly && (typeof c.visited === 'boolean' ? c.visited : c.points !== 0) && learnedSinceReset(c, resetAt))
     .map((c) => ({ landmarkId: c.landmarkId, region: c.region, landmarkName: c.landmarkName, createdAtMs: toMs(c.createdAt) }));
-  return buildTasteMemory({ reviews, checkins });
+  return withoutKinds(buildTasteMemory({ reviews, checkins }), removedKindsOf(user));
+}
+
+// The memory without the kinds the traveler said were wrong.
+export function withoutKinds(m, removed) {
+  if (!m || !removed?.size) return m;
+  return { ...m, loves: m.loves.filter((e) => !removed.has(e.kind)), avoids: m.avoids.filter((e) => !removed.has(e.kind)) };
 }
 
 // Kept so the profile builds over time and the owner can see it. Best effort.

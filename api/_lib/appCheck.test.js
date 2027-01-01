@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import { appCheckGate, appCheckMode, verifyAppCheckToken, resetAppCheckCacheForTests } from './appCheck.js';
+import { appCheckGate, appCheckMode, platformHint, verifyAppCheckToken, resetAppCheckCacheForTests } from './appCheck.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
@@ -50,6 +50,49 @@ describe('App Check', () => {
     expect(res.code).toBe(401);
     const good = { headers: { 'x-firebase-appcheck': token({ exp: Date.now() / 1000 + 3600 }) } };
     expect(await appCheckGate(good, fakeRes(), 'k', { env: { ...env, APP_CHECK_MODE: 'enforce' }, fetchImpl })).toBe(true);
+  });
+});
+
+describe('App Check log lines (docs/app-check.md)', () => {
+  const lines = (spy) => spy.mock.calls.map((c) => JSON.parse(c[0]));
+
+  it('tells missing, invalid and valid apart, with the route and platform, never the token', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const monitor = { env: { ...env, APP_CHECK_MODE: 'monitor' }, fetchImpl };
+    const good = token({ exp: Date.now() / 1000 + 3600 });
+    await appCheckGate({ headers: { origin: 'capacitor://localhost' } }, fakeRes(), 'plan-ai', monitor);
+    await appCheckGate({ headers: { 'x-firebase-appcheck': 'forged.token.here' } }, fakeRes(), 'directions', monitor);
+    await appCheckGate({ headers: { origin: 'https://landmarkhunters.com', 'x-firebase-appcheck': good } }, fakeRes(), 'why-go', monitor);
+    expect(lines(warn)).toEqual([
+      expect.objectContaining({ type: 'app_check', route: 'plan-ai', mode: 'monitor', outcome: 'missing', platform: 'ios-app' }),
+      expect.objectContaining({ type: 'app_check', route: 'directions', mode: 'monitor', outcome: 'invalid', platform: 'none' }),
+    ]);
+    expect(lines(log)).toEqual([expect.objectContaining({ type: 'app_check', route: 'why-go', outcome: 'valid', platform: 'web' })]);
+    const all = [...warn.mock.calls, ...log.mock.calls].map((c) => c[0]).join('\n');
+    expect(all).not.toContain('forged.token.here');
+    expect(all).not.toContain(good);
+  });
+
+  it('enforce: says why in the 401 and does not log valid requests', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const enforce = { env: { ...env, APP_CHECK_MODE: 'enforce' }, fetchImpl };
+    const missing = fakeRes();
+    expect(await appCheckGate({ headers: {} }, missing, 'k', enforce)).toBe(false);
+    expect(missing.body).toMatchObject({ code: 'app-check-failed', reason: 'app-check-required' });
+    const invalid = fakeRes();
+    expect(await appCheckGate({ headers: { 'x-firebase-appcheck': token({ aud: ['projects/999'] }) } }, invalid, 'k', enforce)).toBe(false);
+    expect(invalid.body).toMatchObject({ code: 'app-check-failed', reason: 'app-check-invalid' });
+    expect(await appCheckGate({ headers: { 'x-firebase-appcheck': token({ exp: Date.now() / 1000 + 3600 }) } }, fakeRes(), 'k', enforce)).toBe(true);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('platformHint reads the Origin only', () => {
+    expect(platformHint({ headers: {} })).toBe('none');
+    expect(platformHint({ headers: { origin: 'capacitor://localhost' } })).toBe('ios-app');
+    expect(platformHint({ headers: { origin: 'https://www.landmarkhunters.com' } })).toBe('web');
+    expect(platformHint({ headers: { origin: 'chrome-extension://x' } })).toBe('other');
   });
 });
 

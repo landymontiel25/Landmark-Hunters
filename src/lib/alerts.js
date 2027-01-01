@@ -29,17 +29,24 @@ export const NOTIFICATION_TYPES = {
   ...ALERT_GROUPS,
   cityArrived: { label: 'Your city was added', help: 'Push, once, when a city you asked for is added.' },
   airportLanding: { label: 'You landed at an airport', help: 'Push, once per landing, when the app notices you landed.' },
-  offlineCheckinPaid: { label: 'Offline check-ins synced', help: 'Push, when one syncs and is verified.' },
+  offlineCheckinPaid: { label: 'Offline check-ins synced', help: 'Push, when one syncs and counts.' },
   streakPartner: { label: 'Your streak partner finished', help: "Push, when they finish today's 3." },
+  // App Store trial reminder (api/_lib/storeUpkeep.js, docs/storekit-server.md).
+  trialReminder: { label: 'Free trial ending', help: 'Push, once, 2 days before a Pro free trial ends.' },
 };
 export const NOTIFICATION_TYPE_IDS = Object.keys(NOTIFICATION_TYPES);
 
 // The switches in Settings, by what they're about. Each type once.
+// Friends and Streaks first (pre-launch sweep, 2026-12-31). There is no
+// Trips group: trip invites are only a row in Notifications, written by the
+// inviter's app, and no trip push or reminder is sent by the server yet.
 export const NOTIFICATION_SECTIONS = [
-  { label: 'Friend activity', types: ['newFollower', 'followTip', 'streakPartner'] },
+  { label: 'Friends', types: ['newFollower', 'followTip'] },
+  { label: 'Streaks', types: ['streakPartner'] },
   { label: 'Your tips', types: ['tipWent', 'tipHelpful', 'levelUp'] },
   { label: 'Places and cities', types: ['nearbyFind', 'cityArrived', 'airportLanding'] },
   { label: 'Check-ins', types: ['offlineCheckinPaid'] },
+  { label: 'Pro', types: ['trialReminder'] },
 ];
 
 export const alertOn = (prefs, group) => !prefs || prefs[group] !== false;

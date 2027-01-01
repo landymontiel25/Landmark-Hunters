@@ -24,6 +24,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import TipsSection from './TipsSection';
+import { visitBadge } from '../../lib/visitProof';
 
 const landmark = { id: 'bell', regionId: 'philly', name: 'Liberty Bell' };
 const user = { uid: 'me', emailVerified: true };
@@ -57,7 +58,8 @@ describe('TipsSection', () => {
     await mount();
     expect(container.textContent).toContain('From people who went');
     expect(container.textContent).toContain('ann');
-    expect(container.textContent).toContain('Verified visit');
+    // The shipped switch's word (visitProof.js): "Checked in" while the radius is off.
+    expect(container.textContent).toContain(visitBadge());
     expect(container.textContent).toContain('2026');
     expect(container.textContent).toContain('Go early');
     await act(async () => {

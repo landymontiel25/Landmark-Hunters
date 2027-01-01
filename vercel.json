@@ -24,7 +24,7 @@
     },
     "api/place-photo.js": {
       "maxDuration": 30,
-      "includeFiles": "src/data/ratingSourceIds.json"
+      "includeFiles": "src/data/{ratingSourceIds,googlePhotoBlocked}.json"
     },
     "api/study-summary.js": {
       "maxDuration": 60
@@ -83,6 +83,12 @@
     },
     "api/landmark-quiz.js": {
       "includeFiles": "src/data/landmarkQuiz/*.json"
+    },
+    "api/store-verify.js": {
+      "includeFiles": "api/_lib/appleRoots/*.cer"
+    },
+    "api/app-store-notifications.js": {
+      "includeFiles": "api/_lib/appleRoots/*.cer"
     }
   },
   "rewrites": [

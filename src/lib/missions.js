@@ -5,6 +5,7 @@ import { API_BASE } from './apiBase';
 import { AI_OFF_MESSAGE, aiAllowed, aiFetch } from './aiConsent';
 import { dayKey } from './streaks';
 import { QUIZZES_ON } from './featureFlags';
+import { VISITS_PROVEN } from './visitProof';
 
 // Landmark missions (owner, 2026-11-16; the Abacos first). A landmark's
 // `mission` is { type: 'trivia' | 'photo', text, ... }. Trivia is answered
@@ -45,6 +46,10 @@ export function markMissionDone(uid, landmarkId, result) {
   }
 }
 
+// Missions pay only an account with a verified email, phone or Google or
+// Apple sign-in (api/_lib/verifyAuth.js refuseUnverified).
+export const UNVERIFIED_MISSION_MESSAGE = 'Verify your email to do missions and earn points.';
+
 // { correct, awarded, answer, picked } or throws with a userMessage.
 export async function submitMissionAnswer(landmark, answer) {
   const regionId = landmark?.regionId || landmark?.region;
@@ -55,8 +60,9 @@ export async function submitMissionAnswer(landmark, answer) {
   });
   const data = await r.json().catch(() => null);
   if (!r.ok || !data?.ok) {
-    const err = new Error(data?.error || "Couldn't check your answer. Try again.");
+    const err = new Error(data?.code === 'unverified' ? UNVERIFIED_MISSION_MESSAGE : data?.error || "Couldn't check your answer. Try again.");
     err.userMessage = err.message;
+    err.code = data?.code || null;
     throw err;
   }
   if (data.reason === 'no-checkin') {
@@ -97,6 +103,12 @@ export async function submitMissionPhoto(landmark, photoURL) {
     err.userMessage = err.message;
     throw err;
   }
+  if (data?.code === 'unverified') {
+    const err = new Error(UNVERIFIED_MISSION_MESSAGE);
+    err.userMessage = err.message;
+    err.code = 'unverified';
+    throw err;
+  }
   if (!r?.ok || !data?.ok || data.reason === 'check-failed') {
     const err = new Error("Couldn't check your photo just now. Try again.");
     err.userMessage = err.message;
@@ -105,7 +117,11 @@ export async function submitMissionPhoto(landmark, photoURL) {
   if (data.reason === 'no-checkin') {
     // Any real check-in opens the mission, but only a location-verified one
     // counts (anti-farming item 1): an older, unverified visit needs a new one.
-    const err = new Error("Your check-in here isn't confirmed by location yet. Tap Check In Again at the top while you're here, then take the mission photo.");
+    const err = new Error(
+      VISITS_PROVEN
+        ? "Your check-in here isn't confirmed by location yet. Tap Check In Again at the top while you're here, then take the mission photo."
+        : "Your check-in here didn't count yet. Tap Check In Again at the top, then take the mission photo."
+    );
     err.userMessage = err.message;
     throw err;
   }

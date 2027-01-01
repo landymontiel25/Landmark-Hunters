@@ -24,7 +24,7 @@ const PERFECT = rightOn([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 const FORTY = rightOn([4, 6, 7]); // 10 + 15 + 15
 const SEVENTY_FIVE = rightOn([0, 5, 6, 7, 8, 9]); // 2 + 13 + 15 * 4
 
-const LINKED = { uid: 'u', email: 'a@b.co', emailVerified: true, signInProvider: 'password', isAnonymous: false };
+const LINKED = { uid: 'u', email: 'a@b.co', emailVerified: true, signInProvider: 'password', isAnonymous: false, realAccount: true };
 const DAY = '2026-12-20';
 const call = async (body, method = 'POST') => {
   const res = { headersSent: false, status: vi.fn(() => res), json: vi.fn(() => res), setHeader() {}, end: vi.fn(() => res) };

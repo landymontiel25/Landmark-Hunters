@@ -4,6 +4,7 @@ import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
 import { aiAllowed, aiFetch } from './aiConsent';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
+import { UNVERIFIED_POINTS_MESSAGE } from './visitProof';
 
 // A place with no picture of its own, and none Google can match, takes its
 // public picture from the first user who agrees to share one (owner,
@@ -112,6 +113,7 @@ export const COMMUNITY_PHOTO_BONUS = 10;
 export function communityBonusToast(bonus, name) {
   if (bonus?.awarded > 0) return `Thanks! +${bonus.awarded} points. Your photo is now the picture of ${name}.`;
   const base = `Thanks! Your photo is now the picture of ${name}.`;
+  if (bonus?.reason === 'unverified') return `${base} ${UNVERIFIED_POINTS_MESSAGE}`;
   return bonus?.reason === 'in-progress' ? `${base} ${PHOTO_IN_PROGRESS_MESSAGE}` : base;
 }
 export async function claimCommunityPhotoBonus({ region, id, url }) {
@@ -124,6 +126,8 @@ export async function claimCommunityPhotoBonus({ region, id, url }) {
       body: JSON.stringify({ regionId: region, landmarkId: id, photoUrl: url }),
     });
     const data = await r.json().catch(() => null);
+    // No points for an account whose email isn't verified (api/_lib/verifyAuth.js).
+    if (data?.code === 'unverified') return { awarded: 0, reason: 'unverified' };
     if (!r.ok || !data) return { awarded: 0, reason: 'check-failed' };
     return { awarded: Number(data.awarded) || 0, reason: data.reason || null, why: data.why || null };
   } catch {

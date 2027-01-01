@@ -74,6 +74,11 @@ export function makeMissionAnswerHandler({ submit = submitMissionAnswer, markDon
       out = await submit(lm, job.payload.answer);
     } catch (e) {
       const msg = String(e?.userMessage || '');
+      // An unverified account: retrying can't change the answer.
+      if (e?.code === 'unverified') {
+        setQueued(job.uid, lm.id, null);
+        return { drop: true, notice: `Your mission answer at ${lm.name} didn't count. ${msg}` };
+      }
       // The check-in synced but wasn't verified: the answer can never count.
       if (/check in here first/i.test(msg)) {
         setQueued(job.uid, lm.id, null);

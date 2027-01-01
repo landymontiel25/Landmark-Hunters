@@ -66,10 +66,24 @@ describe('admin test push (the admin panel)', () => {
 // test below holds it to that, and api/guide-dropper.test.js proves it
 // refuses a call with no token or a third account.
 const AUTH = /verifyIdToken|guardAiRequest|guardBilledRequest|guideGate\(|secretOk\(|process\.env\.CRON_SECRET/;
+// Routes called by someone other than the app, each authenticated by that
+// caller's signature instead, held to the exact check. Only these files.
+// app-store-notifications.js: Apple calls it with no Firebase token; its
+// auth is Apple's JWS signature on the body (api/_lib/appStoreVerify.js
+// verifyNotification, Apple's SignedDataVerifier), refused with 400 before
+// anything is handled (docs/storekit-server.md; tests in
+// api/store-verify.test.js and api/_lib/appStore.test.js).
+const SIGNED_BY_CALLER = {
+  'app-store-notifications.js': /decoded = await verifyNotification\(signedPayload\);\n\s*\} catch \(e\) \{[\s\S]*?return res\.status\(400\)[\s\S]*?handleNotification\(adminDb\(\), decoded\)/,
+};
 describe('every API route authenticates on the server', () => {
   const routes = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.js') && !f.includes('.test.'));
   it.each(routes)('%s', (file) => {
     let src = readFileSync(new URL(file, import.meta.url), 'utf8');
+    if (SIGNED_BY_CALLER[file]) {
+      expect(src).toMatch(SIGNED_BY_CALLER[file]);
+      return;
+    }
     const lib = src.match(/import\('\.\/_lib\/([\w.]+\.js)'\)/);
     if (lib) src += readFileSync(new URL(`./_lib/${lib[1]}`, import.meta.url), 'utf8');
     expect(src).toMatch(AUTH);

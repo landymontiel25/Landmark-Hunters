@@ -1,3 +1,5 @@
+import { removedKindsOf, reviewsSinceReset } from './tasteFields.js';
+
 // What KIND of place something is, finer than its category: a steakhouse
 // and a cookie shop are both "food", but liking one says nothing about the
 // other. Read from the place's own words (name, topic, summary, facts), so
@@ -249,9 +251,12 @@ export function swipeKindAffinity(swipeAnswers) {
 
 // Everything Mapr knows about kinds for one traveler: their ratings
 // (kindAffinity) plus their onboarding swipes. Every Mapr surface reads this.
+// Ratings from before a reset don't count, and a kind the traveler removed
+// from "What Mapr learned" pulls nothing (tasteFields.js).
 export function tasteKindAffinity(myReviews, findLandmark, profile) {
-  const out = kindAffinity(myReviews, findLandmark);
+  const out = kindAffinity(reviewsSinceReset(myReviews, profile?.tasteResetAt), findLandmark);
   for (const [k, v] of Object.entries(swipeKindAffinity(profile?.swipeAnswers))) out[k] = (out[k] || 0) + v;
+  for (const k of removedKindsOf(profile)) delete out[k];
   return out;
 }
 

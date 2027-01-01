@@ -673,7 +673,29 @@ export function selectReady(items, isReady = () => true, limit = Infinity) {
 
 // ---- Reasons -------------------------------------------------------------
 
+// The category of a pick that the traveler's own taste actually backs: the
+// one of its categories their type score rates highest, at "Likes" (10) or
+// more (tasteProfileView.tasteWord). null when none does, so no line ever
+// says "one of your favorite kinds" without data behind it (pre-launch,
+// 2026-12-31).
+export const MATCH_MIN_SCORE = 10;
+export function matchedCategory(p, profile, now = Date.now()) {
+  if (!profile || !p) return null;
+  const region = p.region || p.regionId;
+  const scores = effectiveTagScores(profile, region, now);
+  let best = null;
+  for (const c of p.categories || []) {
+    const id = CATEGORY_ALIASES?.[c] || c;
+    const v = scores[id] ?? scores[c] ?? 0;
+    if (v >= MATCH_MIN_SCORE && (!best || v > best.v)) best = { id, v };
+  }
+  return best ? best.id : null;
+}
+
 // The plain line a card shows when the one AI call fails or is skipped.
+// It says only what the data behind the pick says: a favorite, a chain, a
+// new kind, or a category the traveler's taste matched (matchedCategory);
+// with none of those it just says what the place is.
 // With `units` and a distance on the pick, it ends with the real distance in
 // the user's units ("... 0.3 mi away"); the AI lines never mention distance.
 export function fallbackReason(p, units = null) {
@@ -685,15 +707,24 @@ export function fallbackReason(p, units = null) {
   }
   if (p?.chain) return `You often go for ${categoryLabel(p.chain.to)} after ${categoryLabel(p.chain.from)}.${away}`;
   if (p?.pickType === 'new') return `Something new for you: ${cat}.${away}`;
-  return `${cat} is one of your favorite kinds of places.${away}`;
+  if (p?.matchedCategory) return `${categoryLabel(p.matchedCategory)} is one of your favorite kinds of places.${away}`;
+  return `You haven't rated this ${cat} spot yet.${away}`;
 }
 
+// What a pick's reason may rest on. The AI line is kept only for a pick
+// with one of these, so it can't explain a pick the data doesn't back.
+export const reasonBacked = (p) => !!(p?.favorite || p?.chain || p?.pickType === 'new' || p?.matchedCategory);
+
 // Attaches a reason to each pick: the AI line when there's a usable one for
-// that exact pick, otherwise the plain fallback. reasons: { [pickKey]: text }.
-export function withReasons(picks, reasons = {}) {
-  return (picks || []).map((p) => {
+// that exact pick and the pick is backed (reasonBacked), otherwise the plain
+// fallback. reasons: { [pickKey]: text }. `profile` (the traveler's) finds
+// each pick's matched category first.
+export function withReasons(picks, reasons = {}, { profile = null, now = Date.now() } = {}) {
+  return (picks || []).map((p0) => {
+    const matched = p0?.matchedCategory ?? matchedCategory(p0, profile, now);
+    const p = { ...p0, matchedCategory: matched };
     const ai = typeof reasons?.[pickKey(p)] === 'string' ? reasons[pickKey(p)].trim() : '';
-    return ai ? { ...p, reason: ai.slice(0, 120), reasonSource: 'ai' } : { ...p, reason: fallbackReason(p), reasonSource: 'fallback' };
+    return ai && reasonBacked(p) ? { ...p, reason: ai.slice(0, 120), reasonSource: 'ai' } : { ...p, reason: fallbackReason(p), reasonSource: 'fallback' };
   });
 }
 

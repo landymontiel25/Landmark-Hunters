@@ -23,7 +23,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function renderSettings({ signOutEverywhere = vi.fn(async () => {}), changePassword = vi.fn(), signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false, realTheme = false, exportMyData = vi.fn(async () => ({ filename: 'f.json', via: 'download' })) } = {}) {
+async function renderSettings({ signOutEverywhere = vi.fn(async () => {}), changePassword = vi.fn(), signedOut = false, providers = ['password'], isGuest = false, canUseAdminMode = false, resetPassword = vi.fn(async () => {}), native = false, friendsApi = null, alwaysLocation = false, realTheme = false, myProfile = {}, devicePush = null, exportMyData = vi.fn(async () => ({ filename: 'f.json', via: 'download' })) } = {}) {
   const user = signedOut
     ? null
     : isGuest
@@ -50,7 +50,7 @@ async function renderSettings({ signOutEverywhere = vi.fn(async () => {}), chang
       deleteAccount: vi.fn(),
     }),
   }));
-  vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myProfile: {}, reload: async () => {} }) }));
+  vi.doMock('../lib/FriendsContext', () => ({ useFriends: () => ({ myProfile, reload: async () => {} }) }));
   if (realTheme) vi.doUnmock('../lib/useTheme');
   else vi.doMock('../lib/useTheme', () => ({ useTheme: () => ({ pref: 'system', theme: 'light', setPref: () => {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({
@@ -235,11 +235,15 @@ describe('Settings layout', () => {
     const byLabel = Object.fromEntries(groups.map((g) => [g.querySelector('.st-label')?.textContent, rowTitles(g)]));
     expect(rowTitles(section('notifications'))[0]).toBe('Push Notifications');
     const label = (ids) => ids.map((g) => NOTIFICATION_TYPES[g].label);
-    expect(byLabel['Friend activity']).toEqual(label(['newFollower', 'followTip', 'streakPartner']));
+    expect(byLabel['Friends']).toEqual(label(['newFollower', 'followTip']));
+    expect(byLabel['Streaks']).toEqual(label(['streakPartner']));
     expect(byLabel['Your tips']).toEqual(label(['tipWent', 'tipHelpful', 'levelUp']));
     expect(byLabel['Places and cities']).toEqual(label(['nearbyFind', 'cityArrived', 'airportLanding']));
     expect(byLabel['Check-ins']).toEqual(label(['offlineCheckinPaid']));
-    const all = ['Friend activity', 'Your tips', 'Places and cities', 'Check-ins'].flatMap((l) => byLabel[l]);
+    expect(byLabel.Pro).toEqual(label(['trialReminder']));
+    const all = ['Friends', 'Streaks', 'Your tips', 'Places and cities', 'Check-ins', 'Pro'].flatMap((l) => byLabel[l]);
+    // Friends, then Streaks, lead the switches.
+    expect(groups.map((g) => g.querySelector('.st-label')?.textContent).filter(Boolean).slice(0, 2)).toEqual(['Friends', 'Streaks']);
     expect(all.sort()).toEqual(label(NOTIFICATION_TYPE_IDS).sort());
   });
 
@@ -437,3 +441,111 @@ describe('Settings: Sign out of all devices', () => {
   });
 });
 
+// Pre-launch sweep (2026-12-31): nothing a non-admin sees is a test, debug
+// or admin row, and permission asks only come from a tap.
+describe('Settings: no test or admin rows for everyone else', () => {
+  const allText = () => document.body.textContent;
+
+  it('a non-admin with Push Notifications on has no test notification, Test tab, Admin or "Coming soon" row', async () => {
+    await renderSettings({ myProfile: { pushNotificationsEnabled: true } });
+    expect(rowByTitle('Push Notifications').querySelector('input').checked).toBe(true);
+    expect(rowByTitle('Send test notification')).toBeUndefined();
+    const titles = [...document.querySelectorAll('.st-row-title')].map((t) => t.textContent);
+    for (const t of titles) expect(t).not.toMatch(/\btest\b|\badmin\b|debug|\blab\b|coming soon/i);
+    expect(allText()).not.toMatch(/coming soon|send test notification|open admin mode/i);
+  });
+
+  it('the admin with Push Notifications on still has the test notification and Admin Mode', async () => {
+    await renderSettings({ canUseAdminMode: true, myProfile: { pushNotificationsEnabled: true } });
+    expect(rowByTitle('Send test notification')).toBeTruthy();
+    expect(rowByTitle('Open Admin Mode')).toBeTruthy();
+  });
+
+  it('with Push Notifications off, the switches say they show in the app only', async () => {
+    await renderSettings();
+    expect(section('notifications').textContent).toContain('Push Notifications is off, so these show in the app only.');
+  });
+
+  it('opening Settings never asks iOS for notifications; on but not allowed on this phone offers the ask as a row', async () => {
+    const requestPushPermission = vi.fn(async () => true);
+    const savePushToken = vi.fn(async () => {});
+    vi.doMock('../lib/pushNotifications', async () => ({
+      ...(await vi.importActual('../lib/pushNotifications')),
+      hasPushPermission: async () => false,
+      requestPushPermission,
+      getPushToken: async () => 'tok9',
+    }));
+    vi.doMock('../lib/friends', async () => ({ ...(await vi.importActual('../lib/friends')), savePushToken }));
+    await renderSettings({ native: true, myProfile: { pushNotificationsEnabled: true } });
+    await act(async () => {});
+    expect(requestPushPermission).not.toHaveBeenCalled();
+    const row = rowByTitle('Allow on this phone');
+    expect(row).toBeTruthy();
+    await act(async () => row.click());
+    expect(requestPushPermission).toHaveBeenCalledTimes(1);
+    expect(savePushToken).toHaveBeenCalledWith('u1', 'tok9', 'ios');
+    expect(rowByTitle('Allow on this phone')).toBeUndefined();
+  });
+});
+
+// Accessibility (F4): every control has a name VoiceOver reads, switches
+// are real switches, and the groups read in the page's order.
+describe('Settings: VoiceOver names and order', () => {
+  it('every button, link, switch and field has an accessible name', async () => {
+    await renderSettings({ myProfile: { pushNotificationsEnabled: true } });
+    const nameOf = (el) =>
+      (el.getAttribute('aria-label') ||
+        (el.getAttribute('aria-labelledby') && document.getElementById(el.getAttribute('aria-labelledby'))?.textContent) ||
+        (el.id && document.querySelector(`label[for="${el.id}"]`)?.textContent) ||
+        el.closest('label')?.textContent ||
+        el.textContent ||
+        el.getAttribute('placeholder') ||
+        '').trim();
+    const controls = [...document.querySelectorAll('.st button, .st a[href], .st input, .st textarea, .st select')].filter((el) => el.type !== 'hidden');
+    expect(controls.length).toBeGreaterThan(10);
+    for (const el of controls) expect(nameOf(el), el.outerHTML.slice(0, 120)).not.toBe('');
+    for (const sw of document.querySelectorAll('.st input[role="switch"]')) expect(sw.type).toBe('checkbox');
+  });
+
+  it('the section headings read in the page order, each a heading', async () => {
+    await renderSettings();
+    const headings = [...document.querySelectorAll('.st-heading')];
+    expect(headings.map((h) => h.textContent)).toEqual(['Account', 'Privacy', 'Notifications', 'Game and travel', 'Your taste', 'Help and about']);
+    for (const h of headings) expect(/^H[1-6]$/.test(h.tagName) || h.getAttribute('role') === 'heading').toBe(true);
+  });
+});
+
+describe('Settings: large text and contrast (CSS)', () => {
+  it('type is in rem, nothing is cut off with nowrap or an ellipsis, and the units and appearance pills wrap at 44 pt', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(__dirname, 'Settings.css'), 'utf8');
+    expect(css).not.toMatch(/font-size:\s*\d+px/);
+    expect(css).not.toMatch(/white-space:\s*nowrap|text-overflow:\s*ellipsis/);
+    expect(css.slice(css.indexOf('.st-seg {'))).toMatch(/flex-wrap:\s*wrap/);
+    expect(css.slice(css.indexOf('.st-seg-btn {'))).toMatch(/min-height:\s*44px/);
+  });
+
+  it('text on the page passes 4.5:1 in light and dark', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(__dirname, 'Settings.css'), 'utf8');
+    const tokens = (block) => Object.fromEntries([...block.matchAll(/--st-(\w+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
+    const dark = tokens(css.slice(css.indexOf('.st {'), css.indexOf('}', css.indexOf('.st {'))));
+    const lightStart = css.indexOf("html[data-theme='light'] .st {");
+    const light = tokens(css.slice(lightStart, css.indexOf('}', lightStart)));
+    const lum = (hex) => {
+      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (a, b) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    for (const t of [dark, light]) {
+      expect(ratio(t.text, t.bg)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(t.text, t.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(t.red, t.bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

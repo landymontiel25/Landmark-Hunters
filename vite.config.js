@@ -62,6 +62,16 @@ const config = {
     env: { APP_CHECK_POINTS_MODE: 'monitor' },
     // Mapr AI consent defaults to "allowed" in tests (src/test/aiConsentGranted.js).
     setupFiles: ['./src/test/aiConsentGranted.js'],
+    // Only with --coverage (npm run test:coverage, the CI coverage job). A
+    // report, not a gate: there is no threshold, and it is written even when
+    // a test fails.
+    coverage: {
+      provider: 'v8',
+      reportOnFailure: true,
+      include: ['src/**', 'api/**'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+      reportsDirectory: 'coverage',
+    },
   },
 }
 

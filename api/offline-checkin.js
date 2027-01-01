@@ -21,6 +21,7 @@ import { isRealCheckin } from '../src/lib/realCheckin.js';
 import { canonicalLandmarkId } from '../src/data/regions.js';
 import { POINTS_PER_CHECKIN } from '../src/lib/checkinPoints.js';
 import { CHECKIN_RADIUS_ON } from '../src/lib/maprConstants.js';
+import { VISITS_PROVEN } from '../src/lib/visitProof.js';
 
 // An offline check-in, synced (owner, 2026-11-24). The phone checked in with
 // no internet: it kept the GPS fix, the moment and maybe a photo, and sends
@@ -76,8 +77,12 @@ async function photoPasses(db, { uid, landmarkId, photoURL, place }) {
 // row (notifications/, the app's list) and a push to their devices, or
 // neither when they turned off offlineCheckinPaid in Settings. The points are named only when it paid (check-in points are paid
 // once per account, checkinPayout.js), like the celebration on the phone.
-export const offlinePaidMessage = (name, awarded) =>
-  awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
+// With the check-in radius off nothing was checked, so it only "synced"
+// (visitProof.js).
+export const offlinePaidMessage = (name, awarded, proven = VISITS_PROVEN) => {
+  const head = `Your offline check-in at ${name} synced${proven ? " and it's verified" : ''}.`;
+  return awarded > 0 ? `${head} +${awarded} points.` : head;
+};
 export async function notifyOfflinePaid(db, uid, { name, awarded, landmarkId, region }, { push = sendPushToUser } = {}) {
   if (!(await notificationOn(db, uid, 'offlineCheckinPaid'))) return;
   const message = offlinePaidMessage(name, awarded);

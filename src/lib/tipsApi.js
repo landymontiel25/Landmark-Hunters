@@ -38,12 +38,13 @@ export const markTipsSeen = (tipIds, opts) => call('/api/tips', { body: { action
 // folder, JPEGs under 3 MB, never overwritten) and returns its download
 // URL. Shrunk first: a phone photo is often over 3 MB.
 export async function uploadTipPhoto(uid, file) {
-  const [{ ref, uploadBytes, getDownloadURL }, { storage }, { shrinkPhoto }, { withTimeout }, { assertUploadable, IMMUTABLE_CACHE }] = await Promise.all([
+  const [{ ref, getDownloadURL }, { storage }, { shrinkPhoto }, { withTimeout }, { assertUploadable, IMMUTABLE_CACHE }, { uploadCapped }] = await Promise.all([
     import('firebase/storage'),
     import('./firebase'),
     import('./shrinkPhoto'),
     import('./withTimeout'),
     import('./photoLimits'),
+    import('./uploadQuota'),
   ]);
   if (!storage || !uid || !file) throw new Error('Photos are not available right now.');
   const small = await shrinkPhoto(file, 1600, 0.82);
@@ -60,11 +61,13 @@ export async function uploadTipPhoto(uid, file) {
   // An upload that ends up unused (no URL back, or it finishes after the
   // timeout) is removed by the server (the URL needs no token for that).
   const discard = () => discardTipPhoto(`https://firebasestorage.googleapis.com/v0/b/${r.bucket}/o/${encodeURIComponent(r.fullPath)}`).catch(() => {});
-  const upload = uploadBytes(r, small, { contentType: small.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
+  const upload = uploadCapped(r, small, { contentType: small.type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE });
   try {
     await withTimeout(upload, 30000);
   } catch (e) {
     upload.then(discard, () => {});
+    // Today's uploads used up (uploadQuota.js): say that, not "connection".
+    if (e?.code === 'upload-limit') throw e;
     throw Object.assign(new Error(slow), { userMessage: slow, cause: e });
   }
   try {

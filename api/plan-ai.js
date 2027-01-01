@@ -669,7 +669,7 @@ export const requestForOf = (body) => (body?.requestFor === 'group' ? 'group' : 
 // interests, intro, tag scores or Insider Mode).
 export function tasteInputsOf(body) {
   if (requestForOf(body) === 'group') {
-    return { reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [] };
+    return { reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [], removedKinds: [] };
   }
   return {
     reviews: body?.reviews,
@@ -680,6 +680,8 @@ export function tasteInputsOf(body) {
     swipeAnswers: (Array.isArray(body?.swipeAnswers) ? body.swipeAnswers : [])
       .slice(0, 80)
       .map((a) => ({ word: String(a?.word ?? '').slice(0, 40), answer: String(a?.answer ?? '').slice(0, 10) })),
+    // Kinds removed from "What Mapr learned" (src/lib/tasteFields.js).
+    removedKinds: (Array.isArray(body?.tasteRemovedKinds) ? body.tasteRemovedKinds : []).slice(0, 60).map((k) => String(k ?? '').slice(0, 40)),
   };
 }
 
@@ -1024,7 +1026,7 @@ async function handler(req, res) {
         // over the phone's copy for the same place.
         const merged = new Map((Array.isArray(taste.reviews) ? taste.reviews : []).slice(0, 60).filter((r) => r?.landmarkId).map((r) => [r.landmarkId, r]));
         for (const r of memory?.reviews || []) if (r.tier || r.visits > 1) merged.set(r.landmarkId, { ...merged.get(r.landmarkId), ...r, tier: r.tier || merged.get(r.landmarkId)?.tier || 'worth-trying' });
-        ranking = chatRanking({ uid: account.uid, pool, curated, regionsChosen: regions.length > 0, near, tagScoreSummary: taste.tagScoreSummary, reviews: [...merged.values()], swipeAnswers: taste.swipeAnswers, maprContext: body.maprContext, models, requestFor });
+        ranking = chatRanking({ uid: account.uid, pool, curated, regionsChosen: regions.length > 0, near, tagScoreSummary: taste.tagScoreSummary, reviews: [...merged.values()], swipeAnswers: taste.swipeAnswers, removedKinds: taste.removedKinds, maprContext: body.maprContext, models, requestFor });
       } catch (e) {
         console.warn('mapr chat ranking skipped:', e?.message || e);
         ranking = null;
@@ -1729,9 +1731,9 @@ async function handler(req, res) {
     }
 
     if (placeTarget) replyText = withoutPlaces(replyText, placeTarget, { others: otherPlaces, places: ALL_LANDMARKS });
-    // The ski guide's December 12, 2026 snow and lift numbers, or the city
-    // guide's Winter 2026-27 hours, prices and dates, said as today's: dated,
-    // never passed off as current. A reply a search or an hours lookup
+    // A lift or run status, or the city guide's Winter 2026-27 hours, prices
+    // and dates, said as today's: labeled unchecked, never passed off as
+    // current. A reply a search or an hours lookup
     // backed is left alone.
     if (aboutParkCity && !searchesRun() && !hoursRun() && datedAsCurrent(replyText)) replyText = fixDatedConditions(replyText);
     // Nothing unbacked reaches the traveler: no sentence about a place the
