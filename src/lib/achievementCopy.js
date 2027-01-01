@@ -24,6 +24,7 @@ export const ACHIEVEMENT_COPY = {
   making: 'Making your image…',
   notNow: 'Not now',
   done: 'Done',
+  downloadApp: 'Download the App',
   totalLoading: 'Total: adding it up…',
   imageFailed: "The image didn't load. Share sends the text and link.",
   previewAlt: "The image you're about to share",

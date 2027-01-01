@@ -9,10 +9,13 @@
    at once.
    Timeline: the mark falls 0 to 380 ms (ease-in, like gravity), squashes
    on landing and springs back 380 to about 1,000 ms, the words fade up
-   560 to about 1,100 ms. The exit (owner, 2026-12-30): at 1,500 ms the
+   560 to about 1,100 ms. The hold (owner, 2026-12-31: on screen 2 s
+   longer, and moving): the mark takes one slow breath, 1 to 1.04 and
+   back, 1,200 to 3,400 ms, ease-in-out, once. The exit (owner,
+   2026-12-30): at 3,500 ms (1,500 before 2026-12-31) the
    mark shoots back up off the top edge and the name drops off the bottom
    (380 ms, ease-in, the fall in reverse) while the cover stays opaque,
-   then the cover fades 1,880 to 2,060 ms (data-fading, set by the JS on
+   then the cover fades 3,880 to 4,060 ms (data-fading, set by the JS on
    both exits' animationend; onDone on li-out's). A tap
    (data-skipped) freezes every piece where it is and plays the same exit
    in 220 ms, then a 120 ms fade. */
@@ -115,6 +118,21 @@
   -webkit-user-drag: none;
 }
 
+/* The hold's breath (owner, 2026-12-31): once the mark has settled from
+   the squash and the name is up, the mark swells to 1.04 and settles back
+   over 2,200 ms, ease-in-out (a sine), from 1,200 ms, so it is back at
+   rest just before the exit at 3,500 ms. It plays once, never loops (the
+   motion rule: nothing loops forever). From the mark's bottom edge, like
+   the squash, so the pin stays planted where it landed. On its own
+   wrapper, so the squash on the mark and the exit outside never fight it.
+   Its first and last frames are its resting style, so a tap that freezes
+   it mid-breath is carried off by the exit as it is. */
+.li-breathe {
+  display: block;
+  transform-origin: 50% 100%;
+  animation: li-breathe 2200ms cubic-bezier(0.37, 0, 0.63, 1) 1200ms both;
+}
+
 /* The name: large title type, in the text color (no gold). */
 .li-name {
   margin: var(--li-gap) 0 0;
@@ -137,6 +155,7 @@
    so nothing shows half drawn. */
 .li:not([data-ready]) .li-stage,
 .li:not([data-ready]) .li-drop,
+.li:not([data-ready]) .li-breathe,
 .li:not([data-ready]) .li-mark,
 .li:not([data-ready]) .li-name {
   animation-play-state: paused;
@@ -146,6 +165,7 @@
    faded up), and the exit carries it off from there, so nothing snaps to
    the middle first. */
 .li[data-skipped] .li-drop,
+.li[data-skipped] .li-breathe,
 .li[data-skipped] .li-mark,
 .li[data-skipped] .li-name {
   animation-play-state: paused;
@@ -165,6 +185,18 @@
     transform: scale(1.18, 0.8);
   }
   to {
+    transform: none;
+  }
+}
+
+@keyframes li-breathe {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.04);
+  }
+  100% {
     transform: none;
   }
 }
@@ -219,13 +251,15 @@
 }
 
 /* Reduce Motion (data-calm from prefersReducedMotion(), and the media
-   query for when that read misses): no fall, no squash and no shooting
-   off on the way out, the end state fades in over 150 ms and the cover
-   fades out over 150 ms. The cover itself is
+   query for when that read misses): no fall, no squash, no breath and no
+   shooting off on the way out, the end state fades in over 150 ms, holds
+   (until 2,850 ms, set in the JS; 2 s longer since 2026-12-31, opacity
+   only) and the cover fades out over 150 ms. The cover itself is
    there from the first frame. The !important beats the global 0.01ms rule
    (theme.css) on purpose, like the icon swap's crossfade and the first
    itinerary celebration. */
 .li[data-calm] .li-drop,
+.li[data-calm] .li-breathe,
 .li[data-calm] .li-mark,
 .li[data-calm] .li-name,
 .li[data-calm] .li-exit-up,
@@ -240,6 +274,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .li .li-drop,
+  .li .li-breathe,
   .li .li-mark,
   .li .li-name,
   .li .li-exit-up,

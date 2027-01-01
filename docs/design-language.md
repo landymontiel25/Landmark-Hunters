@@ -126,6 +126,16 @@ No cream, no beige, no warm off-white (owner, 2026-11-09). No blue, green,
 coral or purple in new screens. Map pins and the existing Mapr tab are the
 only places older colors remain.
 
+**Owner exception, green for done (A16, 2026-12-31).** Landy approved green
+for checked-in itinerary stops (the Itinerary and group trips): the
+"Checked in" line with its check under the name, the filled number circle
+and the "Check in again" button. Tokens in `src/styles/new-ui-live.css`:
+`--nl-done` (`#176C3C` light, 6.47:1 on white; `#55C987` dark, 10.09:1 on
+black), `--nl-done-soft` (the button fill) and `--nl-done-ink` (the number
+on the circle). Checked out by `src/styles/nlDoneContrast.test.js`. Done is
+never green alone: the words "Checked in" and the check go with it. Nowhere
+else in new screens.
+
 ### Light (the base)
 
 | Token | Value | Use |
@@ -391,15 +401,21 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   fades up 8 px under it from 560 ms (damping 1, response 0.4, at most
   560 ms). The mark's center sits on the screen's center line: the stack is
   moved down by (16 px gap + 38 px name line) / 2 = 27 px, which holds at
-  any mark size. It holds, and at 1,500 ms it leaves the way it came (owner,
+  any mark size. It holds (owner, 2026-12-31: on screen at least 2 s
+  longer, and moving): once the squash and the name have settled, the mark
+  takes one slow breath on its own wrapper (`.li-breathe`), scale 1 to
+  1.04 and back from its bottom edge, 2,200 ms from 1,200 ms, ease-in-out
+  (`cubic-bezier(0.37, 0, 0.63, 1)`, a sine), transform only, once (never
+  loops), back at rest before the exit; a tap freezes it where it is like
+  the rest. At 3,500 ms (1,500 ms before 2026-12-31) it leaves the way it came (owner,
   2026-12-30): the mark shoots straight back up off the top edge
   (translateY to -50vh - 100%) while the name drops straight down off the
   bottom (translateY to 50vh + 100%), both 380 ms ease-in
   (`cubic-bezier(0.55, 0, 1, 0.45)`, the fall in reverse), on wrappers of
   their own (`.li-exit-up`, `.li-exit-down`) so the slam keyframes are
   never touched. The cover stays opaque and keeps catching taps while they
-  go, then fades in 180 ms (1,880 to 2,060 ms, `data-fading`), so the app
-  is there by about 2.06 s; the fading cover takes no taps. The fade
+  go, then fades in 180 ms (3,880 to 4,060 ms, `data-fading`), so the app
+  is there by about 4.06 s (2.06 s before 2026-12-31); the fading cover takes no taps. The fade
   starts on both exits' `animationend`, and the cover is removed on the
   fade's, not on timers: on a busy cold launch the CSS runs late and timers
   pulled the cover mid-exit with no fade. Each wait has a fallback 250 ms
@@ -415,8 +431,10 @@ grabbed and reversed mid-flight. Springs live in `src/lib/fluidSpring.js`
   The native iOS launch screen before the web view is unchanged. The Test
   tab's Animation lab plays the same component with no overrides, so the
   preview matches app open exactly. Reduced motion: no fall,
-  no squash and no shooting off, the end state fades in over 150 ms, holds,
-  and the cover fades out over 150 ms, gone by 1 s (it overrides the global 0.01ms rule on purpose, like
+  no squash, no breath and no shooting off, the end state fades in over 150 ms, holds
+  until 2,850 ms (2 s longer than the old 850 ms, 2026-12-31; nothing moves,
+  opacity only), and the cover fades out over 150 ms, gone by about 3 s
+  (1 s before; a tap still skips it at once) (it overrides the global 0.01ms rule on purpose, like
   the icon swap).
 - **Tab switch:** instant, as on iOS. Each tab keeps its own screen, scroll
   and stack.

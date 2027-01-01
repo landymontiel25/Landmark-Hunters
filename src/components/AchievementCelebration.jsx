@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../lib/fluidSpring';
 import { springEasing, supportsLinearEasing } from '../lib/spring';
 import { shareImage } from '../lib/shareStories';
 import { shareLink } from '../lib/share';
+import { appDownloadUrl } from '../lib/appLinks';
 import { ACHIEVEMENT_COPY as COPY, celebrationHeadline, celebrationSub, pointsLabel, totalLabel } from '../lib/achievementCopy';
 import '../screens/OfficialOnboardingFlow.css';
 import './AchievementCelebration.css';
@@ -17,6 +18,12 @@ import './AchievementCelebration.css';
 // a tap on Share, with the PNG attached (shareStories.js shareImage), the
 // share text and the link. No image (it failed): Share sends the text and
 // link (share.js shareLink).
+//
+// A check-in's buttons (owner, 2026-12-31, A15): Share (gold), Done (white,
+// always, closing back to the check-in panel), then "Download the App"
+// under Done, a text link to the App Store or, until the app is live, our
+// download page (appLinks.js). An itinerary's keep Share and Not now (Done
+// after a share). Nothing is added to the share picture.
 //
 // Motion, the rare-moment kind (design-language.md, Motion): for an
 // itinerary gold dots and bars burst from the middle (CheckInBlast already
@@ -77,10 +84,11 @@ export default function AchievementCelebration({ kind = 'checkin', place = null,
     setSkipped(true);
     shown.current = true;
   };
-  const guarded = (fn) => () => {
+  const guarded = (fn) => (e) => {
     const hidden = pressedHidden.current ?? !shown.current;
     pressedHidden.current = null;
     if (hidden) {
+      e?.preventDefault?.();
       skip();
       return;
     }
@@ -220,8 +228,13 @@ export default function AchievementCelebration({ kind = 'checkin', place = null,
             {busy ? COPY.sharing : ready ? COPY.share : COPY.making}
           </button>
           <button type="button" className="oof-secondary" onClick={guarded(() => onClose?.())} disabled={busy}>
-            {shared ? COPY.done : COPY.notNow}
+            {shared || kind === 'checkin' ? COPY.done : COPY.notNow}
           </button>
+          {kind === 'checkin' && (
+            <a className="ach-download" href={appDownloadUrl()} target="_blank" rel="noopener noreferrer" onClick={guarded(() => {})}>
+              {COPY.downloadApp}
+            </a>
+          )}
         </div>
         <p className="ach-status" role="status" aria-live="polite">
           {note || ''}
