@@ -6,7 +6,8 @@
 // card is the button; its name says what it does ("Download the Park City
 // City Guide, PDF"). While it downloads the icon turns into a still
 // progress ring. The photo's credit is a caption line under the card,
-// "Photo: <author>, CC0 1.0", linking to the photo's page and its license. On the iPhone a tap
+// "Photo: <author>, <license>", linking to the photo's page and its license
+// (a collage has a line per part, "Photo: <landmark>, by <author>, ..."). On the iPhone a tap
 // opens the share sheet (Save to Files, Books), on the web it downloads
 // (src/lib/guideDownload.js), with the same busy and error states as Mapr's
 // guide buttons (src/lib/useGuideDownload.js). The guides come from
@@ -15,7 +16,7 @@
 // (GuidesHome.jsx) shows each city with this same component.
 import { useCityGuides } from '../lib/useCityGuides';
 import { useGuideDownload } from '../lib/useGuideDownload';
-import { guideCoverFor } from '../data/guideCovers';
+import { coverCredits, guideCoverFor } from '../data/guideCovers';
 import CommonsCredit from './CommonsCredit';
 import IconSwap from './IconSwap';
 import './CityGuides.css';
@@ -77,7 +78,9 @@ export default function CityGuides({ regionId, className = '', style }) {
                   </span>
                 </button>
               </div>
-              <CommonsCredit credit={cover.credit} className="city-guide-credit" />
+              {coverCredits(cover).map((c) => (
+                <CommonsCredit key={c.pageUrl} credit={c} subject={c.subject || null} className="city-guide-credit" />
+              ))}
             </div>
           );
         })}

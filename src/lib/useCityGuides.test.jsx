@@ -9,8 +9,9 @@ import { act, useEffect } from 'react';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const h = vi.hoisted(() => ({ listeners: [], queries: [], unsubs: 0 }));
+const h = vi.hoisted(() => ({ listeners: [], queries: [], unsubs: 0, download: vi.fn() }));
 vi.mock('./firebase', () => ({ db: {}, auth: null, storage: null }));
+vi.mock('./guideDownload', async (orig) => ({ ...(await orig()), downloadGuide: (...a) => h.download(...a) }));
 vi.mock('firebase/firestore', () => ({
   collection: (_db, name) => ({ name }),
   where: (...w) => ({ w }),
@@ -136,5 +137,39 @@ describe('GuidesHome', () => {
     const section = container.querySelector('[aria-label="Global/World guides"]');
     expect(section).toBeTruthy();
     expect(section.textContent).toContain('World Guide');
+  });
+
+  it('"Most Photographed" shows as "Most Photographed Landmarks": the card, its picture credits and the download name', async () => {
+    await render(<GuidesHome />);
+    const doc = { cityId: 'global-world', title: 'Most Photographed', type: 'other', url: 'https://x/mp.pdf', fileName: 'Most-Photographed.pdf', status: 'live' };
+    await emit({ g_e5f8172561bd0ed67d3d4139: doc });
+    const globalTab = [...container.querySelectorAll('[role="tab"]')].find((t) => t.textContent === 'Global/World');
+    await act(async () => globalTab.click());
+    const section = container.querySelector('[aria-label="Global/World guides"]');
+    const btn = section.querySelector('button.city-guide-btn');
+    expect(btn.querySelector('.city-guide-text').textContent).toBe('Most Photographed Landmarks');
+    expect(btn.getAttribute('aria-label')).toBe('Download the Global/World Most Photographed Landmarks, PDF');
+    expect(section.textContent).not.toMatch(/Most Photographed(?! Landmarks)/);
+    expect(section.querySelector('img.city-guide-photo').getAttribute('src')).toBe('/guides/covers/most-photographed-collage.webp');
+    expect([...section.querySelectorAll('.city-guide-credit')].map((c) => c.textContent)).toEqual([
+      'Photo: Tower Bridge, by Diliff, CC BY-SA 3.0',
+      'Photo: Leaning Tower of Pisa, by MHoser, CC BY-SA 4.0',
+      'Photo: Neuschwanstein Castle, by Wilfredo Rodríguez, CC0 1.0',
+    ]);
+    await act(async () => btn.click());
+    expect(h.download).toHaveBeenCalledWith(expect.objectContaining({ title: 'Most Photographed Landmarks', fileName: 'Most-Photographed-Landmarks.pdf', url: 'https://x/mp.pdf' }));
+  });
+
+  it("Park City's Winter Edition shows beside the City Guide with a different Park City picture", async () => {
+    await render(<GuidesHome />);
+    const winter = { cityId: 'park-city', title: 'Park City, Utah: Winter Edition', type: 'city', url: 'https://x/pcw.pdf', fileName: 'Park-City-Utah-Winter-Edition.pdf', status: 'live' };
+    await emit({ g_a37fd43d3b2fb43a6862bef8: winter });
+    const section = container.querySelector('[aria-label="Park City guides"]');
+    const cards = [...section.querySelectorAll('.city-guide')].map((c) => [c.querySelector('.city-guide-text').textContent, c.querySelector('img').getAttribute('src')]);
+    expect(cards).toEqual([
+      ['City Guide', '/guides/covers/park-city-main-street.webp'],
+      ['Ski Guide', '/guides/covers/park-city-eagle-race-arena.webp'],
+      ['Park City, Utah: Winter Edition', '/guides/covers/park-city-main-street-snow.webp'],
+    ]);
   });
 });

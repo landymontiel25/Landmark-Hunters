@@ -48,7 +48,7 @@ describe('CityGuides under a trip', () => {
     const cards = [...container.querySelectorAll('.city-guide-card')];
     expect(cards).toHaveLength(2);
     const imgs = cards.map((c) => c.querySelector('img.city-guide-photo'));
-    expect(imgs.map((i) => i.getAttribute('src'))).toEqual(['/guides/covers/park-city-main-street.webp', '/guides/covers/ski-slope.webp']);
+    expect(imgs.map((i) => i.getAttribute('src'))).toEqual(['/guides/covers/park-city-main-street.webp', '/guides/covers/park-city-eagle-race-arena.webp']);
     for (const img of imgs) {
       expect(img.getAttribute('src').startsWith('/guides/covers/')).toBe(true);
       expect(img.getAttribute('alt')).toBeTruthy();
@@ -59,7 +59,7 @@ describe('CityGuides under a trip', () => {
     // and nothing but the title and icon sits on the photo.
     for (const c of cards) expect(c.querySelector('.place-photo-credit')).toBeNull();
     const credits = [...container.querySelectorAll('.city-guide > .city-guide-credit')];
-    expect(credits.map((c) => c.textContent)).toEqual(['Photo: Saalebaer, CC0 1.0', 'Photo: Leon Christopher, CC0 1.0']);
+    expect(credits.map((c) => c.textContent)).toEqual(['Photo: Saalebaer, CC0 1.0', 'Photo: Rudi Riet, CC BY-SA 2.0']);
     const [author, license] = credits[0].querySelectorAll('a');
     expect(author.textContent).toBe('Saalebaer');
     expect(author.getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:View_on_Main_Street_in_Park_City_Utah.JPG');

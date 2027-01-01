@@ -41,6 +41,22 @@ export const allCityGuides = () =>
     .map(([regionId, g]) => ({ regionId, name: g.name, items: (g.items || []).filter((i) => i?.title && i?.url) }))
     .filter((g) => g.items.length > 0);
 
+// Published guides whose stored title is being corrected (owner, 2026-12-31),
+// by guide id: the title (and the name its download saves as) the app and
+// Mapr show even before scripts/guides-fixup.mjs writes it to the doc. Both
+// readers apply it (src/lib/liveCityGuides.js guideFromDoc and
+// api/_lib/cityGuideText.js), so search, the guide cards, downloads and Mapr
+// all say the same. Once the script has run, the entry does nothing.
+export const GUIDE_TITLE_FIXES = {
+  g_e5f8172561bd0ed67d3d4139: { title: 'Most Photographed Landmarks', fileName: 'Most-Photographed-Landmarks.pdf' },
+};
+
+// A published guide ({ guideId, title, fileName, ... }) with its fix applied.
+export const withGuideTitleFix = (g) => {
+  const fix = g && Object.hasOwn(GUIDE_TITLE_FIXES, String(g.guideId)) ? GUIDE_TITLE_FIXES[g.guideId] : null;
+  return fix ? { ...g, ...fix } : g;
+};
+
 const normTitle = (t) =>
   String(t || '')
     .toLowerCase()

@@ -8269,3 +8269,33 @@ Left for the owner and later PRs:
   (no value is ever committed). Until then only the owner gets the tab.
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
+
+## Guide covers: one picture per guide, and the "Most Photographed" rename (owner, 2026-12-31)
+
+Done: every guide the app knows (the 2 static Park City guides and the 15
+published ones) has its own card picture, keyed by guide id in
+`src/data/guideCovers.js` `GUIDE_COVER_OVERRIDES`; no picture is used twice,
+and `guideCovers.test.js` fails if a known guide falls back to a topic
+picture. Single-landmark guides show the landmark, city guides the city
+(Park City's Winter Edition is Main Street after snow, not the City Guide's
+summer Main Street; the two Abacos guides are Hope Town harbour and Green
+Turtle Cay), and the five multi-landmark guides a three-photo collage with a
+credit line per photo. All are Wikimedia Commons files with the license read
+from the file page; the table is in `docs/guides.md`. The published guide
+"Most Photographed" shows as "Most Photographed Landmarks" everywhere
+(`GUIDE_TITLE_FIXES` in `src/data/cityGuides.js`).
+
+Left for the owner:
+- Run `node scripts/guides-fixup.mjs` (dry run) and then
+  `node scripts/guides-fixup.mjs --apply` with production credentials to write
+  the new title and `fileName` to `city_guides/g_e5f8172561bd0ed67d3d4139`.
+  The app already shows the new title; the stored PDF's own download header
+  keeps the old file name until the guide is republished.
+- The collage landmarks were chosen from the guides' titles (the guide texts
+  weren't read for this). Check each collage against its guide and swap any
+  landmark that isn't in it.
+- The PDFs' own first pages were not changed. No image license inside any PDF
+  is recorded; the Abacos Expanded guide's Pelican Cays photo is a courtesy
+  credit (not CC), Seven Wonders' credits have no authors, and 150 Most
+  Famous Landmarks has an uncredited 6-photo grid and an unverified source
+  (listchallenges.com). See the table in `docs/guides.md`.
