@@ -70,7 +70,7 @@ export const TURNED_OFF = [
   },
   {
     name: 'Check-in radius (everyone)',
-    hides: 'The rule that you have to be at a place to check in. Anyone can check in from anywhere, and the check-in is verified and pays like a visit; offline check-ins count wherever they were made; mission photos skip the "taken here" check.',
+    hides: 'The rule that you have to be at a place to check in. Anyone can check in from anywhere, and the server passes the check-in and pays it like a visit with no location proof (honor system); offline check-ins count wherever they were made; mission photos skip the "taken here" check. While it\'s off, badges say "Checked in", not "Verified visit", and the leaderboard\'s "Rules and fair play" page says check-ins are on the honor system (src/lib/visitProof.js). Turning it back on or leaving it off for launch is still the owner\'s call.',
     keeps: 'The photo checks still judge what a photo shows, check-in points still pay once per account, and the radius code stays: switching it back on restores the 30 m rule and each place\'s own area.',
     since: '2026-11-24',
     // Merged straight to main, no PR: the commit that switched it off.

@@ -112,6 +112,14 @@ export const DAILY_QUOTAS = {
   // "Export my data" (api/account-export.js): reads every doc an account
   // owns, so 3 a day per account (owner, 2026-12-15). Not billed.
   'account-export': { user: 3, global: 5000, env: 'ACCOUNT_EXPORT_DAILY_GLOBAL_CAP' },
+  // Phone code texts (api/phone-send-check.js, the preflight the app calls
+  // before Firebase sends an SMS). Firebase bills each text, and toll fraud
+  // pumps texts to costly numbers, so three counts: per account (guests
+  // fewer), per number (`uid` is the number's keyed hash there, never the
+  // number), and per IP (`anon`). Not billed through our own spend breaker.
+  'sms-account': { user: 5, guest: 3, global: 2000, env: 'SMS_DAILY_GLOBAL_CAP' },
+  'sms-number': { user: 5, global: 100000, env: 'SMS_NUMBER_DAILY_GLOBAL_CAP' },
+  'sms-ip': { anon: 10, global: 100000, env: 'SMS_IP_DAILY_GLOBAL_CAP' },
 };
 
 export function globalCap(scope, env = process.env) {

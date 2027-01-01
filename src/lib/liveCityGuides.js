@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from './firebase';
+import { withGuideTitleFix } from '../data/cityGuides';
 
 // The guides published from the Test tab's PDF DROPPER (owner, 2026-12-25;
 // docs/guides.md): every live city_guides doc, from one shared onSnapshot on
@@ -22,7 +23,8 @@ const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : typeof
 export function guideFromDoc(id, d) {
   if (!d || d.status !== 'live' || typeof d.cityId !== 'string' || typeof d.title !== 'string' || typeof d.url !== 'string') return null;
   if (!/^https:\/\//.test(d.url)) return null;
-  return {
+  // A title being corrected shows corrected (GUIDE_TITLE_FIXES).
+  return withGuideTitleFix({
     guideId: id,
     cityId: d.cityId,
     title: d.title,
@@ -32,7 +34,7 @@ export function guideFromDoc(id, d) {
     pageCount: Number(d.pageCount) || 0,
     sizeBytes: Number(d.sizeBytes) || 0,
     createdAtMs: ms(d.createdAt),
-  };
+  });
 }
 
 function emit(next) {

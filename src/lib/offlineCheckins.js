@@ -7,6 +7,8 @@ import { uploadCheckinPhotoFile, addCheckinPhotoURL } from './leaderboard';
 import { OFFLINE_FREE_PER_DAY, presenceLabel, offlineCheckinDecision } from './presence';
 import { CHECKIN_RADIUS_ON } from './maprConstants.js';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
+import { aiAllowed } from './aiConsent';
+import { VISITS_PROVEN } from './visitProof.js';
 
 // Check-ins made with no internet (owner, 2026-11-24). GPS works offline, so
 // the phone keeps the fix, the moment, the photo and the rating in its
@@ -42,6 +44,12 @@ export function offlineSavedMessage(landmark, fix, nowMs = Date.now(), { radiusO
   return OFFLINE_SAVED_MESSAGE;
 }
 export const OFFLINE_LIMIT_MESSAGE = `You've used today's ${OFFLINE_FREE_PER_DAY} offline check-ins. Pro has no limit. Check in here again when you're back online.`;
+// Shown before Post, offline, once today's offline allowance is used: the
+// check-in needs a connection to check where you are, so it says so up
+// front instead of failing after the rating is filled in (pre-launch,
+// 2026-12-31).
+export const OFFLINE_CANT_CHECKIN_MESSAGE = `You can't check in offline right now. You've used today's ${OFFLINE_FREE_PER_DAY} offline check-ins, so this one needs a connection to check where you are. Pro has no limit. Keep this open and post when you're back online.`;
+export const offlineCheckinBlocked = (uid, { online = true, nowMs = Date.now() } = {}) => !online && !!uid && !canCheckInOffline(uid, nowMs);
 export const OFFLINE_CHECKIN_SYNCED_EVENT = 'lh:offline-checkin-synced';
 export const OFFLINE_NEEDS_GPS_MESSAGE = "I couldn't get your GPS position, so this check-in can't be saved offline. Try again in the open.";
 
@@ -152,12 +160,17 @@ export async function queueOfflineCheckin({ uid, landmark, fix, review = null, p
 export const pendingOfflineCheckins = (uid) => listJobs(uid, 'checkin');
 
 // What the traveler hears once it synced.
-export function syncedNotice(name, out) {
+export function syncedNotice(name, out, { proven = VISITS_PROVEN } = {}) {
   if (out.reason === 'offline-limit') return `Your offline check-in at ${name} was over today's ${out.limit || OFFLINE_FREE_PER_DAY} offline check-ins, so it wasn't saved.`;
   if (!out.saved) return `Your offline check-in at ${name} couldn't be saved.`;
   if (out.sameDay) return `Your offline check-in at ${name} synced. You'd already checked in there that day.`;
-  if (out.verified) return out.awarded > 0 ? `Your offline check-in at ${name} synced and it's verified. +${out.awarded} points.` : `Your offline check-in at ${name} synced and it's verified.`;
+  if (out.verified) {
+    // With the check-in radius off nothing was checked: it only synced (visitProof.js).
+    const head = `Your offline check-in at ${name} synced${proven ? " and it's verified" : ''}.`;
+    return out.awarded > 0 ? `${head} +${out.awarded} points.` : head;
+  }
   const why = presenceLabel({ verified: false, reason: out.reason }) || 'Not verified';
+  if (out.reason === 'ai-off') return `Your offline check-in at ${name} synced. It wasn't verified by photo because Mapr AI is off (the photo check uses AI), so it didn't earn points. Turn on Mapr AI in Settings to have photos checked.`;
   const extra = out.reason === 'photo-not-of-place' ? 'the photo doesn\'t show the place' : out.reason === 'duplicate-photo' ? 'the photo was already used by another account or at another place' : out.reason === 'needs-photo' ? 'you weren\'t close enough and there was no photo' : why.replace(/^Not verified: /, '').toLowerCase();
   return `Your offline check-in at ${name} synced, but it couldn't be verified (${extra}), so it didn't earn points.`;
 }
@@ -185,7 +198,9 @@ export function makeCheckinHandler({ fetchImpl = (...a) => fetch(...a), upload =
       r = await fetchImpl(`${API_BASE}/api/offline-checkin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify({ clientId: job.id, region: p.region, landmarkId: p.landmarkId, fix: p.fix, capturedAtMs: p.capturedAtMs, photoURL: photoURLs[0] || null }),
+        // Mapr AI off (aiConsent.js): the server skips the AI photo check,
+        // and the photo URL isn't sent for one.
+        body: JSON.stringify({ clientId: job.id, region: p.region, landmarkId: p.landmarkId, fix: p.fix, capturedAtMs: p.capturedAtMs, ...(aiAllowed() ? { photoURL: photoURLs[0] || null } : { photoURL: null, aiOff: true }) }),
       });
     } catch {
       return { retry: true, error: 'network' };

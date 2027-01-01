@@ -9,6 +9,7 @@ import { act } from 'react';
 
 import VerifiedVisitBadge from './VerifiedVisitBadge';
 import { isVerifiedVisit, sortReviewsVerifiedFirst } from '../../lib/verifiedVisitSort';
+import { visitBadge } from '../../lib/visitProof';
 
 let container;
 let root;
@@ -24,13 +25,26 @@ afterEach(() => {
 const render = async (el) => act(async () => root.render(el));
 
 describe('VerifiedVisitBadge', () => {
-  it('shows "Verified visit" with an accessible name when verifiedVisit is true', async () => {
-    await render(<VerifiedVisitBadge review={{ verifiedVisit: true }} />);
+  it('shows "Verified visit" with an accessible name when verifiedVisit is true (radius on)', async () => {
+    await render(<VerifiedVisitBadge review={{ verifiedVisit: true }} proven />);
     const badge = container.querySelector('.verified-visit-badge');
     expect(badge).toBeTruthy();
     expect(badge.textContent).toContain('Verified visit');
     expect(badge.getAttribute('role')).toBe('img');
     expect(badge.getAttribute('aria-label')).toBe('Verified visit');
+  });
+
+  it('says "Checked in", never "Verified visit", while check-ins are on the honor system (radius off, D3)', async () => {
+    await render(<VerifiedVisitBadge review={{ verifiedVisit: true }} proven={false} />);
+    const badge = container.querySelector('.verified-visit-badge');
+    expect(badge.textContent).toContain('Checked in');
+    expect(badge.textContent).not.toContain('Verified');
+    expect(badge.getAttribute('aria-label')).toBe('Checked in');
+  });
+
+  it('follows the shipped switch by default', async () => {
+    await render(<VerifiedVisitBadge review={{ verifiedVisit: true }} />);
+    expect(container.querySelector('.verified-visit-badge').getAttribute('aria-label')).toBe(visitBadge());
   });
 
   it.each([

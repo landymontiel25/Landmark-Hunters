@@ -5,7 +5,6 @@ import { useTopRatings, TOP_RANK_MAX } from '../lib/useTopRatings';
 import { LOOKUP_DELAY_MS } from '../lib/landmarkRatings';
 import { peekPlacePhoto, prefetchPlacePhotos } from '../lib/placePhoto';
 import { photoLookupRows } from '../lib/photoPageAhead';
-import { photoFromPlace } from '../lib/photoFrom';
 import { reorderByReviews } from '../lib/topRated';
 import { RATINGS_FLAGS } from '../lib/ratingSources';
 import { topLandmarksOrder, isRestaurantOrMall } from '../lib/topRated';
@@ -58,6 +57,8 @@ import { useSmartSearch, useSmartCitySearch, landmarkSearchText } from '../lib/s
 import SmartSearchLabel from '../components/SmartSearchLabel';
 import RecentSearches, { useFocusWithin } from '../components/RecentSearches';
 import { useRecentSearches } from '../lib/recentSearches';
+import RecentlyViewed from '../components/RecentlyViewed';
+import { useRecentlyViewed } from '../lib/recentlyViewed';
 import { usePersistentState, useSessionState } from '../lib/usePersistentState';
 import ErrorNotice from '../components/ErrorNotice';
 import Neighborhoods from './Neighborhoods';
@@ -609,6 +610,9 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   const recentSearches = useRecentSearches('landmarks', user?.uid);
   const [searchFocused, searchFocusProps] = useFocusWithin();
   const searchInputRef = useRef(null);
+  // Recently viewed places (recentlyViewed.js), under the recent searches
+  // while the field is focused and empty.
+  const recentlyViewed = useRecentlyViewed(user?.uid);
   // The tab opens on Popular (owner, 2026-11-10; it opened on no sort before).
   // Tapping Popular again turns it off (A to Z). The choice lasts while the
   // app is open (session state); Play and the Popular Landmarks chip on
@@ -938,16 +942,16 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
   // fetched and decoded now. Each list replaces the last, so a list that only
   // showed for a moment (All cities, before GPS picks your city) doesn't hold
   // up this one.
-  const photoRows = useMemo(() => {
-    // A ski run with no photo of its own shows its lift's (photoFrom): the
-    // lift's photo is what gets preloaded or looked up, never the run's.
-    return photoLookupRows(allRows, {
-      page: shownPage,
-      pageSize: PAGE_SIZE,
-      pagesAhead: PHOTO_PAGES_AHEAD,
-      isPlace: (l) => !!(l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name),
-    }).map((l) => photoFromPlace(l) || l);
-  }, [allRows, shownPage]);
+  const photoRows = useMemo(
+    () =>
+      photoLookupRows(allRows, {
+        page: shownPage,
+        pageSize: PAGE_SIZE,
+        pagesAhead: PHOTO_PAGES_AHEAD,
+        isPlace: (l) => !!(l && l !== MORE_TAB && l !== SMART_DIVIDER && l.id && l.name),
+      }),
+    [allRows, shownPage]
+  );
   // Google lookups wait until the list knows its city: at once for a city
   // (or a city picked by hand, "All cities" included), else after
   // PHOTO_SCOPE_SETTLE_MS with no city from GPS. Only places in that scope
@@ -1132,7 +1136,17 @@ export default function LandmarkSelection({ forMeLab = false } = {}) {
           }}
         />
         {searchFocused && !search.trim() && (
-          <RecentSearches items={recentSearches.items} onPick={setSearch} onRemove={recentSearches.remove} onClear={recentSearches.clear} inputRef={searchInputRef} />
+          <>
+            <RecentSearches items={recentSearches.items} onPick={setSearch} onRemove={recentSearches.remove} onClear={recentSearches.clear} inputRef={searchInputRef} />
+            <RecentlyViewed
+              items={recentlyViewed.items}
+              onOpen={(p) => navigate(`/landmarks/${p.regionId}/${p.id}`)}
+              onRemove={recentlyViewed.remove}
+              onClear={recentlyViewed.clear}
+              cityName={(r) => getRegion(r)?.name}
+              inputRef={searchInputRef}
+            />
+          </>
         )}
       </div>
 

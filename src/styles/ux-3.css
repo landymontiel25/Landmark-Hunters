@@ -3000,3 +3000,103 @@ img {
   margin: 0;
   text-align: center;
 }
+
+/* Itinerary in airplane mode (tripSnapshot.js): says the list is the copy
+   saved on this phone. Calm and informational, theme tokens so it reads in
+   light and dark mode; the words carry the status, not a color. */
+.itin-offline-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-raised);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+/* "What Mapr learned" on Profile (MaprLearnedCard.jsx): a plain list, one
+   thing per row with its Remove, the two actions under it. Quiet base,
+   theme tokens, 44 pt targets. */
+.mapr-learned-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.mapr-learned-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mapr-learned-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+.mapr-learned-row:last-child {
+  border-bottom: 0;
+}
+.mapr-learned-word {
+  color: var(--text-primary);
+  font-weight: 400;
+}
+.mapr-learned-remove {
+  min-height: 44px;
+}
+.mapr-learned-status {
+  margin: 10px 0 0;
+}
+.mapr-learned-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mapr-learned-actions .btn {
+  min-height: 44px;
+}
+
+/* My Places' pin on the Map (components/PrivatePlacesLayer.jsx): a dark
+   circle with a white lock and ring, in both themes, so it reads as yours
+   and never as a landmark (blue / green / red) or as gold. */
+.map-pin-private {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1c1c1e;
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-sizing: border-box;
+}
+html[data-theme='dark'] .map-pin-private {
+  background: #f5f5f5;
+  color: #000;
+  border-color: #000;
+}
+
+/* An itinerary stop that's one of My Places (components/StopCard.jsx). */
+.it-stop-private {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Itinerary > Favorites: the row that opens My Places. */
+.my-places-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  min-height: 44px;
+  margin-bottom: 16px;
+}
+.my-places-link .mp-link-meta {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+}

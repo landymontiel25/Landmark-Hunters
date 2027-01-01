@@ -1,0 +1,35 @@
+/* A place's page (LandmarkDetail): the distance and check-in lines under
+   the rating (PlaceGlance.jsx) and the Save / Share row under Check In.
+   docs/design-language.md: black meta text (no gray), 13 / 18 meta, no
+   gold (Check In and Ask Mapr keep the page's one main action and Mapr),
+   44 pt targets, light and dark from the page's own text color. */
+
+.place-glance {
+  margin: 0 0 12px;
+  text-align: center;
+}
+.place-glance-line {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+.place-glance-line:last-child {
+  margin-bottom: 0;
+}
+
+.place-actions {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.place-actions .place-action {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}

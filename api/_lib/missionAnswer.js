@@ -1,7 +1,8 @@
-import { verifyIdToken, refuseGuest } from './verifyAuth.js';
+import { verifyIdToken, refuseGuest, refuseUnverified } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
+import { refuseWithoutAiConsent } from './aiConsent.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { validClientDayKey } from './streakDay.js';
 import { cleanUserName, leaderboardPointWrites } from './leaderboardPoints.js';
@@ -76,6 +77,7 @@ async function handler(req, res) {
     return;
   }
   if (refuseGuest(account, res)) return;
+  if (refuseUnverified(account, res)) return;
   if (isRateLimited(req, 'mission-answer', { limit: 30, windowMs: 10 * 60 * 1000, id: account.uid })) {
     res.status(429).json({ error: 'Too many answers in a row. Wait a bit and try again.' });
     return;
@@ -87,6 +89,8 @@ async function handler(req, res) {
       res.status(400).json({ error: 'regionId, landmarkId, photoURL and dayId are required.' });
       return;
     }
+    // The photo check is a Claude call: not with Mapr AI off (aiConsent.js).
+    if (await refuseWithoutAiConsent(account, res)) return;
     try {
       const { checkMissionPhoto } = await import('./missionPhoto.js');
       const db = adminDb();

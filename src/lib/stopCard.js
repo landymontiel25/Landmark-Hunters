@@ -54,6 +54,8 @@ export function descriptionLine(stop) {
     .replace(/\s*[\u2014\u2013]\s*/g, ', ')
     .trim();
   if (summary) return summary;
+  // One of My Places (privatePlaces.js): yours, not one Mapr found.
+  if (stop?.private) return stop.address ? `One of your places, at ${stop.address}.` : 'One of your places.';
   if (stop?.external) return stop.address ? `A place I found for this trip, at ${stop.address}.` : 'A place I found for this trip.';
   const kind = stop?.topic ? cap(stop.topic) : KIND_LABEL[stop?.categories?.[0]] || 'Place to visit';
   return stop?.neighborhood ? `${kind} in ${stop.neighborhood}.` : `${kind}.`;

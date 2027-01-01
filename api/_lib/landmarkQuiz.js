@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { verifyIdToken, refuseGuest } from './verifyAuth.js';
+import { verifyIdToken, refuseGuest, refuseUnverified } from './verifyAuth.js';
 import { pointsAppCheckGate } from './appCheck.js';
 import { isRateLimited } from './rateLimit.js';
 import { adminDb } from './firebaseAdmin.js';
@@ -127,6 +127,7 @@ async function handler(req, res) {
     return;
   }
   if (refuseGuest(account, res)) return;
+  if (refuseUnverified(account, res)) return;
   if (isRateLimited(req, 'landmark-quiz', { limit: 30, windowMs: 10 * 60 * 1000, id: account.uid })) {
     res.status(429).json({ error: 'Too many requests -- wait a bit and try again.' });
     return;

@@ -26,7 +26,7 @@ vi.mock('./friends', () => ({
   isFriend: vi.fn(async (_me, other) => other === 'u-orlando'),
 }));
 
-import { runMaprActions, retryMaprAction, resetMaprItineraryBonusForTests } from './maprActions';
+import { runMaprActions, retryMaprAction, resetMaprItineraryBonusForTests, itinerarySummary } from './maprActions';
 import { claimSoloItineraryBonus, claimGroupItineraryBonus } from './itineraryBonus';
 import { setGroupLandmarks, createGroupTrip, addGroupMember } from './groupTrips';
 import { ALL_LANDMARKS } from '../data/regions';
@@ -63,6 +63,16 @@ beforeEach(() => {
   t = fakeTrip();
   vi.clearAllMocks();
   resetMaprItineraryBonusForTests();
+});
+
+describe('private places never reach Mapr', () => {
+  it('itinerarySummary leaves My Places stops out of what Mapr is told', () => {
+    t.api.addPlace('miami', { id: 'web1', name: 'Cafe Found Online' });
+    t.api.addPlace('miami', { id: 'private:pp1', name: 'Our Secret Hotel', private: true });
+    const summary = JSON.stringify(itinerarySummary(t.trip, t.api, []));
+    expect(summary).toContain('Cafe Found Online');
+    expect(summary).not.toContain('Our Secret Hotel');
+  });
 });
 
 describe('Mapr actions', () => {

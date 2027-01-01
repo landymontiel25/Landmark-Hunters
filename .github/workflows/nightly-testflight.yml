@@ -7,6 +7,17 @@ on:
     - cron: '59 4 * * *'
   workflow_dispatch:
 
+# One upload at a time; a second run waits rather than cancelling one
+# mid-upload.
+concurrency:
+  group: nightly-testflight
+  cancel-in-progress: false
+
+# issues: write lets a failed run open or comment on its issue below.
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   upload-testflight:
     # The iOS 27 SDK ships with Xcode 27, which GitHub only has on its
@@ -35,6 +46,13 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # A red suite never uploads. Eastern time, the owner's zone, so a
+      # date bug that only shows there fails here too.
+      - name: Run the test suite
+        env:
+          TZ: America/New_York
+        run: npm test
 
       - name: Build web app and sync to iOS
         env:
@@ -201,4 +219,19 @@ jobs:
           api-key-id: ${{ secrets.ASC_KEY_ID }}
           api-private-key: ${{ secrets.ASC_PRIVATE_KEY }}
           wait-for-processing: 'false'
-          
+
+      - name: Open or update the testflight-failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create testflight-failure --repo "$GITHUB_REPOSITORY" --color B60205 --description "Nightly TestFlight run failed" 2>/dev/null || true
+          WHEN=$(TZ=America/New_York date '+%Y-%m-%d %H:%M %Z')
+          BODY="Nightly TestFlight failed at $WHEN on ${GITHUB_SHA:0:7}. No build was uploaded. Run: $RUN_URL"
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --label testflight-failure --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --label testflight-failure --title "Nightly TestFlight failed" --body "$BODY"
+          fi

@@ -10,7 +10,7 @@ export const normalizeRequestFor = (v) => (isRequestFor(v) ? v : 'solo');
 // device. (api/plan-ai.js drops them again on its side.)
 export function tasteContextFor(requestFor, ctx) {
   if (requestFor === 'group') {
-    return { reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [] };
+    return { reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [], tasteRemovedKinds: [] };
   }
   return {
     reviews: ctx.reviews,
@@ -21,5 +21,7 @@ export function tasteContextFor(requestFor, ctx) {
     // Onboarding swipes ({ word, answer }), so the chat ranking sinks a kind
     // swiped left (pizza) the same way every other Mapr surface does.
     swipeAnswers: Array.isArray(ctx.swipeAnswers) ? ctx.swipeAnswers : [],
+    // Kinds removed from "What Mapr learned" (tasteFields.js).
+    tasteRemovedKinds: Array.isArray(ctx.tasteRemovedKinds) ? ctx.tasteRemovedKinds : [],
   };
 }

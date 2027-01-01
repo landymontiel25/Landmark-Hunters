@@ -69,6 +69,29 @@ export const _setKnownPlaceIds = (map) => {
   knownIds = map;
 };
 
+// Places whose Google photo showed a different place, or ski runs with no
+// Google listing (src/data/googlePhotoBlocked.json, audit 2026-12-31): the
+// app never asks for them, and this route answers a definite "no photo"
+// without touching Google or Firestore, so older builds and direct callers
+// stop getting the wrong photo too. Read once per instance.
+let blockedIds = null;
+function photoBlocked(region, id) {
+  if (!blockedIds) {
+    try {
+      blockedIds = JSON.parse(readFileSync(new URL('../src/data/googlePhotoBlocked.json', import.meta.url), 'utf8'));
+    } catch (e) {
+      console.warn(`place-photo: no blocked list (${e?.message || e})`);
+      blockedIds = {};
+    }
+  }
+  if (typeof region !== 'string' || typeof id !== 'string' || !region || !id) return false;
+  return Object.prototype.hasOwnProperty.call(blockedIds, `${region}/${id}`);
+}
+// Tests only.
+export const _setBlockedPhotoIds = (map) => {
+  blockedIds = map;
+};
+
 // Lookups per 10 minutes for one signed-out visitor (per IP).
 export const ANON_LIMIT = 120;
 
@@ -129,6 +152,10 @@ async function handler(req, res) {
     res.setHeader('Cache-Control', EDGE_CACHE);
     res.status(200).json({ url: null, attributions: [], none: true });
   };
+  if (photoBlocked(req.query?.region, req.query?.id)) {
+    noPhoto();
+    return;
+  }
   try {
     const cached = cacheKey ? await readPlaceId(cacheKey) : null;
     const hint = googleMatchFor(req.query?.region, req.query?.id, name);

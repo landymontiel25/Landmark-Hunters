@@ -6,6 +6,7 @@ import {
   nearbyPicksCacheKey,
   nextSeenKeys,
   rankNearbyCandidates,
+  reasonBacked,
   ratingsCountOf,
   readNearbyPicksCache,
   rotateFavorites,
@@ -177,10 +178,13 @@ export function useNearbyPicks({
           epsilonReason: explorationQ ? explorationQ.reason : null,
         }
       : null;
-    (composed.length ? Promise.resolve(fetchReasons(composed)).catch(() => ({})) : Promise.resolve({})).then((reasons) => {
+    // Each pick goes with the category the traveler's taste matched, so the
+    // AI line is written about that, and only backed picks are asked about.
+    const asked = withReasons(composed, {}, { profile, now: Number.isFinite(now) ? now : Date.now() }).filter(reasonBacked);
+    (asked.length ? Promise.resolve(fetchReasons(asked)).catch(() => ({})) : Promise.resolve({})).then((reasons) => {
       if (!mounted.current || inflight.current !== buildTag) return;
       const setId = makeSetId(uid);
-      const picks = withReasons(composed, reasons).map((p, i) => ({
+      const picks = withReasons(composed, reasons, { profile, now: Number.isFinite(now) ? now : Date.now() }).map((p, i) => ({
         ...p,
         setId,
         ...(setTelemetry
@@ -200,7 +204,7 @@ export function useNearbyPicks({
       setResult({ key, picks, at: Math.max(Date.now(), Number.isFinite(now) ? now : 0) });
       setPending(false);
     });
-  }, [needFresh, settled, key, buildTag, now, usualQ, freshQ, chained, status, fetchReasons, uid, explorationQ, meta]);
+  }, [needFresh, settled, key, buildTag, now, usualQ, freshQ, chained, status, fetchReasons, uid, explorationQ, meta, profile]);
 
   const refresh = useCallback(() => {
     if (key) {

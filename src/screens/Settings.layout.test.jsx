@@ -169,6 +169,25 @@ describe('Settings layout', () => {
     expect(privacy.textContent).toContain('Blocked & Reported');
   });
 
+  it('has a Mapr AI switch under Privacy that withdraws consent at once', async () => {
+    await renderSettings();
+    const consent = await import('../lib/aiConsent');
+    await act(async () => consent.setAiConsent(true, { write: async () => {} }));
+    expect(rowTitles(section('privacy'))).toContain('Mapr AI');
+    const sw = rowByTitle('Mapr AI').querySelector('input[role=switch]');
+    expect(sw.checked).toBe(true);
+    await act(async () => sw.click());
+    expect(consent.aiAllowed()).toBe(false);
+    expect(localStorage.getItem(consent.AI_CONSENT_KEY)).toBe('declined');
+    expect(sw.checked).toBe(false);
+    expect(section('privacy').textContent).toContain('nothing is sent to an AI provider');
+    await act(async () => sw.click());
+    expect(consent.aiAllowed()).toBe(true);
+    expect(section('privacy').textContent).toContain('Meta (Muse Spark) and Anthropic (Claude)');
+    localStorage.removeItem(consent.AI_CONSENT_KEY);
+    consent._resetAiConsent();
+  });
+
   it('shows how you sign in and your email, with Change Password and the reset link under Account', async () => {
     await renderSettings();
     const account = section('account');
@@ -221,7 +240,8 @@ describe('Settings layout', () => {
     expect(byLabel['Your tips']).toEqual(label(['tipWent', 'tipHelpful', 'levelUp']));
     expect(byLabel['Places and cities']).toEqual(label(['nearbyFind', 'cityArrived', 'airportLanding']));
     expect(byLabel['Check-ins']).toEqual(label(['offlineCheckinPaid']));
-    const all = ['Friends', 'Streaks', 'Your tips', 'Places and cities', 'Check-ins'].flatMap((l) => byLabel[l]);
+    expect(byLabel.Pro).toEqual(label(['trialReminder']));
+    const all = ['Friends', 'Streaks', 'Your tips', 'Places and cities', 'Check-ins', 'Pro'].flatMap((l) => byLabel[l]);
     // Friends, then Streaks, lead the switches.
     expect(groups.map((g) => g.querySelector('.st-label')?.textContent).filter(Boolean).slice(0, 2)).toEqual(['Friends', 'Streaks']);
     expect(all.sort()).toEqual(label(NOTIFICATION_TYPE_IDS).sort());

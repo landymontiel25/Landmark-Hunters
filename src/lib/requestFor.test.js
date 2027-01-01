@@ -22,7 +22,12 @@ const taste = {
   insiderMode: true,
   tagScoreSummary: { philly: { food: 40 } },
   swipeAnswers: [{ word: 'Pizza', answer: 'dislike' }],
+  // Kinds removed from "What Mapr learned" (pre-launch, 2026-12-31).
+  tasteRemovedKinds: ['sushi'],
 };
+// What api/plan-ai.js reads from that payload.
+const { tasteRemovedKinds: _sent, ...serverTaste } = taste;
+const serverIn = { ...serverTaste, removedKinds: ['sushi'] };
 const stop = (id) => ({ id, region: 'villanova', name: id, categories: ['food'] });
 
 beforeEach(() => {
@@ -46,19 +51,19 @@ describe('client payload', () => {
     expect(tasteContextFor('solo', taste)).toEqual(taste);
   });
   it('a group request sends no taste context at all', () => {
-    expect(tasteContextFor('group', taste)).toEqual({ reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [] });
+    expect(tasteContextFor('group', taste)).toEqual({ reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [], tasteRemovedKinds: [] });
   });
 });
 
 describe('api/plan-ai taste inputs', () => {
   it('solo (or no requestFor, as old app builds send) keeps the taste', () => {
     expect(requestForOf({})).toBe('solo');
-    expect(tasteInputsOf({ ...taste })).toEqual(taste);
-    expect(tasteInputsOf({ ...taste, requestFor: 'solo' })).toEqual(taste);
+    expect(tasteInputsOf({ ...taste })).toEqual(serverIn);
+    expect(tasteInputsOf({ ...taste, requestFor: 'solo' })).toEqual(serverIn);
   });
   it('group ignores every taste field, even if a client sent them', () => {
     expect(requestForOf({ requestFor: 'group' })).toBe('group');
-    expect(tasteInputsOf({ ...taste, requestFor: 'group' })).toEqual({ reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [] });
+    expect(tasteInputsOf({ ...taste, requestFor: 'group' })).toEqual({ reviews: [], interests: [], tasteIntro: '', insiderMode: false, tagScoreSummary: {}, swipeAnswers: [], removedKinds: [] });
   });
   it('the group prompt tells the model to follow the ask, not the usual taste', () => {
     expect(GROUP_REQUEST_TEXT).toMatch(/Follow exactly what they asked for/);

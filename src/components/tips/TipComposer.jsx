@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { pickPhoto } from '../../lib/imageUtils';
 import { cleanTipText, TIP_MAX_CHARS, TIP_MAX_TAGS, TIP_MIN_CHARS, TIP_TAGS } from '../../lib/tips';
 import { discardTipPhoto, editMyTip, postTip, TIPS_CHANGED_EVENT, uploadTipPhoto } from '../../lib/tipsApi';
+import { clearPersisted, usePersistentState, writePersisted } from '../../lib/usePersistentState';
+import ErrorNotice from '../ErrorNotice';
+
+// A new tip's words and tags are kept on this phone as they're typed, so a
+// failed post, a closed sheet or a closed app never loses them; they go once
+// the tip is in (pre-launch, 2026-12-31). The photo stays in memory only.
+export const tipDraftKey = (uid, checkinId) => (uid && checkinId ? `tip.${uid}.${checkinId}` : null);
+const EMPTY_TIP = { text: '', tags: [] };
+const tipDraftEmpty = (d) => !d || (!String(d.text || '').trim() && !(d.tags || []).length);
 
 // "Share a tip for others?" (docs/discovery-network-plan.md, Phase 1): the
 // form for one tip on a verified visit. The server (api/post-tip.js) checks
@@ -11,8 +20,12 @@ import { discardTipPhoto, editMyTip, postTip, TIPS_CHANGED_EVENT, uploadTipPhoto
 // instead: same form, filled in, saving through the server's edit action.
 // The photo stays as it is (no photo picker while editing).
 export default function TipComposer({ uid, checkinId, landmarkName, onPosted, onCancel, onBusyChange, editing = null }) {
-  const [text, setText] = useState(editing?.text || '');
-  const [tags, setTags] = useState(editing?.tags || []);
+  const draftKey = editing ? null : tipDraftKey(uid, checkinId);
+  const [draft, setDraft] = usePersistentState(draftKey, editing ? { text: editing.text || '', tags: editing.tags || [] } : EMPTY_TIP, { isEmpty: tipDraftEmpty });
+  const text = draft?.text || '';
+  const tags = Array.isArray(draft?.tags) ? draft.tags : [];
+  const setText = (v) => setDraft((d) => ({ ...EMPTY_TIP, ...d, text: v }));
+  const setTags = (fn) => setDraft((d) => ({ ...EMPTY_TIP, ...d, tags: fn(Array.isArray(d?.tags) ? d.tags : []) }));
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +48,7 @@ export default function TipComposer({ uid, checkinId, landmarkName, onPosted, on
       setFile(f);
       setPreview(URL.createObjectURL(f));
     } catch {
-      setMsg("Couldn't use that photo. Try another one.");
+      setMsg({ text: "Couldn't use that photo. Try another one.", retry: false });
     }
   };
   const removePhoto = () => {
@@ -48,12 +61,18 @@ export default function TipComposer({ uid, checkinId, landmarkName, onPosted, on
     if (!ok || busy) return;
     setBusy(true);
     setMsg(null);
+    // Kept now, before the post: the debounced save may not get to run.
+    if (draftKey) writePersisted(draftKey, { text, tags });
     let photoURL = null;
     try {
       if (file && !editing) photoURL = await uploadTipPhoto(uid, file);
       const out = editing
         ? await editMyTip({ landmarkId: editing.landmarkId, region: editing.region, text, tags })
         : await postTip({ checkinId, text, tags, photoURL });
+      if (draftKey) {
+        clearPersisted(draftKey);
+        setDraft(EMPTY_TIP);
+      }
       // The landmark page's tips list reloads on this.
       try {
         window.dispatchEvent(new CustomEvent(TIPS_CHANGED_EVENT));
@@ -64,7 +83,8 @@ export default function TipComposer({ uid, checkinId, landmarkName, onPosted, on
     } catch (e) {
       // The photo never made it onto a tip: ask the server to remove it.
       if (photoURL) discardTipPhoto(photoURL).catch(() => {});
-      setMsg(e?.userMessage || e?.message || (editing ? "Couldn't save your changes. Try again." : "Couldn't share the tip. Try again."));
+      // The words stay in the form (and on the phone) for Try again.
+      setMsg({ text: e?.userMessage || e?.message || (editing ? "Couldn't save your changes. Try again." : "Couldn't share the tip. Try again."), retry: true });
     } finally {
       setBusy(false);
     }
@@ -111,11 +131,7 @@ export default function TipComposer({ uid, checkinId, landmarkName, onPosted, on
           {'\u{1F4F8}'} Add a photo (optional)
         </button>
       )}
-      {msg && (
-        <p className="screen-subtitle" role="alert" style={{ margin: '4px 0 8px' }}>
-          {msg}
-        </p>
-      )}
+      {msg && <ErrorNotice compact message={msg.text} onRetry={msg.retry && ok && !busy ? submit : undefined} />}
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" className="btn btn-primary btn-block" disabled={!ok || busy} aria-busy={busy} onClick={submit}>
           {editing ? (busy ? 'Saving…' : 'Save changes') : busy ? 'Sharing…' : 'Share tip'}

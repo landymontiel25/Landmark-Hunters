@@ -14,10 +14,12 @@
     "ios:sync": "vite build && cap sync ios",
     "ios:open": "cap open ios",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:rules": "npm i --no-save firebase-tools@13.35.1 @firebase/rules-unit-testing@5.0.2 && firebase emulators:exec --only firestore,storage --project demo-lh \"node scripts/rules-test.mjs\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.122.0",
+    "@apple/app-store-server-library": "^4.0.0",
     "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor-firebase/app-check": "^8.5.2",
     "@capacitor-firebase/authentication": "^8.5.2",
@@ -49,8 +51,11 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
+    "@vitest/coverage-v8": "5.0.5",
     "jsdom": "^30.1.1",
+    "jsrsasign": "^11.1.5",
     "oxlint": "^1.75.0",
+    "pdf-lib": "^1.17.1",
     "vite": "^8.2.0",
     "vitest": "^5.0.0"
   },
