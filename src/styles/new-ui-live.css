@@ -66,12 +66,16 @@ html[data-theme] {
   --nl-text: #f5f5f5;
   --nl-gold-text: #e0b649;
   --nl-gold-soft: rgba(212, 164, 42, 0.16);
-  /* Done green: a checked-in itinerary stop (owner, 2026-12-31, A16;
-     design-language.md section 3 exception). Text 10.09:1 on black, 7.83:1
-     on the soft fill; ink on the fill 9.51:1 (nlDoneContrast.test.js). */
+  /* Done green: a checked-in place (owner, 2026-12-31, A16;
+     design-language.md section 3 exception). --nl-done fills the itinerary
+     number circle, its ink 9.51:1 on it. --nl-done-fill is the solid fill
+     behind the "Checked in" pill and "Check in again", white (--nl-done-on)
+     on it 5.37:1, the fill 3.91:1 on black (nlDoneContrast.test.js). The
+     place's photo and card are never green (owner, 2027-01-01). */
   --nl-done: #55c987;
-  --nl-done-soft: rgba(85, 201, 135, 0.18);
   --nl-done-ink: #0a0a0a;
+  --nl-done-fill: #1a7a44;
+  --nl-done-on: #ffffff;
   --nl-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   --nui-gold: #d4a42a;
   /* Glass, for short-lived surfaces only (the account menu and modal
@@ -91,10 +95,11 @@ html[data-theme='light'] {
   --nl-text: #0a0a0a;
   --nl-gold-text: #8a6512;
   --nl-gold-soft: rgba(201, 151, 26, 0.12);
-  /* Text 6.47:1 on white, 5.42:1 on the soft fill; white on the fill 6.47:1. */
+  /* White on the circle and on the solid fill 6.47:1. */
   --nl-done: #176c3c;
-  --nl-done-soft: rgba(23, 108, 60, 0.12);
   --nl-done-ink: #ffffff;
+  --nl-done-fill: #176c3c;
+  --nl-done-on: #ffffff;
   --nl-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   --nui-gold: #c9971a;
   --nl-glass-bg: rgba(255, 255, 255, 0.72);
@@ -490,9 +495,43 @@ html body[data-apple='landmarks'] .aps-live .lm-card .lr-meta .tag {
 html body[data-apple='landmarks'] .aps-live .lm-card .lr-where:empty {
   display: none;
 }
-html body[data-apple='landmarks'] .aps-live .lm-card.visited .lr-where::after {
-  content: ' · Checked in';
-  color: var(--nl-gold-text);
+/* "Checked in" on a Landmarks card: a small pill, white words on solid
+   done green, a real element so screen readers read it (owner,
+   2027-01-01). The card and its photo stay as they are. */
+html body .landmark-row .lr-meta .lm-checked-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--nl-done-fill);
+  color: var(--nl-done-on);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html body .landmark-row .lr-meta .lm-checked-in svg {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* "Check in again", everywhere (the Itinerary, the Landmarks tab, a
+   place's page, Where am I): solid done green, white words (owner,
+   2027-01-01). Beats the gold .lr-gold-btn and the older .btn-success
+   looks. While it's off (too far, no sign-in) the button says why and
+   keeps its own look, since it no longer says Check in again. */
+html[data-theme] body .btn.btn-success.checkin-again,
+html[data-theme] body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.checkin-again,
+html[data-theme] body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.checkin-again.is-busy:disabled {
+  border-color: transparent;
+  background: var(--nl-done-fill);
+  background-image: none;
+  box-shadow: none;
+  color: var(--nl-done-on);
 }
 html body[data-apple='landmarks'] .aps-live .lm-card-more {
   grid-column: 4;
@@ -528,6 +567,16 @@ html body[data-apple='landmarks'] .aps-live .lm-card .lr-actions > * {
   background: var(--ap-bg);
   color: var(--ap-text);
   font-size: 13px;
+}
+/* The "..." menu's "Check In Again": solid done green, white words, like
+   every other Check in again (owner, 2027-01-01); beats the outlined
+   buttons above. */
+html[data-theme] body[data-apple='landmarks'] .aps-live .lm-card .lr-actions .btn.btn-success.checkin-again {
+  border-color: transparent;
+  background: var(--nl-done-fill);
+  background-image: none;
+  box-shadow: none;
+  color: var(--nl-done-on);
 }
 
 /* "Plan your visit": one gold button floating over the tab bar */
@@ -1750,27 +1799,34 @@ html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn {
   transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease;
 }
 /* Check in is gold, the same --nui-gold as Take quiz under Directions and
-   the Landmarks tab's gold buttons; done, "Check in again" turns done green
-   (owner, 2026-12-31, A16), with "Checked in" and a check by the name. */
+   the Landmarks tab's gold buttons; done, "Check in again" is solid done
+   green with white words (owner, 2027-01-01; the rule for every Check in
+   again is .checkin-again), with the "Checked in" pill by the name. */
 html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-primary {
   border-color: transparent;
   background: var(--nui-gold, var(--gold));
   color: var(--nui-gold-ink, var(--gold-ink));
 }
-html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-success {
+html[data-theme] body .route-step .card.it-stop .it-stop-actions .btn-success.checkin-again {
   border-color: transparent;
-  background: var(--nl-done-soft);
-  color: var(--nl-done);
+  background: var(--nl-done-fill);
+  color: var(--nl-done-on);
 }
-/* Checked in, under the name: a check and the words in done green, Meta
-   size, so done is never color alone. Its number circle fills green with
-   the number kept (both the Itinerary and group trips). */
+/* Checked in, under the name: a small pill, white words and a check on
+   solid done green, Meta size, so done is never color alone. The photo
+   and the card stay as they are (owner, 2027-01-01). Its number circle
+   fills green with the number kept (both the Itinerary and group trips). */
 html[data-theme] body .route-step .card.it-stop .it-stop-done {
-  display: flex;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 4px;
-  margin: 2px 0 0;
-  color: var(--nl-done);
+  width: fit-content;
+  margin: 4px 0 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--nl-done-fill);
+  color: var(--nl-done-on);
   font-size: 13px;
   line-height: 1.385;
   font-weight: 600;
@@ -3086,18 +3142,9 @@ html[data-theme] body .admin-controls.is-off {
   opacity: 0.45;
 }
 
-/* Checked in at a glance (owner, 2026-11-24): a place you've checked in to
-   has a green outline around its photo, the app's checked-in green (the
-   map's checked-in pins); a place you haven't has none. A ring outside the
-   photo, so it follows the photo's corners and never covers the picture. */
-html body[data-apple='landmarks'] .aps-live .landmark-row.lm-card.visited .lm-card-photo > .lr-thumb-btn,
-html body[data-apple='landmarks'] .aps-live .landmark-row.lm-card.visited .lm-card-photo > div:first-child {
-  box-shadow: 0 0 0 3px var(--success);
-}
-.landmark-row.visited .lr-thumb-btn {
-  box-shadow: 0 0 0 3px var(--success);
-  border-radius: 14px;
-}
+/* Checked in at a glance (owner, 2027-01-01): a place you've checked in to
+   keeps its photo and card exactly as they are, never green (no ring, tint,
+   border or fill). Only the "Checked in" pill (.lm-checked-in) says it. */
 
 /* ---------- Notifications (owner, 2026-11-25) ----------
    Design language: the white page (black in dark), Inter, a 16 pt gutter,

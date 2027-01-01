@@ -43,6 +43,23 @@ the PR that finishes it.
 - **Left to do:** light/dark screenshots on an iPhone; the Itinerary's map
   still shows the dot only while navigating. On the plain Map (no trip
   numbers) the dot stays in the marker pane with its "You are here" card.
+## Checked-in places: pictures never green, white-on-green "Checked in" pill (2027-01-01, NOT verified on a phone)
+
+- **What (B13):** a checked-in place's photo and card are never green
+  anywhere: the green card border, fill and inset shadow (`theme.css`
+  `.card.visited` / `.landmark-row.visited`), the 3 px photo ring
+  (`new-ui-live.css`) and the green borders in `apple-live.css` and
+  `AppleScreens.css` are gone. "Checked in" is a small pill, white words
+  and a check on solid green (`--nl-done-fill` / `--nl-done-on`): under
+  the name on itinerary and group trip stops (`StopCard.jsx`), and a real
+  element beside where it is on the Landmarks tab (`LandmarkSelection.jsx`,
+  replacing the gold CSS `::after`). "Check in again" is solid green with
+  white words everywhere (`.checkin-again`, set by `CheckInButton.jsx` and
+  `WhereAmI.jsx`). The itinerary number circle stays green.
+  `src/styles/checkedInNotGreen.test.js` fails if any stylesheet paints a
+  `.visited` card or photo green again.
+- **Left to do:** check the Itinerary, a group trip, the Landmarks tab, a
+  place's page and Where am I on an iPhone in light and dark mode.
 ## Check-in photo on the landmark page; Mapr AI off banner once (2027-01-01, NOT verified on a phone)
 
 - **What:** checking in with a photo at Saddleback Express (no stored image,
@@ -440,7 +457,8 @@ the PR that finishes it.
   and links to the web app. The share picture is unchanged.
 - **What (A16):** checked-in itinerary and group trip stops are done green
   (`--nl-done` tokens): "Checked in" with a check under the name, the green
-  number circle and a green "Check in again".
+  number circle and a green "Check in again" (restyled by B13 above: a
+  white-on-green pill, a solid green button, no green photo or card).
 - **Left to do:** set `APP_STORE_URL` when the App Store page is live (the
   download page then shows the link; consider Apple's official badge art
   there). Decide whether "Download the App" should hide inside the iPhone app

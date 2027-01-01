@@ -349,6 +349,16 @@ const LandmarkRow = memo(function LandmarkRow({
             Google Maps credit. */}
         <div className="lr-meta">
           <span className="lr-where">{l.neighborhood || CATEGORY_LABEL[l.categories?.[0]] || ''}</span>
+          {/* Checked in: white words on a green pill, never a green card or
+              photo (owner, 2027-01-01). A real element, so it's read aloud. */}
+          {claimedMap[l.id] && (
+            <span className="lm-checked-in">
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              Checked in
+            </span>
+          )}
           <AdmissionTag landmark={l} short />
           {/* The route distance by the way you're going, never the straight
               line when there's a route (TravelDistance). */}
