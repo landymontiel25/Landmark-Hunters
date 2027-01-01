@@ -38,7 +38,9 @@ function KindIcon({ kind }) {
   );
 }
 
-export default function NoPhotoTile({ landmark, className = '', style, label = true, name = false, tileRef }) {
+// decorative: the tile sits beside the place's own name (a pick card, a
+// row), so VoiceOver skips it, as it skips the photo there.
+export default function NoPhotoTile({ landmark, className = '', style, label = true, name = false, tileRef, decorative = false }) {
   const kind = noPhotoKind(landmark);
   const title = landmark?.name || '';
   return (
@@ -46,8 +48,7 @@ export default function NoPhotoTile({ landmark, className = '', style, label = t
       ref={tileRef}
       className={`${className} photo-tile is-none no-photo-tile no-photo-tile-${kind}`.trim()}
       style={style}
-      role="img"
-      aria-label={title ? `${title}, no photo yet` : 'No photo yet'}
+      {...(decorative ? { 'aria-hidden': 'true' } : { role: 'img', 'aria-label': title ? `${title}, no photo yet` : 'No photo yet' })}
       data-no-photo={kind}
     >
       {name && (

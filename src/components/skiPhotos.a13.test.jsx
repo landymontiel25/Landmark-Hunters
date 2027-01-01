@@ -15,6 +15,7 @@ import { act } from 'react';
 import LandmarkPostcard from './LandmarkPostcard';
 import LandmarkThumb from './LandmarkThumb';
 import MaprPickImage from './MaprPickImage';
+import { PickPhoto } from './nearbyPicks/PickCard';
 import { noPhotoKind } from '../lib/noPhotoKind';
 import { getLandmark } from '../data/regions';
 import { PARK_CITY_LANDMARKS } from '../data/landmarks.parkcity.js';
@@ -99,6 +100,21 @@ describe('9990 Express is never a blank box', () => {
       expect(tile.querySelector('svg.no-photo-tile-icon')).not.toBeNull();
       expect(tile.textContent).toContain('No photo yet');
       expect(tile.getAttribute('aria-label')).toBe('9990 Express, no photo yet');
+      expect(container.querySelector('img')).toBeNull();
+      container.parentNode.removeChild(container);
+      container = null;
+    }
+    expect(googleAsked()).toBe(false);
+  });
+
+  it('a Picked for you row and card draw the designed tile too, never a blank box', async () => {
+    for (const cls of ['mpp-row-img', 'mpp-card-img']) {
+      await render(<PickPhoto pick={{ ...ninety, image: null }} className={cls} />);
+      const tile = container.querySelector('.no-photo-tile');
+      expect(tile, cls).not.toBeNull();
+      expect(tile.classList.contains('mpp-img-tile')).toBe(true);
+      expect(tile.querySelector('svg.no-photo-tile-icon')).not.toBeNull();
+      expect(!!tile.querySelector('.no-image-label')).toBe(cls === 'mpp-card-img');
       expect(container.querySelector('img')).toBeNull();
       container.parentNode.removeChild(container);
       container = null;
