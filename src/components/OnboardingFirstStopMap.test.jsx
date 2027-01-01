@@ -29,6 +29,9 @@ vi.mock('react-leaflet', () => {
   function Marker({ title, icon, position }) {
     const last = useRef(null);
     useEffect(() => {
+      seen.html = { ...(seen.html || {}), [title]: icon?.options?.html };
+    });
+    useEffect(() => {
       seen.made[title] = (seen.made[title] || 0) + 1;
     }, [title]);
     useEffect(() => {
@@ -138,5 +141,15 @@ describe('OnboardingFirstStopMap', () => {
     act(() => root.unmount());
     page.remove();
   });
-});
 
+  // Owner, 2027-01-01: the check-in step's numbers are blue until you've
+  // checked in there, green after, like every itinerary pin.
+  it('numbered pins are blue to do and green once checked in', () => {
+    const el = document.createElement('div');
+    const root = createRoot(el);
+    act(() => root.render(<OnboardingFirstStopMap steady stops={STOPS} origin={null} path={null} claimedMap={{ mcpolin: true }} />));
+    expect(seen.html['1. Egyptian Theatre']).toContain('stop-num-todo');
+    expect(seen.html['2. McPolin Farm']).toContain('stop-num-done');
+    act(() => root.unmount());
+  });
+});

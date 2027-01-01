@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { ROUTE_LINE_BLUE, laterLegs, stopPinState } from '../lib/tripLegs';
 import { USER_DOT_PANE, USER_DOT_PANE_Z } from '../lib/userDot';
 import { clearRouteDraft, readRouteDraft, saveRouteDraft } from '../lib/routeEditDraft';
@@ -622,15 +622,33 @@ export default function MapExplore({ experiments = false }) {
   // An edit parked while you looked at one of its landmarks
   // (lib/routeEditDraft.js): its order wins over the opening order once.
   const restoredRouteIds = useRef(null);
+  // Stops taken off the route in this round of editing, with the stops
+  // that were either side of them then: put back in Custom order, a stop
+  // goes back to that slot (withStopsBack). { [id]: { prev, next } }.
+  const removedSlots = useRef({});
+  // How the route was organized when it opened or was last saved: picking
+  // the other way counts as a change for Save.
+  const organizeSaved = useRef('custom');
+  const navigationType = useNavigationType();
   useEffect(() => {
     const tr = location.state?.tripRoute;
     if (!tr?.stops?.length) {
-      // Back from a landmark opened from the editor: pick the edit up
-      // where it was, unsaved, still in edit mode.
-      if (location.state?.directionsTo) return;
-      const draft = readRouteDraft();
+      // Back from the landmark opened from the editor's callout (and only
+      // that): this entry carries the parked edit's token
+      // (lib/routeEditDraft.js). Pick the edit up where it was, unsaved.
+      const token = location.state?.routeDraft;
+      if (token && navigationType !== 'POP') return; // leaving for that landmark
+      if (!token) {
+        // Any other way onto the Map (the tab bar, directions, a place to
+        // show): a parked edit is stale.
+        clearRouteDraft();
+        return;
+      }
+      const draft = readRouteDraft(token);
       if (!draft) return;
       restoredRouteIds.current = draft.routeIds;
+      removedSlots.current = draft.removedSlots || {};
+      organizeSaved.current = draft.organizeSaved === 'optimized' ? 'optimized' : 'custom';
       setTripRoute(draft.tripRoute);
       setRouteIds(draft.routeIds);
       setRouteTouched(!!draft.routeTouched);
@@ -650,6 +668,8 @@ export default function MapExplore({ experiments = false }) {
     setRouteOrganize(tr.organize === 'optimized' || tr.organize === 'custom' ? tr.organize : tr.ordered ? 'custom' : 'optimized');
     setRouteFocus(null);
     restoredRouteIds.current = null;
+    removedSlots.current = {};
+    organizeSaved.current = tr.organize === 'optimized' || tr.organize === 'custom' ? tr.organize : tr.ordered ? 'custom' : 'optimized';
     routeSnapshot.current = null;
     routeSavedOnce.current = false;
     groupOrder.current = tr.source?.kind === 'group' ? tr.source.order || null : null;
@@ -722,8 +742,11 @@ export default function MapExplore({ experiments = false }) {
   // The best order through these stops from where the route starts (the
   // start you entered, else where you are, else the first stop).
   const optimizeIds = (stops) => buildNearestNeighborRoute(tripOrigin || stops[0], stops).map((st) => st.id);
-  // The starting order: the itinerary's own custom order (`ordered`), else
-  // the optimized route from where you are, until the traveler edits it.
+  // The starting order: exactly the order the itinerary passed (`ordered`,
+  // owner 2027-01-01: so the editor's numbers are the list's, whichever way
+  // it's organized, and a GPS fix arriving never reshuffles it). The route
+  // is re-optimized only when you tap Optimized route or put a stop back.
+  // A route with no order of its own starts optimized from where you are.
   // A parked edit (routeEditDraft.js) keeps its own order.
   useEffect(() => {
     if (!tripRoute) return;
@@ -732,8 +755,7 @@ export default function MapExplore({ experiments = false }) {
       return;
     }
     if (routeTouched) return;
-    const keep = tripRoute.ordered && (tripRoute.organize ? tripRoute.organize === 'custom' : true);
-    const ids = keep ? tripRoute.stops.map((st) => st.id) : optimizeIds(tripRoute.stops);
+    const ids = tripRoute.ordered ? tripRoute.stops.map((st) => st.id) : optimizeIds(tripRoute.stops);
     setRouteIds(ids);
     // What Undo and Cancel go back to for this first round of editing.
     routeSnapshot.current = ids;
@@ -777,26 +799,41 @@ export default function MapExplore({ experiments = false }) {
   // Stops put back on the route (a pin tap, Select all) go where they fit,
   // never tacked on the end (owner, 2027-01-01: the map read 3, 12, 4, 13):
   // on an optimized route the optimizer runs again over the stops on it; in
-  // a custom order each slots in where it adds the least walking
-  // (routing.js cheapestInsertIndex), the rest of your order untouched.
+  // a custom order a stop taken off in this edit goes back to its old slot
+  // (after the stop that was before it, else before the one after it),
+  // and any other slots in where it adds the least walking (routing.js
+  // cheapestInsertIndex), the rest of your order untouched.
   const withStopsBack = (ids, backIds) => {
     if (routeOrganize === 'optimized') return optimizeIds([...ids, ...backIds].map((x) => tripStopById.get(x)).filter(Boolean));
     const next = [...ids];
     backIds.forEach((x) => {
       const st = tripStopById.get(x);
       if (!st) return;
-      const at = cheapestInsertIndex(tripOrigin, next.map((y) => tripStopById.get(y)).filter(Boolean), st);
+      const slot = removedSlots.current[x];
+      let at = -1;
+      if (slot?.prev && next.includes(slot.prev)) at = next.indexOf(slot.prev) + 1;
+      else if (slot?.next && next.includes(slot.next)) at = next.indexOf(slot.next);
+      else if (slot && !slot.prev && next.length) at = 0;
+      if (at < 0) at = cheapestInsertIndex(tripOrigin, next.map((y) => tripStopById.get(y)).filter(Boolean), st);
       next.splice(at, 0, x);
     });
     return next;
   };
-  // In edit mode a pin tap takes the stop off the route, or puts it back.
-  const toggleRouteStop = (id) => editRoute((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : withStopsBack(ids, [id])));
+  // In edit mode a pin tap takes the stop off the route (remembering its
+  // slot), or puts it back.
+  const toggleRouteStop = (id) => {
+    const i = routeIds.indexOf(id);
+    if (i >= 0) removedSlots.current = { ...removedSlots.current, [id]: { prev: routeIds[i - 1] || null, next: routeIds[i + 1] || null } };
+    editRoute((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : withStopsBack(ids, [id])));
+  };
   // The editor's two ways to organize (TripRouteEditPanel): Optimized route
   // re-runs the optimizer now; Custom order keeps the order as it stands
   // for you to drag. Dragging a row makes it Custom order.
+  // Either pick counts as a change, so Save writes it even when the order
+  // itself comes out the same.
   const organizeRoute = (how) => {
     setRouteOrganize(how);
+    setRouteTouched(true);
     if (how === 'optimized') editRoute((ids) => optimizeIds(ids.map((x) => tripStopById.get(x)).filter(Boolean)));
   };
   const reorderRoute = (ids) => {
@@ -818,20 +855,28 @@ export default function MapExplore({ experiments = false }) {
     const custom = customLandmarks.find((c) => c.id === id);
     return custom?.region ? { regionId: custom.region, id: custom.id } : null;
   };
+  // The Map's own history entry is tagged with the draft's token, so only a
+  // Back to it brings the edit back.
   const openRouteStop = (id) => {
     const lm = routeStopLandmark(id);
     if (!lm || !tripRoute) return;
+    const path = `/landmarks/${lm.regionId}/${lm.id}`;
+    const token = `${path}@${Date.now()}`;
     saveRouteDraft({
+      token,
       tripRoute,
       routeIds,
       routeTouched,
       organize: routeOrganize,
+      organizeSaved: organizeSaved.current,
+      removedSlots: removedSlots.current,
       snapshot: routeSnapshot.current,
       savedOnce: routeSavedOnce.current,
       groupOrder: groupOrder.current,
       focusId: id,
     });
-    openFromMap(`/landmarks/${lm.regionId}/${lm.id}`);
+    navigate(location.pathname, { replace: true, state: { routeDraft: token } });
+    openFromMap(path);
   };
   // Save: ends edit mode and writes the new order back to the itinerary
   // (routeSave.js), which then shows the way it was organized here
@@ -848,12 +893,17 @@ export default function MapExplore({ experiments = false }) {
     const solo = src.kind === 'solo';
     const before = solo ? [...(trip.byRegion[src.regionId] || [])] : [...(groupOrder.current || [])];
     const next = mergeRouteOrder(before, tripRoute.stops.map((st) => st.id), routeIds);
-    if (sameOrder(before, next)) return;
+    // The way it's organized is saved too (owner, 2027-01-01): a new pick
+    // with the same order still writes the sort, and only the sort.
+    const orderChanged = !sameOrder(before, next);
+    const prevOrganize = organizeSaved.current;
+    if (!orderChanged && routeOrganize === prevOrganize) return;
     const sortKey = solo ? `itin-sort.v2.${src.regionId}` : `itin-sort.v2.group-${src.tripId}`;
     const prevSort = readPersisted(sortKey) ?? null;
     const prevIds = routeSnapshot.current || routeIds;
     const write = (ids, sort) => {
       writePersisted(sortKey, sort);
+      if (!orderChanged) return;
       if (solo) {
         reorderLandmarks(src.regionId, ids);
         return;
@@ -870,6 +920,8 @@ export default function MapExplore({ experiments = false }) {
         })
       );
     write(next, routeOrganize);
+    organizeSaved.current = routeOrganize;
+    removedSlots.current = {};
     toast.show(`Saved this order to ${tripRoute.name}.`, {
       tone: 'success',
       durationMs: 10000,
@@ -877,6 +929,8 @@ export default function MapExplore({ experiments = false }) {
       onAction: () => {
         write(before, prevSort);
         setRouteIds(prevIds);
+        organizeSaved.current = prevOrganize;
+        setRouteOrganize(prevOrganize);
         routeSavedOnce.current = wasSaved;
         toast.show(`Back to the order ${tripRoute.name} had before.`, { tone: 'info' });
       },
@@ -884,6 +938,7 @@ export default function MapExplore({ experiments = false }) {
   };
   const editRouteAgain = () => {
     routeSnapshot.current = routeIds;
+    removedSlots.current = {};
     setRouteEditing(true);
   };
   // Cancel: leave edit mode without saving anything. Before the first save
@@ -896,6 +951,8 @@ export default function MapExplore({ experiments = false }) {
       return;
     }
     if (routeSnapshot.current) setRouteIds(routeSnapshot.current);
+    setRouteOrganize(organizeSaved.current);
+    removedSlots.current = {};
     setRouteEditing(false);
   };
   const selectAllRouteStops = () => editRoute((ids) => withStopsBack(ids, (tripRoute?.stops || []).map((st) => st.id).filter((id) => !ids.includes(id))));
@@ -2023,21 +2080,22 @@ export default function MapExplore({ experiments = false }) {
           )}
           {/* My Places: your own private places, never anyone else's. */}
           <PrivatePlacesLayer />
-          {/* Where you are, above every numbered stop pin (owner,
-              2027-01-01): its own pane over the marker pane (lib/userDot.js).
-              While a trip's or My Itinerary's numbers show it takes no
-              taps, so a stop pin under it still opens. */}
-          {coords && (
-            <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
-              {orderedTrip || navTrip || itinOn ? (
-                <Marker key="me-still" position={[coords.lat, coords.lng]} icon={userIcon} pane={USER_DOT_PANE} interactive={false} keyboard={false} />
-              ) : (
-                <Marker key="me" position={[coords.lat, coords.lng]} icon={userIcon} pane={USER_DOT_PANE}>
-                  <Popup>You are here</Popup>
-                </Marker>
-              )}
-            </Pane>
-          )}
+          {/* Where you are. While a trip's or My Itinerary's numbers show
+              (owner, 2027-01-01) it's above every numbered stop pin, in its
+              own pane over the marker pane (lib/userDot.js), and takes no
+              taps, so a stop pin under it still opens. On the plain Map it
+              stays in the marker pane with its "You are here" card, so it
+              never covers a landmark pin's tap. */}
+          {coords &&
+            (orderedTrip || navTrip || itinOn ? (
+              <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
+                <Marker position={[coords.lat, coords.lng]} icon={userIcon} pane={USER_DOT_PANE} interactive={false} keyboard={false} />
+              </Pane>
+            ) : (
+              <Marker position={[coords.lat, coords.lng]} icon={userIcon}>
+                <Popup>You are here</Popup>
+              </Marker>
+            ))}
           {/* Both highlight pins sit on top of the real landmark marker at the
               same spot. interactive={false} gives them pointer-events: none, so
               a tap falls through to the real pin and opens its popup -- without

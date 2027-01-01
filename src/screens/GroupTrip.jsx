@@ -47,6 +47,7 @@ import { itineraryShareText, routeMode, shareItinerary } from '../lib/itineraryS
 import { useReopenKey } from '../lib/glassMotion';
 import { Skeleton, SkeletonList } from '../components/Skeleton';
 import ItinerarySort, { normalizeItinerarySort } from '../components/ItinerarySort';
+import { useStopRatingsPreload } from '../lib/useStopRatingsPreload';
 import CityGuides from '../components/CityGuides';
 import CityTriviaEntry from '../components/CityTriviaEntry';
 import QuizHub from '../components/QuizHub';
@@ -221,6 +222,8 @@ export default function GroupTrip() {
   const isSelectedSafe = (id) => (id in pendingLandmarks ? pendingLandmarks[id] : landmarkIdsSafe.includes(id));
   const selectedLandmarks = (regionSafe?.landmarks || []).filter((l) => isSelectedSafe(l.id));
   const selectedIdsKey = selectedLandmarks.map((l) => l.id).join(',');
+  // The stop cards' Google lines, in one batch as the trip opens.
+  useStopRatingsPreload(selectedLandmarks);
   const route = useMemo(() => {
     if (!selectedLandmarks.length) return [];
     if (!coords) {

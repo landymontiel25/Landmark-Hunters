@@ -6,12 +6,13 @@ the PR that finishes it.
 ## Itinerary map numbers, Edit route organize and go-to (2027-01-01, NOT verified on a phone)
 
 - **What:** every itinerary number pin (Map's View in Map / Edit route /
-  navigation / My Itinerary, the Itinerary's map, the planner's PlanMap) is
+  navigation / My Itinerary, the Itinerary's map, the planner's PlanMap and
+  its first check-in map, OnboardingFirstStopMap) is
   the number only, blue (#0a84ff) until checked in and green (#30d158)
   after (`tripLegs.js` `stopPinState`, CSS in `new-ui-live.css`). Lines are
   one blue; `legColor`/`LEG_COLORS` are gone. The user dot is in its own
   Leaflet pane at z 640 (`lib/userDot.js`), above the marker pane (600),
-  under tooltips/popups, non-interactive while a trip's numbers show.
+  under tooltips/popups, non-interactive, used only while numbers show.
 - **Order:** the itinerary sort is exactly Optimized route / Custom order
   (`ItinerarySort.jsx`, `routing.js orderStops`); old 'nearest'/'reviews'
   read as optimized. Reviews stay in the planner (pick cards, Reviews
@@ -22,10 +23,19 @@ the PR that finishes it.
   folds, the map flies to the pin and a callout offers View landmark. The
   unsaved edit is parked in sessionStorage (`lib/routeEditDraft.js`, one
   use, 30 min) rather than saved before leaving, so Cancel and Undo keep
-  their meaning; Back restores it folded on that stop.
-- **Left to do:** light/dark screenshots on an iPhone; PlanBuilder doesn't
-  pass `claimedMap` to PlanMap yet (its pins are always blue); the
-  Itinerary's map still shows the dot only while navigating.
+  their meaning. The Map's history entry is tagged with the draft's token;
+  only a Back (POP) to that entry restores it (folded on that stop). Any
+  other Map entry, directions or focus state clears it.
+- **Editor order:** opens in exactly the order the itinerary passed (its
+  list's numbers); re-optimizes only on Optimized route or a stop put back.
+  A stop dropped in this edit goes back to its old slot in Custom order.
+  Picking an organize mode counts as a change; Save writes the sort even
+  when the order is the same (order write skipped then).
+- **Ratings:** `lib/useStopRatingsPreload.js` batch-loads the stop cards'
+  Google lines on Itinerary and GroupTrip (one request, cards share it).
+- **Left to do:** light/dark screenshots on an iPhone; the Itinerary's map
+  still shows the dot only while navigating. On the plain Map (no trip
+  numbers) the dot stays in the marker pane with its "You are here" card.
 
 ## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
 

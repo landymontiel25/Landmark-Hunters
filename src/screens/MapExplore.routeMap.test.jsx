@@ -14,7 +14,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { createRoot } from 'react-dom/client';
-import { act } from 'react';
+import { act, useSyncExternalStore } from 'react';
 import { MemoryRouter, Routes, Route, useNavigate, useParams } from 'react-router-dom';
 
 let container;
@@ -23,6 +23,7 @@ afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
   sessionStorage.clear();
+  localStorage.clear();
   vi.resetModules();
   vi.clearAllMocks();
 });
@@ -33,20 +34,40 @@ const stops = [
   { id: 'historic-main-street-park-city', name: 'Historic Main Street', lat: 40.6461, lng: -111.498 },
   { id: 'riverhorse-on-main', name: 'Riverhorse on Main', lat: 40.6455, lng: -111.4968 },
 ];
-const ids = stops.map((s) => s.id);
 const HERE = { lat: 40.66, lng: -111.51, accuracy: 10 };
 
+// The landmark page: Back, or other ways onto the Map (the Map tab, a
+// Directions button, Show on map).
 function LandmarkStub() {
   const navigate = useNavigate();
   const { regionId, id } = useParams();
   return (
-    <button type="button" className="stub-back" data-at={`${regionId}/${id}`} onClick={() => navigate(-1)}>
-      Back
-    </button>
+    <>
+      <button type="button" className="stub-back" data-at={`${regionId}/${id}`} onClick={() => navigate(-1)}>
+        Back
+      </button>
+      <button type="button" className="stub-map-tab" onClick={() => navigate('/')}>
+        Map tab
+      </button>
+      <button type="button" className="stub-directions" onClick={() => navigate('/', { state: { directionsTo: { name: 'McPolin Farm', lat: 40.677228, lng: -111.527224 } } })}>
+        Directions
+      </button>
+      <button type="button" className="stub-itinerary" onClick={() => navigate('/itinerary')}>
+        Itinerary tab
+      </button>
+    </>
   );
 }
+// Where you are, changeable mid-test (a GPS fix arriving).
+const geo = { coords: null };
+const geoSubs = new Set();
+const setCoords = (c) => {
+  geo.coords = c;
+  geoSubs.forEach((f) => f());
+};
 
-async function render({ claimedMap = {}, coords = HERE, organize } = {}) {
+async function render({ claimedMap = {}, coords = HERE, organize, order = stops } = {}) {
+  geo.coords = coords;
   const reorderLandmarks = vi.fn();
   const lines = [];
   vi.doMock('react-leaflet', async (orig) => {
@@ -61,10 +82,18 @@ async function render({ claimedMap = {}, coords = HERE, organize } = {}) {
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: null, loading: false }) }));
   vi.doMock('../lib/ToastContext', async (orig) => ({ ...(await orig()), useToast: () => ({ show: vi.fn(), dismiss: () => {} }) }));
   vi.doMock('../lib/routing', async (orig) => ({ ...(await orig()), routeFor: vi.fn(async () => ({ points: [], steps: [] })) }));
-  vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords, error: null, loading: false, lastKnown: null }) }));
+  vi.doMock('../lib/GeoContext', () => ({
+    useGeo: () => {
+      const c = useSyncExternalStore(
+        (f) => (geoSubs.add(f), () => geoSubs.delete(f)),
+        () => geo.coords
+      );
+      return { coords: c, error: null, loading: false, lastKnown: null };
+    },
+  }));
   vi.doMock('../lib/TripContext', () => ({
     useTrip: () => ({
-      trip: { byRegion: { 'park-city': ids }, activeRegion: 'park-city' },
+      trip: { byRegion: { 'park-city': order.map((s) => s.id) }, activeRegion: 'park-city' },
       toggleLandmark: vi.fn(),
       removeLandmark: vi.fn(),
       reorderLandmarks,
@@ -90,13 +119,14 @@ async function render({ claimedMap = {}, coords = HERE, organize } = {}) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  const tripRoute = { name: 'Park City', stops, mode: 'car', edit: true, ordered: true, ...(organize ? { organize } : {}), source: { kind: 'solo', regionId: 'park-city' } };
+  const tripRoute = { name: 'Park City', stops: order, mode: 'car', edit: true, ordered: true, ...(organize ? { organize } : {}), source: { kind: 'solo', regionId: 'park-city' } };
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={[{ pathname: '/', state: { tripRoute } }]}>
         <Routes>
           <Route path="/" element={<MapExplore />} />
           <Route path="/landmarks/:regionId/:id" element={<LandmarkStub />} />
+          <Route path="/itinerary" element={<LandmarkStub />} />
         </Routes>
       </MemoryRouter>
     );
@@ -232,3 +262,82 @@ describe('Edit route organize and go to a stop', () => {
     expect(reorderLandmarks).toHaveBeenCalledWith('park-city', ['historic-main-street-park-city', 'mcpolin-farm', 'riverhorse-on-main']);
   }, 30000);
 });
+
+// The parked edit comes back ONLY on Back from the landmark opened from the
+// callout; any other way onto the Map opens it fresh (review, 2027-01-01).
+describe('Edit route: the parked edit only comes back on Back', () => {
+  async function parkOnHistoric() {
+    await act(async () => $$('.trip-route-edit-list .drag-handle')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })));
+    await click(container.querySelector('button[aria-label="Go to Historic Main Street"]'));
+    await act(async () => new Promise((r) => requestAnimationFrame(r)));
+    await click([...container.querySelector('.route-stop-callout').querySelectorAll('button')].find((b) => b.textContent === 'View landmark'));
+    expect(container.querySelector('.stub-back')).not.toBeNull();
+  }
+
+  it('directions to the Map after it: navigation, not the editor, and the edit is gone', async () => {
+    await render();
+    await parkOnHistoric();
+    await click(container.querySelector('.stub-directions'));
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    expect(container.querySelector('.trip-route-edit')).toBeNull();
+    expect(container.querySelector('.stub-back')).toBeNull();
+    expect(Object.keys(sessionStorage).filter((k) => k.startsWith('lh-route-edit-draft'))).toEqual([]);
+  }, 30000);
+
+  it('the Map tab, or another tab then the Map tab, opens the Map without the old edit', async () => {
+    await render();
+    await parkOnHistoric();
+    await click(container.querySelector('.stub-map-tab'));
+    expect(container.querySelector('.trip-route-edit')).toBeNull();
+    expect(Object.keys(sessionStorage).filter((k) => k.startsWith('lh-route-edit-draft'))).toEqual([]);
+    act(() => root.unmount());
+    container.remove();
+    await render();
+    await parkOnHistoric();
+    await click(container.querySelector('.stub-itinerary'));
+    await click(container.querySelector('.stub-map-tab'));
+    expect(container.querySelector('.trip-route-edit')).toBeNull();
+  }, 30000);
+});
+
+describe('Edit route order', () => {
+  it("opens in exactly the itinerary's order, even on Optimized route, and a GPS fix never reshuffles it", async () => {
+    // Not the optimizer's order from here: Riverhorse, McPolin, Historic.
+    const given = [stops[2], stops[0], stops[1]];
+    await render({ organize: 'optimized', order: given, coords: null });
+    const rows = ['1. Riverhorse on Main', '2. McPolin Farm', '3. Historic Main Street'];
+    expect(editRows()).toEqual(rows);
+    expect(button('Optimized route').getAttribute('aria-pressed')).toBe('true');
+    await act(async () => setCoords(HERE));
+    expect(editRows()).toEqual(rows);
+    await act(async () => setCoords({ lat: 40.70, lng: -111.55, accuracy: 10 }));
+    expect(editRows()).toEqual(rows);
+    // Only the tap re-plans it.
+    await click(button('Custom order'));
+    await click(button('Optimized route'));
+    expect(editRows()).not.toEqual(rows);
+  }, 30000);
+
+  it('picking how it is organized is saved even when the order stays the same', async () => {
+    // The optimizer's order from here is the one it already has.
+    const { buildNearestNeighborRoute } = await import('../lib/routing');
+    const best = buildNearestNeighborRoute(HERE, stops).map((s) => s.id);
+    const { reorderLandmarks } = await render({ organize: 'custom', order: best.map((id) => stops.find((s) => s.id === id)) });
+    await click(button('Optimized route'));
+    expect(editRows().map((r) => r.replace(/^\d+\. /, ''))).toEqual(best.map((id) => stops.find((s) => s.id === id).name));
+    await click(button('Save'));
+    expect(JSON.parse(localStorage.getItem('lh.draft.v1.itin-sort.v2.park-city')).v).toBe('optimized');
+    // Nothing to reorder: only the choice is written.
+    expect(reorderLandmarks).not.toHaveBeenCalled();
+  }, 30000);
+
+  it('a stop dropped in this edit goes back to its own slot in Custom order', async () => {
+    await render();
+    await tapPin('Take McPolin Farm off');
+    expect(editRows()).toEqual(['1. Historic Main Street', '2. Riverhorse on Main']);
+    await tapPin('Put McPolin Farm back');
+    // Cheapest from here would be last; it was first, so it's first again.
+    expect(editRows()).toEqual(['1. McPolin Farm', '2. Historic Main Street', '3. Riverhorse on Main']);
+  }, 30000);
+});
+

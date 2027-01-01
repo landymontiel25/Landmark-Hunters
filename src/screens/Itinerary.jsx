@@ -24,6 +24,7 @@ import StopCard from '../components/StopCard';
 import { DragHandle, RemoveStopButton } from '../components/EditListControls';
 import SwipeableRow from '../components/SwipeableRow';
 import ItinerarySort, { itinerarySortLabel } from '../components/ItinerarySort';
+import { useStopRatingsPreload } from '../lib/useStopRatingsPreload';
 import TravelModePicker from '../components/TravelModePicker';
 import { useBoatLegs } from '../lib/useBoatLegs';
 import { travelModesFor, effectiveMode, legMinutes, legLabel, travelMode, rememberTravelMode } from '../lib/travelModes';
@@ -566,6 +567,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
     editing,
     snapshot: { uid: user?.uid, online, notes: (id) => getFavorite?.(region?.id, id)?.note || null },
   });
+  // The stop cards' Google lines, in one batch as the itinerary opens.
+  useStopRatingsPreload(selectedLandmarks);
 
   // Tapping Map from here frames every stop in this itinerary. Declared
   // after the effect above that calls setMapFocus (which clears it).
