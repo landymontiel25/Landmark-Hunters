@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { annualEquivalent, billedEvery, money, perPeriod, trialWords } from './storePrices';
+import { annualEquivalent, billedEvery, money, perPeriod, trialDays, trialLength, trialWords } from './storePrices';
 
 describe('store price words', () => {
   it('periods in words', () => {
@@ -16,6 +16,11 @@ describe('store price words', () => {
     expect(trialWords({ unit: 'day', value: 3 })).toBe('3 days free');
     expect(trialWords({ unit: 'month', value: 1 })).toBe('1 month free');
     expect(trialWords(null)).toBeNull();
+    expect(trialDays({ unit: 'week', value: 1 })).toBe(7);
+    expect(trialDays({ unit: 'month', value: 1 })).toBeNull();
+    expect(trialLength({ unit: 'day', value: 1 })).toBe('1 day');
+    expect(trialLength({ unit: 'year', value: 2 })).toBe('2 years');
+    expect(trialLength(undefined)).toBeNull();
   });
 
   it("about-a-month and the saving, only from the store's own numbers", () => {

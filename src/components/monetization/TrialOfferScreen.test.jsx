@@ -21,7 +21,7 @@ function render(props = {}) {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => root.render(<TrialOfferScreen {...cb} {...props} />));
+  act(() => root.render(<TrialOfferScreen {...cb} trialPeriod={{ unit: 'week', value: 1 }} {...props} />));
   return { el: container, ...cb };
 }
 const button = (text) => [...container.querySelectorAll('button')].find((b) => b.textContent === text);
@@ -47,6 +47,30 @@ describe('TrialOfferScreen', () => {
     expect(el.textContent).not.toMatch(/plans your whole day|remembers what you like|full access/);
     expect(button('Start my free trial').className).toBe('oof-primary');
     expect(button('Not now').className).toBe('oof-secondary');
+  });
+
+  it("the length and the day labels come from the store's trial period; the reminder is 2 days before the end", () => {
+    const labels = (el) => [...el.querySelectorAll('.mz-tl-item strong')].map((x) => x.textContent);
+    for (const [period, title, days] of [
+      [{ unit: 'day', value: 3 }, 'Try Mapr Pro free for 3 days', ['Today', 'Day 1', 'Day 3']],
+      [{ unit: 'week', value: 2 }, 'Try Mapr Pro free for 14 days', ['Today', 'Day 12', 'Day 14']],
+      [{ unit: 'month', value: 1 }, 'Try Mapr Pro free for 1 month', ['Today', '2 days before the end', 'After 1 month']],
+    ]) {
+      const { el } = render({ trialPeriod: period });
+      expect(el.querySelector('h1').textContent).toBe(title);
+      expect(labels(el)).toEqual(days);
+      act(() => root.unmount());
+      container.remove();
+    }
+  });
+
+  it('no trial period from the store: no trial words, just what Pro adds and Continue', () => {
+    const { el, onContinue } = render({ trialPeriod: null });
+    expect(el.querySelector('h1').textContent).toBe('Mapr Pro');
+    expect(el.textContent).not.toMatch(/trial|free for|Day \d|remind/i);
+    expect(el.querySelectorAll('.mz-feature')).toHaveLength(1);
+    act(() => button('Continue').click());
+    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
   it("notifications turned down: no reminder promise, a calendar reminder instead", () => {

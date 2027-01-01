@@ -15,7 +15,7 @@ import { HomeAsk } from './HometownTransition';
 import TrialOfferScreen from '../components/monetization/TrialOfferScreen';
 import PushReminderScreen from '../components/monetization/PushReminderScreen';
 import PaywallScreen from '../components/monetization/PaywallScreen';
-import { tripPassFor } from '../lib/purchases';
+import { PRODUCT_IDS, tripPassFor } from '../lib/purchases';
 import { planStops, planSummary, durationLabel } from '../lib/planBuilder';
 import { FitPhaseContext, useFitPhase, useFitToScreen } from '../lib/useFitToScreen';
 import { preloadOnboardingChunks, signupTourChunk } from '../lib/onboardingChunks';
@@ -942,7 +942,11 @@ function FlowStep({
     );
   }
 
-  if (step === 'proTrial') return <TrialOfferScreen pushDenied={proPushDenied} onContinue={() => next('Free trial: continue')} onClose={onQuit} onGoBack={back} />;
+  if (step === 'proTrial') {
+    // The trial's length and days come from the store (the annual plan's).
+    const trialPeriod = proProducts?.products?.[PRODUCT_IDS.annual]?.trialPeriod ?? null;
+    return <TrialOfferScreen pushDenied={proPushDenied} trialPeriod={trialPeriod} onContinue={() => next('Free trial: continue')} onClose={onQuit} onGoBack={back} />;
+  }
 
   if (step === 'proPush') {
     return (

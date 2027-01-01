@@ -4,12 +4,15 @@
 // keeps a copy as an offline hint (offlineCheckins.js). Pure: no Firebase,
 // no storage.
 //   { pro, productId, expiresAt, inTrial, trialEndsAt,
-//     state: 'active'|'trial'|'grace'|'expired'|'refunded'|'none',
-//     tripPasses: [{ transactionId, tripId, purchasedAt, expiresAt }] }
-export const ENTITLEMENT_STATES = ['active', 'trial', 'grace', 'expired', 'refunded', 'none'];
+//     state: 'active'|'trial'|'grace'|'expired'|'refunded'|'revoked'|'moved'|'none',
+//     tripPasses: [{ transactionId, tripId, purchasedAt, expiresAt, active, revoked }] }
+// 'revoked': Apple took the purchase back (Family Sharing ended, for one);
+// 'moved': it was restored onto another account since
+// (api/_lib/entitlements.js entitlementState).
+export const ENTITLEMENT_STATES = ['active', 'trial', 'grace', 'expired', 'refunded', 'revoked', 'moved', 'none'];
 // States where the server says paid access is over: the phone's own App
 // Store hint never stands in for Pro then.
-export const ENDED_STATES = ['expired', 'refunded'];
+export const ENDED_STATES = ['expired', 'refunded', 'revoked', 'moved'];
 
 // A time as ms: a number, an ISO string, a Firestore Timestamp or
 // { seconds }. null when it isn't one.
@@ -36,6 +39,9 @@ export function normalizeEntitlement(raw) {
       tripId: p.tripId,
       purchasedAt: toMs(p.purchasedAt),
       expiresAt: toMs(p.expiresAt),
+      // The server's word: a refunded or revoked pass never unlocks Pro.
+      revoked: p.revoked === true,
+      active: p.active !== false && p.revoked !== true,
     }));
   return {
     pro,
@@ -48,12 +54,15 @@ export function normalizeEntitlement(raw) {
   };
 }
 
-export const activeTripPasses = (ent, nowMs = Date.now()) => (ent?.tripPasses || []).filter((p) => p.expiresAt != null && p.expiresAt > nowMs);
+// Passes that unlock Pro now: not revoked, not marked inactive by the
+// server, and not past their end.
+export const activeTripPasses = (ent, nowMs = Date.now()) =>
+  (ent?.tripPasses || []).filter((p) => p.revoked !== true && p.active !== false && p.expiresAt != null && p.expiresAt > nowMs);
 
 const fmtDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
 // What Settings shows for an account, in words (never color alone):
-//   { kind: 'pro'|'trial'|'grace'|'tripPass'|'expired'|'refunded'|'free',
+//   { kind: 'pro'|'trial'|'grace'|'tripPass'|'expired'|'refunded'|'revoked'|'moved'|'free',
 //     label, detail, subscribed }
 // subscribed: a subscription is on file, so Manage is the way to change it.
 // storeHint: the phone's own App Store answer, used only while the server
@@ -77,6 +86,10 @@ export function proStatus(ent, { nowMs = Date.now(), storeHint = false } = {}) {
   }
   if (e.state === 'expired') return { kind: 'expired', label: 'Expired', detail: 'Your Mapr Pro subscription has ended. You can subscribe again any time.', subscribed: false };
   if (e.state === 'refunded') return { kind: 'refunded', label: 'Refunded', detail: 'Your Mapr Pro purchase was refunded, so Pro is off.', subscribed: false };
+  if (e.state === 'revoked') return { kind: 'revoked', label: 'Ended by Apple', detail: 'Apple took back access to this Mapr Pro purchase (for example, Family Sharing ended), so Pro is off.', subscribed: false };
+  if (e.state === 'moved') {
+    return { kind: 'moved', label: 'On another account', detail: 'This Mapr Pro purchase was restored on a different Landmark Hunters account, so Pro is off here.', subscribed: false };
+  }
   if (storeHint) return { kind: 'pro', label: 'Pro', detail: null, subscribed: true };
   return { kind: 'free', label: 'Free', detail: null, subscribed: false };
 }

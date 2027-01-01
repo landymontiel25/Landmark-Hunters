@@ -32,7 +32,7 @@ describe('normalizeEntitlement', () => {
       inTrial: true,
       trialEndsAt: 1800000000000,
       state: 'trial',
-      tripPasses: [{ transactionId: '5', tripId: 't', purchasedAt: 1, expiresAt: 99 }],
+      tripPasses: [{ transactionId: '5', tripId: 't', purchasedAt: 1, expiresAt: 99, revoked: false, active: true }],
     });
   });
 
@@ -64,6 +64,47 @@ describe('proStatus: what Settings shows, in words', () => {
   it("the phone's App Store hint only stands in while the server has nothing", () => {
     expect(s({}, { storeHint: true })).toMatchObject({ kind: 'pro' });
     expect(s({ state: 'expired' }, { storeHint: true })).toMatchObject({ kind: 'expired' });
+  });
+});
+
+describe("the server's revoked and moved states, and revoked Trip Passes", () => {
+  it('revoked and moved end Pro with their own words in Settings', () => {
+    const rev = proStatus(normalizeEntitlement({ pro: false, state: 'revoked' }), { nowMs: NOW, storeHint: true });
+    expect(rev).toMatchObject({ kind: 'revoked', label: 'Ended by Apple', subscribed: false });
+    expect(rev.detail).toMatch(/Pro is off/);
+    const moved = proStatus(normalizeEntitlement({ pro: false, state: 'moved' }), { nowMs: NOW, storeHint: true });
+    expect(moved).toMatchObject({ kind: 'moved', label: 'On another account', subscribed: false });
+    expect(moved.detail).toMatch(/different Landmark Hunters account/);
+  });
+
+  it('revoked and moved clear the App Store hint and never count as Pro on the phone', () => {
+    for (const state of ['revoked', 'moved']) {
+      localStorage.clear();
+      localStorage.setItem('lh.storePro.u1', 'true');
+      oc.setServerEntitlementCached('u1', { pro: false, state, tripPasses: [] });
+      expect(oc.isStoreProCached('u1')).toBe(false);
+      localStorage.setItem('lh.storePro.u1', 'true');
+      expect(oc.isProCached('u1')).toBe(false);
+    }
+  });
+
+  it('a refunded (revoked) or inactive Trip Pass never unlocks Pro', () => {
+    const until = Date.now() + DAY;
+    oc.setServerEntitlementCached('u1', {
+      pro: false,
+      state: 'none',
+      tripPasses: [
+        { transactionId: '1', tripId: 'refunded', expiresAt: until, revoked: true, active: false },
+        { transactionId: '2', tripId: 'off', expiresAt: until, active: false },
+      ],
+    });
+    expect(oc.tripPassesCached('u1')).toEqual([]);
+    expect(oc.isProCached('u1')).toBe(false);
+    const e = normalizeEntitlement({ state: 'none', tripPasses: [{ tripId: 'refunded', expiresAt: NOW + DAY, revoked: true }] });
+    expect(e.tripPasses[0]).toMatchObject({ revoked: true, active: false });
+    expect(proStatus(e, { nowMs: NOW })).toMatchObject({ kind: 'free' });
+    oc.setServerEntitlementCached('u1', { state: 'none', tripPasses: [{ transactionId: '3', tripId: 'ok', expiresAt: until, active: true }] });
+    expect(oc.isProCached('u1')).toBe(true);
   });
 });
 

@@ -12,7 +12,7 @@ the PR that finishes it.
   trial. Annual shows "billed yearly" first, about-a-month (and any saving,
   worked out from the store's prices) second. The Trip Pass shows only with
   a trip. Purchases send an appAccountToken (`src/lib/appAccountToken.js`,
-  UUID v5 of the uid in namespace `6f1c3a52-8d1e-5b4a-9c7e-2f0d8a1b3c4d`)
+  the server PR's file, UUID v5 of the uid)
   and the signed transaction goes to `/api/store-verify` (server PR
   `pl/storekit-server`); its entitlement is the source of truth, the phone
   keeps a copy only as an offline hint (`offlineCheckins.js`). Settings has a
@@ -21,7 +21,11 @@ the PR that finishes it.
   `PAYWALL_ON` in `src/lib/featureFlags.js` and `api/_lib/appHelp.js`
   (on). The native plugin gained `showManageSubscriptions`, product
   period, price, currency and trial length, and the signed transaction on
-  updates.
+  updates. Matches the server PR's contract (#1153): its
+  `appAccountToken.js` byte for byte, `tripEndsAt` sent with a Trip Pass,
+  the `revoked` and `moved` states end Pro, and a revoked or inactive Trip
+  Pass never unlocks it. The trial screen's length and days come from the
+  store's trial period (no trial words without one).
 - **Decision owed (owner):** the final list of what Pro unlocks. Today
   `src/lib/proFeatures.js` lists only what the code gates: more than 5
   offline check-ins a day. The paywall, the trial screen and Mapr's guide

@@ -64,6 +64,8 @@ export async function monetizationOnboardingOffer(uid, { loadProductsFn = loadPr
   } catch {
     products = null;
   }
-  const confirmed = products?.ok === true && products.products?.[PRODUCT_IDS.annual]?.trialEligible === true;
+  // Confirmed, with a trial length from the store to show.
+  const annual = products?.ok === true ? products.products?.[PRODUCT_IDS.annual] : null;
+  const confirmed = annual?.trialEligible === true && !!annual?.trialPeriod?.unit;
   return { show: true, withTrial: confirmed, products: products?.ok === true ? products : null };
 }

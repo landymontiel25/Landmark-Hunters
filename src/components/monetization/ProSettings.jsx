@@ -7,7 +7,8 @@ import { isStoreProCached, refreshServerEntitlement, serverEntitlementCached } f
 import { manageSubscriptions, restorePurchases, storeAvailable } from '../../lib/purchases';
 
 // Settings' "Mapr Pro" section (2026-12-31): the account's status in words
-// (Pro, Free trial with its end date, Trip Pass, Expired, Refunded, Free),
+// (Pro, Free trial with its end date, Trip Pass, Expired, Refunded, Ended
+// by Apple, On another account, Free),
 // from the server's entitlement (entitlements/{uid}; the phone's copy shows
 // first and offline), then Subscribe (the same paywall as onboarding),
 // Manage subscription (Apple's sheet, or Apple's page) and Restore
@@ -61,7 +62,7 @@ export default function ProSettings({
   // The phone's own App Store answer only while the server has nothing.
   const storeHint = (!ent || ent.state === 'none') && isStoreProCached(uid);
   const status = proStatus(ent, { storeHint });
-  const ended = status.kind === 'expired' || status.kind === 'refunded';
+  const ended = ['expired', 'refunded', 'revoked', 'moved'].includes(status.kind);
   const canSubscribe = native && !status.subscribed;
 
   async function restore() {

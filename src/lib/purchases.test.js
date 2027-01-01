@@ -33,7 +33,16 @@ beforeEach(() => {
   serverFetch.mockRejectedValue(new Error('offline'));
   globalThis.fetch = serverFetch;
 });
-const TOKEN_U1 = (await import('./appAccountToken')).deriveAppAccountToken('u1');
+// The server's appAccountToken (src/lib/appAccountToken.js, shared with
+// api/store-verify): pinned, so a changed namespace can't slip through.
+const TOKEN_U1 = 'bbee973a-cfc0-5361-914c-96c1cab2f8f8';
+describe('appAccountToken', () => {
+  it("pins uid u1 to its UUID v5 in the server's namespace", async () => {
+    const t = await import('./appAccountToken');
+    expect(t.APP_ACCOUNT_TOKEN_NAMESPACE).toBe('b1bcaecd-2429-4234-9f55-422690046568');
+    expect(t.deriveAppAccountToken('u1')).toBe(TOKEN_U1);
+  });
+});
 afterEach(() => vi.useRealTimers());
 
 describe('product ids', () => {
@@ -178,7 +187,7 @@ describe('purchase', () => {
     expect(p.hasTripPass('u1', 'trip2')).toBe(false);
     expect(p.hasTripPass('u2', 'trip1')).toBe(false);
     expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([{ id: 'trip1', until: ends, pending: true }]);
-    expect(JSON.parse(localStorage.getItem('lh.storeVerifyPending.u1'))).toEqual([{ jws: 'x', tripId: 'trip1' }]);
+    expect(JSON.parse(localStorage.getItem('lh.storeVerifyPending.u1'))).toEqual([{ jws: 'x', tripId: 'trip1', tripEndsAt: ends }]);
     expect(isProCached('u1')).toBe(true);
     expect(isProCached('u2')).toBe(false);
     expect(isProCached('u1', ends + 1)).toBe(false);
@@ -423,7 +432,8 @@ describe('purchase: the server verifies', () => {
     serverAnswers({ pro: false, state: 'none', tripPasses: [{ transactionId: '5', tripId: 'trip1', purchasedAt: Date.now(), expiresAt: until }] });
     store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.tripPass, jws: 'signed.pass' });
     expect(await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1', tripEndsAt: until })).toMatchObject({ status: 'purchased', verified: true });
-    expect(JSON.parse(serverFetch.mock.calls[0][1].body)).toEqual({ jws: 'signed.pass', tripId: 'trip1' });
+    // The trip's last stop end goes along with the trip.
+    expect(JSON.parse(serverFetch.mock.calls[0][1].body)).toEqual({ jws: 'signed.pass', tripId: 'trip1', tripEndsAt: until });
     expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([{ id: 'trip1', until }]);
     expect(p.hasTripPass('u1', 'trip1')).toBe(true);
   });
@@ -435,11 +445,12 @@ describe('purchase: the server verifies', () => {
 
   it('a purchase the server missed is sent again later, then the server answer replaces the hint', async () => {
     store.purchase.mockResolvedValue({ status: 'purchased', productId: PRODUCT_IDS.tripPass, jws: 'signed.pass' });
-    await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1' });
-    expect(JSON.parse(localStorage.getItem('lh.storeVerifyPending.u1'))).toEqual([{ jws: 'signed.pass', tripId: 'trip1' }]);
+    await p.purchase(PRODUCT_IDS.tripPass, { uid: 'u1', tripId: 'trip1', tripEndsAt: 1800000000000 });
+    expect(JSON.parse(localStorage.getItem('lh.storeVerifyPending.u1'))).toEqual([{ jws: 'signed.pass', tripId: 'trip1', tripEndsAt: 1800000000000 }]);
     const until = Date.now() + DAY;
     serverAnswers({ pro: false, state: 'none', tripPasses: [{ transactionId: '5', tripId: 'trip1', expiresAt: until }] });
     expect(await p.retryPendingVerifications('u1')).toMatchObject({ tripPasses: [{ tripId: 'trip1', expiresAt: until }] });
+    expect(JSON.parse(serverFetch.mock.calls.at(-1)[1].body)).toEqual({ jws: 'signed.pass', tripId: 'trip1', tripEndsAt: 1800000000000 });
     expect(localStorage.getItem('lh.storeVerifyPending.u1')).toBeNull();
     expect(JSON.parse(localStorage.getItem('lh.tripPass.u1'))).toEqual([{ id: 'trip1', until }]);
   });
@@ -494,6 +505,19 @@ describe('restorePurchases: the server decides', () => {
     expect(isProCached('u1')).toBe(true);
   });
 
+  it('moved to another account or revoked: its own plain line, and no Pro', async () => {
+    for (const [state, text] of [
+      ['moved', 'This Mapr Pro purchase is on a different Landmark Hunters account now, so Pro is off here.'],
+      ['revoked', 'Apple took back access to this Mapr Pro purchase, so Pro is off.'],
+    ]) {
+      serverAnswers({ pro: false, state, tripPasses: [] });
+      localStorage.setItem('lh.storePro.u1', 'true');
+      store.restore.mockResolvedValueOnce({ entitlements: [ent(PRODUCT_IDS.monthly, { jws: 'j' })] });
+      expect(await p.restorePurchases('u1')).toMatchObject({ status: 'expired', message: text });
+      expect(isProCached('u1')).toBe(false);
+    }
+  });
+
   it("the server says it expired: 'expired' with a plain line, and no Pro", async () => {
     serverAnswers({ pro: false, state: 'expired', productId: PRODUCT_IDS.monthly, tripPasses: [] });
     store.restore.mockResolvedValueOnce({ entitlements: [ent(PRODUCT_IDS.monthly, { jws: 'old', expirationDate: new Date(Date.now() + DAY).toISOString() })] });
@@ -511,6 +535,8 @@ describe('verifyTransactionUpdate', () => {
     serverAnswers({ pro: false, state: 'none', tripPasses: [] });
     await p.verifyTransactionUpdate('u1', { productId: PRODUCT_IDS.tripPass, jws: 'approved' }, { tripId: 'trip3' });
     expect(JSON.parse(serverFetch.mock.calls[1][1].body)).toEqual({ jws: 'approved', tripId: 'trip3' });
+    await p.verifyTransactionUpdate('u1', { productId: PRODUCT_IDS.tripPass, jws: 'approved2' }, { tripId: 'trip3', tripEndsAt: 1800000000000 });
+    expect(JSON.parse(serverFetch.mock.calls[2][1].body)).toEqual({ jws: 'approved2', tripId: 'trip3', tripEndsAt: 1800000000000 });
   });
 
   it('no signed transaction or no account: nothing sent', async () => {

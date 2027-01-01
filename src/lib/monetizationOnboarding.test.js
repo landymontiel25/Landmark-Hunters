@@ -18,7 +18,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 const userHasPro = vi.fn(async () => state.pro);
 vi.mock('./proStatus', () => ({ userHasPro: (uid) => userHasPro(uid) }));
-const loadProducts = vi.fn(async () => ({ ok: true, products: { [ANNUAL]: { trialEligible: true } } }));
+const loadProducts = vi.fn(async () => ({ ok: true, products: { [ANNUAL]: { trialEligible: true, trialPeriod: { unit: 'week', value: 1 } } } }));
 vi.mock('./purchases', () => ({
   PRODUCT_IDS: { annual: 'com.landmarkhunters.app.pro.annual' },
   storeAvailable: () => state.native,
@@ -84,7 +84,7 @@ describe('Mapr Pro onboarding, shown once', () => {
 
   it('the offer: products loaded once; the trial screens only while the annual trial applies', async () => {
     const eligible = await m.monetizationOnboardingOffer('u1');
-    expect(eligible).toEqual({ show: true, withTrial: true, products: { ok: true, products: { [ANNUAL]: { trialEligible: true } } } });
+    expect(eligible).toEqual({ show: true, withTrial: true, products: { ok: true, products: { [ANNUAL]: { trialEligible: true, trialPeriod: { unit: 'week', value: 1 } } } } });
     expect(loadProducts).toHaveBeenCalledTimes(1);
 
     const used = { ok: true, products: { [ANNUAL]: { trialEligible: false } } };
@@ -105,6 +105,9 @@ describe('Mapr Pro onboarding, shown once', () => {
     loadProducts.mockResolvedValueOnce({ ok: true, products: { [ANNUAL]: {} } });
     expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
     loadProducts.mockResolvedValueOnce({ ok: true, products: {} });
+    expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
+    // Eligible but no trial length from the store: no trial screens.
+    loadProducts.mockResolvedValueOnce({ ok: true, products: { [ANNUAL]: { trialEligible: true, trialPeriod: null } } });
     expect(await m.monetizationOnboardingOffer('u1')).toMatchObject({ show: true, withTrial: false });
   });
 

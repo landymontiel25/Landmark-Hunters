@@ -20,14 +20,28 @@ export function billedEvery(period, fallbackUnit) {
   return `billed every ${value} ${unit}s`;
 }
 
-// The free trial's length in words, days for anything up to a month
-// ("7 days free"): null when the store gave none.
-export function trialWords(trialPeriod) {
+// The free trial's length in days, for anything up to a week or so a day
+// count is exact ("7"); null for months, years or no period.
+export function trialDays(trialPeriod) {
   if (!trialPeriod?.unit) return null;
   const v = Number(trialPeriod.value) || 1;
-  const days = { day: v, week: v * 7 }[trialPeriod.unit];
-  if (days) return `${days} ${days === 1 ? 'day' : 'days'} free`;
-  return `${v} ${trialPeriod.unit}${v === 1 ? '' : 's'} free`;
+  return { day: v, week: v * 7 }[trialPeriod.unit] ?? null;
+}
+
+// The free trial's length in words ("7 days", "1 month"): null when the
+// store gave none.
+export function trialLength(trialPeriod) {
+  if (!trialPeriod?.unit) return null;
+  const days = trialDays(trialPeriod);
+  if (days) return `${days} ${days === 1 ? 'day' : 'days'}`;
+  const v = Number(trialPeriod.value) || 1;
+  return `${v} ${trialPeriod.unit}${v === 1 ? '' : 's'}`;
+}
+
+// "7 days free": null when the store gave no trial period.
+export function trialWords(trialPeriod) {
+  const len = trialLength(trialPeriod);
+  return len ? `${len} free` : null;
 }
 
 // An amount in the store's own currency, in the phone's locale. null when

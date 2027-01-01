@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import {
   PRODUCT_IDS,
   onTransactionUpdated,
+  pendingTripPassEndsAt,
   pendingTripPassId,
   refreshStoreEntitlements,
   retryPendingVerifications,
@@ -39,9 +40,11 @@ export function useStoreEntitlementsSync(uid) {
     document.addEventListener('visibilitychange', onVisible);
     const unsubscribe = onTransactionUpdated((e) => {
       let tripId = null;
+      let tripEndsAt = null;
       if (e?.productId === PRODUCT_IDS.tripPass) {
         try {
           tripId = pendingTripPassId(uid);
+          tripEndsAt = pendingTripPassEndsAt(uid);
         } catch {
           tripId = null;
         }
@@ -52,7 +55,7 @@ export function useStoreEntitlementsSync(uid) {
         }
       }
       Promise.resolve()
-        .then(() => verifyTransactionUpdate(uid, e, { tripId }))
+        .then(() => verifyTransactionUpdate(uid, e, { tripId, tripEndsAt }))
         .catch(() => {});
       refresh();
     });

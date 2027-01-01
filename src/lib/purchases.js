@@ -23,6 +23,13 @@ export const PURCHASE_FAILED_MESSAGE = "The purchase didn't go through. You have
 export const RESTORE_FAILED_MESSAGE = "We couldn't reach the App Store. Try again later.";
 export const NO_TRIP_MESSAGE = 'Start a trip first to use a Trip Pass.';
 export const NOTHING_TO_RESTORE_EXPIRED = 'Your Mapr Pro subscription has ended. You can subscribe again any time.';
+// What Restore says for each way the server can say Pro ended.
+export const ENDED_MESSAGES = {
+  expired: NOTHING_TO_RESTORE_EXPIRED,
+  refunded: 'Your Mapr Pro purchase was refunded, so Pro is off.',
+  revoked: 'Apple took back access to this Mapr Pro purchase, so Pro is off.',
+  moved: 'This Mapr Pro purchase is on a different Landmark Hunters account now, so Pro is off here.',
+};
 export const STORE_TIMEOUT_MS = 8000;
 // Apple's own page for subscriptions, when the native sheet can't show.
 export const MANAGE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
@@ -144,21 +151,31 @@ export function settlePendingTripPass(uid, nowMs = Date.now()) {
 // The trip the newest pending Trip Pass is for (an Ask to Buy approval
 // carries no trip), or null.
 export const pendingTripPassId = (uid) => (uid ? readPendingTripPasses(uid).slice(-1)[0]?.id || null : null);
+// The same pass's trip end (ms), or null.
+export const pendingTripPassEndsAt = (uid) => {
+  const until = uid ? readPendingTripPasses(uid).slice(-1)[0]?.until : null;
+  return Number.isFinite(Number(until)) && until != null ? Number(until) : null;
+};
 export const hasTripPass = (uid, tripId) => !!uid && !!tripId && tripPassesCached(uid).some((p) => p.id === tripId);
 
 // The server (/api/store-verify, the parallel server PR) checks Apple's
 // signed transactions and answers with the account's entitlement, the
-// source of truth for paid access (entitlement.js). Body { jws, tripId? }:
+// source of truth for paid access (entitlement.js). Body { jws, tripId?,
+// tripEndsAt? } (tripEndsAt: when the trip's last stop ends, in ms):
 // jws is one signed transaction or a list. Answers { ok: true, entitlement }
 // or { ok: false } (offline, refused, a bad answer). Never throws.
-export async function verifyWithServer(jws, { tripId = null, fetchImpl = (...a) => fetch(...a) } = {}) {
+export async function verifyWithServer(jws, { tripId = null, tripEndsAt = null, fetchImpl = (...a) => fetch(...a) } = {}) {
   const list = (Array.isArray(jws) ? jws : [jws]).filter((x) => typeof x === 'string' && x);
   if (!list.length) return { ok: false };
   try {
     const r = await fetchImpl(`${API_BASE}/api/store-verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-      body: JSON.stringify({ jws: Array.isArray(jws) ? list : list[0], ...(tripId ? { tripId } : {}) }),
+      body: JSON.stringify({
+        jws: Array.isArray(jws) ? list : list[0],
+        ...(tripId ? { tripId } : {}),
+        ...(tripId && Number.isFinite(Number(tripEndsAt)) && tripEndsAt != null ? { tripEndsAt: Number(tripEndsAt) } : {}),
+      }),
     });
     if (!r?.ok) return { ok: false };
     const out = await r.json().catch(() => null);
@@ -169,7 +186,7 @@ export async function verifyWithServer(jws, { tripId = null, fetchImpl = (...a) 
 }
 
 // A signed purchase the server hasn't verified yet (offline right after
-// buying): lh.storeVerifyPending.{uid} holds [{ jws, tripId }], sent again
+// buying): lh.storeVerifyPending.{uid} holds [{ jws, tripId, tripEndsAt }], sent again
 // by retryPendingVerifications (useStoreEntitlementsSync).
 const VERIFY_PENDING_KEY = (uid) => `lh.storeVerifyPending.${uid}`;
 function readVerifyPending(uid) {
@@ -188,7 +205,11 @@ function writeVerifyPending(uid, list) {
     /* storage off: Restore purchases still sends it */
   }
 }
-const addVerifyPending = (uid, jws, tripId) => writeVerifyPending(uid, [...readVerifyPending(uid).filter((x) => x.jws !== jws), { jws, tripId: tripId || null }]);
+const addVerifyPending = (uid, jws, tripId, tripEndsAt = null) =>
+  writeVerifyPending(uid, [
+    ...readVerifyPending(uid).filter((x) => x.jws !== jws),
+    { jws, tripId: tripId || null, ...(tripId && Number.isFinite(Number(tripEndsAt)) && tripEndsAt != null ? { tripEndsAt: Number(tripEndsAt) } : {}) },
+  ]);
 
 // Sends each waiting purchase; keeps the ones the server couldn't take yet.
 export async function retryPendingVerifications(uid, { verify = verifyWithServer } = {}) {
@@ -196,7 +217,7 @@ export async function retryPendingVerifications(uid, { verify = verifyWithServer
   let last = null;
   const left = [];
   for (const x of readVerifyPending(uid)) {
-    const r = await verify(x.jws, { tripId: x.tripId });
+    const r = await verify(x.jws, { tripId: x.tripId, tripEndsAt: x.tripEndsAt ?? null });
     if (r.ok) last = setServerEntitlementCached(uid, r.entitlement);
     else left.push(x);
   }
@@ -229,12 +250,12 @@ export async function purchase(productId, { uid, tripId, tripEndsAt, verify = ve
   if (status !== 'purchased') return { status: 'error', message: PURCHASE_FAILED_MESSAGE };
   const isTrip = productId === PRODUCT_IDS.tripPass;
   if (typeof res.jws === 'string' && res.jws) {
-    const v = await verify(res.jws, { tripId: isTrip ? tripId : null });
+    const v = await verify(res.jws, isTrip ? { tripId, tripEndsAt: tripEndsAt ?? null } : { tripId: null });
     if (v.ok) {
       const entitlement = setServerEntitlementCached(uid, v.entitlement);
       return { status: 'purchased', verified: true, entitlement };
     }
-    addVerifyPending(uid, res.jws, isTrip ? tripId : null);
+    addVerifyPending(uid, res.jws, isTrip ? tripId : null, isTrip ? tripEndsAt : null);
   }
   if (isTrip) recordTripPass(uid, tripId, tripEndsAt, Date.now(), { pending: true });
   else if (PRO_PRODUCT_IDS.includes(productId)) {
@@ -250,13 +271,15 @@ export async function purchase(productId, { uid, tripId, tripEndsAt, verify = ve
 
 // A transaction update (renewal, refund, Ask to Buy approval, a purchase on
 // another device) carries its signed transaction: the server checks it and
-// its entitlement is applied. tripId: the trip a Trip Pass approval is for.
+// its entitlement is applied. tripId, tripEndsAt: the trip a Trip Pass
+// approval is for and when its last stop ends.
 // true when the server answered. Never throws.
-export async function verifyTransactionUpdate(uid, e, { tripId = null, verify = verifyWithServer } = {}) {
+export async function verifyTransactionUpdate(uid, e, { tripId = null, tripEndsAt = null, verify = verifyWithServer } = {}) {
   if (!uid || typeof e?.jws !== 'string' || !e.jws) return false;
-  const v = await verify(e.jws, { tripId: e.productId === PRODUCT_IDS.tripPass ? tripId : null });
+  const isTrip = e.productId === PRODUCT_IDS.tripPass;
+  const v = await verify(e.jws, isTrip ? { tripId, tripEndsAt } : { tripId: null });
   if (!v.ok) {
-    addVerifyPending(uid, e.jws, e.productId === PRODUCT_IDS.tripPass ? tripId : null);
+    addVerifyPending(uid, e.jws, isTrip ? tripId : null, isTrip ? tripEndsAt : null);
     return false;
   }
   setServerEntitlementCached(uid, v.entitlement);
@@ -340,7 +363,7 @@ export async function restorePurchases(uid, { verify = verifyWithServer, readSer
   }
   if (server) {
     if (server.pro || activeTripPasses(server).length) return { status: 'restored', entitlement: server };
-    if (ENDED_STATES.includes(server.state)) return { status: 'expired', message: NOTHING_TO_RESTORE_EXPIRED, entitlement: server };
+    if (ENDED_STATES.includes(server.state)) return { status: 'expired', message: ENDED_MESSAGES[server.state] || NOTHING_TO_RESTORE_EXPIRED, entitlement: server };
     // The server has nothing yet: the phone's own answer, as a hint.
   }
   const pro = hasActivePro(ents);

@@ -77,8 +77,9 @@ const writeJson = (k, v) => {
 // online: lh.entitlement.{uid}. It's only a hint for offline; the server
 // decides for real on sync. Applying it also sets the server Pro flag
 // (lh.pro.{uid}), replaces this phone's Trip Passes with the server's (so a
-// reinstall gets them back), and clears the App Store flag when the server
-// says the subscription ended or was refunded.
+// reinstall gets them back; refunded or revoked ones are left out), and
+// clears the App Store flag when the server says the subscription ended
+// (expired, refunded, revoked, or moved to another account).
 const ENTITLEMENT_KEY = (uid) => `lh.entitlement.${uid}`;
 export const serverEntitlementCached = (uid) => (uid ? normalizeEntitlement(readJson(ENTITLEMENT_KEY(uid), null)) : null);
 export function setServerEntitlementCached(uid, raw) {
@@ -88,7 +89,8 @@ export function setServerEntitlementCached(uid, raw) {
   writeJson(PRO_KEY(uid), ent.pro);
   // A pass bought here that the server hasn't verified yet (pending: true,
   // purchases.js retries it) stays until the server has it.
-  const fromServer = ent.tripPasses.map((p) => ({ id: p.tripId, until: Number(p.expiresAt) || 0 }));
+  // Only passes the server still counts (never a refunded or revoked one).
+  const fromServer = ent.tripPasses.filter((p) => p.revoked !== true && p.active !== false).map((p) => ({ id: p.tripId, until: Number(p.expiresAt) || 0 }));
   const waiting = tripPassesCached(uid).filter((p) => p.pending === true && !fromServer.some((x) => x.id === p.id));
   writeJson(TRIP_PASS_KEY(uid), [...fromServer, ...waiting]);
   if (ENDED_STATES.includes(ent.state)) setStoreProCached(uid, false);
