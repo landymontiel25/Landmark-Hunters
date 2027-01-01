@@ -82,7 +82,7 @@ export function NeighborhoodCard({ n, onOpen }) {
 
 // One read-only rating: a 0-5 number line with ticks, filled from 0 to the
 // score in its band color. Null: empty track and "–".
-export function RatingSlider({ label, value, comingSoon = false, emptyText = null, sub = false, children }) {
+export function RatingSlider({ label, value, emptyText = null, sub = false, children }) {
   const band = scoreBand(value);
   const pct = value == null ? 0 : Math.max(0, Math.min(5, value)) * 20;
   return (
@@ -90,10 +90,10 @@ export function RatingSlider({ label, value, comingSoon = false, emptyText = nul
       <div className="nb-slider-head">
         <span className="nb-slider-label">{label}</span>
         {children}
-        <span className="nb-slider-value">{comingSoon ? 'Coming soon' : value == null && emptyText ? emptyText : formatScore(value)}</span>
+        <span className="nb-slider-value">{value == null && emptyText ? emptyText : formatScore(value)}</span>
       </div>
       <div className="nb-track" aria-hidden="true">
-        {value != null && !comingSoon && <div className={`nb-fill band-${band}`} data-testid="nb-fill" style={{ width: `${pct}%` }} />}
+        {value != null && <div className={`nb-fill band-${band}`} data-testid="nb-fill" style={{ width: `${pct}%` }} />}
         {[0, 1, 2, 3, 4, 5].map((t) => (
           <span key={t} className="nb-tick" style={{ left: `${t * 20}%` }} />
         ))}
@@ -139,8 +139,8 @@ export function NeighborhoodDetail({ n, onBack }) {
               </RatingSlider>
               {openRestaurants && (
                 <div className="nb-sub-sliders">
-                  {RESTAURANT_ROWS.map((s) => (
-                    <RatingSlider key={s.key} sub label={s.label} value={s.comingSoon ? null : n.ratings?.restaurants?.[s.key] ?? null} comingSoon={s.comingSoon} />
+                  {RESTAURANT_ROWS.filter((s) => !s.onlyWhenScored || Number.isFinite(n.ratings?.restaurants?.[s.key])).map((s) => (
+                    <RatingSlider key={s.key} sub label={s.label} value={n.ratings?.restaurants?.[s.key] ?? null} />
                   ))}
                 </div>
               )}
