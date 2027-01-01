@@ -60,9 +60,11 @@ function changed() {
     /* no window */
   }
 }
-export function outboxNotice(message, tone = 'info', { href = null, actionLabel = null } = {}) {
+// key: the toast's dedupe key (ToastContext), so the same banner from the
+// app and from the outbox never stacks.
+export function outboxNotice(message, tone = 'info', { href = null, actionLabel = null, key = null } = {}) {
   try {
-    window.dispatchEvent(new CustomEvent(OUTBOX_NOTICE_EVENT, { detail: { message, tone, href, actionLabel } }));
+    window.dispatchEvent(new CustomEvent(OUTBOX_NOTICE_EVENT, { detail: { message, tone, href, actionLabel, ...(key ? { key } : {}) } }));
   } catch {
     /* no window */
   }
@@ -125,7 +127,7 @@ export function flushOutbox(uid) {
       }
       if (out?.done || out?.drop) {
         await deleteJob(job.id);
-        if (out.notice) outboxNotice(out.notice, out.tone || (out.drop ? 'error' : 'success'), { href: out.href, actionLabel: out.actionLabel });
+        if (out.notice) outboxNotice(out.notice, out.tone || (out.drop ? 'error' : 'success'), { href: out.href, actionLabel: out.actionLabel, key: out.key });
         done++;
       } else {
         const tries = (job.tries || 0) + 1;
@@ -139,7 +141,7 @@ export function flushOutbox(uid) {
           // A retry with something to say (another check still running):
           // said once per job, not on every pass.
           const tell = !!out?.notice && !job.retryNoticed;
-          if (tell) outboxNotice(out.notice, out.tone || 'info', { href: out.href, actionLabel: out.actionLabel });
+          if (tell) outboxNotice(out.notice, out.tone || 'info', { href: out.href, actionLabel: out.actionLabel, key: out.key });
           await updateJob(job.id, { tries, lastError: out?.error || null, ...(tell ? { retryNoticed: true } : {}) });
         }
       }
