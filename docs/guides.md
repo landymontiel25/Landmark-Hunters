@@ -228,3 +228,89 @@ same-origin and keep the plain fetch, with no fallback.
   suggestions as each letter is typed, the Cities dropdown, downloads.
 - `src/components/PdfDropper.test.jsx`, `src/lib/guideDropper.test.js`: the
   dropper UI and upload.
+
+## Temporary content audit (owner, 2026-12-31)
+
+A guide carries only information that stays true. Temporary content is a
+one-day report, a forecast, a lift or trail status, snow totals, one day's
+picks, an event calendar for one specific week, a one-off event date, or a
+count "as of" a day. Permanent content stays even when it names a season or
+a year: history (the Skyway opened November 19, 2026; the Egyptian Theatre
+opened Christmas Day 1926), recurring things described without a one-off
+date ("some evenings, Silver Sky Nights"), and sourced facts with their year
+attached ("the 2026 study counted..."). A seasonal edition's hours, prices,
+season dates and schedules stay under the edition's label (the SEASON NOTE);
+Mapr already treats them as that season's values (`parkCityRules`).
+
+`api/guideKnowledge.temporary.test.js` scans every guide text Mapr reads from
+the repo for a weekday date, "Today's", LIFTS OPEN, TRAILS OPEN, new snow,
+forecast, Top 3 Recommended Runs, a weather line and NOT RUNNING TODAY.
+
+### Static guides (repo, done)
+
+| Guide | Finding | Kind | Done |
+|---|---|---|---|
+| Ski Guide | Cover caption: 8 in. of new snow, 19 lifts and 64 trails open in the 5 AM report, Saturday, December 12, 2026 | temporary | out of Mapr's text; still in the PDF (re-export) |
+| Ski Guide | Page 2, Today's Ski Report: 19 / 41 LIFTS OPEN, 64 / 349 TRAILS OPEN, 8 in. new snow, 32 in. base, Before you go today, the lift status lists, WEATHER (high near 10F, Sunday's forecast), The area in 60 seconds ("not running yet", "this week") | temporary (the area blurb's evergreen lines are also in the City Guide) | page removed from the PDF (12 to 11 pages) and from Mapr's text |
+| Ski Guide | Page 3 (now 2), Today's Top 3 Recommended Runs: "Saturday, December 12, 2026", today's groomers' picks, "today's 8 in." | temporary | out of Mapr's text; the PDF page stays because it carries the only credit for the Canyons Village base photo (Leijurv, CC BY-SA) that page 12 reuses |
+| Ski Guide | Run pages: "Open since Nov 25", "Opened Dec 5/7/8", "Groomers' pick today", "today's 8 inches of new snow", "8 in. fell in 24 hours" | temporary | out of Mapr's text; in the PDF (re-export) |
+| Ski Guide | Lift field guide: "LIFTS OPEN TODAY", "confirmed open today", tips with Dec 11, Nov 25, 10:24 AM today, "today's groomers' pick", "opens Dec 16" | temporary | out of Mapr's text; in the PDF (re-export) |
+| Ski Guide | Landmarks: Quicksilver "NOT RUNNING TODAY", Miners Camp "not confirmed open today", Mid-Mountain Lodge "OPENS DEC 16" | temporary | out of Mapr's text; in the PDF (re-export) |
+| Ski Guide | Sources: "Sources checked Dec 12, 2026", 18/43 lifts and 62/349 trails at 10:55 AM, "no closure posted today" | temporary | out of Mapr's text (kept: the sources' names, OpenStreetMap trail ratings, check the live status); in the PDF (re-export) |
+| Ski Guide | Sunrise Gondola "new for 2025-26"; Quicksilver joined the sides in 2015; Summit House lunch 11 AM-3 PM; Skyway 7 AM-6 PM | permanent / seasonal | kept |
+| City Guide | SEASON NOTE, season dates November 25, 2026 to April 19, 2027, hours, prices, Viking Yurt Dec 18 to Apr 4, Legends hours from Dec 18, bus schedules from Dec 6 | seasonal (edition label) | kept |
+| City Guide | Skyway "opened on November 19, 2026"; Egyptian Theatre turns 100 on December 25, 2026 (opened 1926) | permanent | kept |
+| City Guide | Page 4: "This winter it was not on the list of open lifts on opening day (November 25)" | temporary | out of Mapr's text; in the PDF (re-export) |
+| City Guide | Page 5: Deer Valley torchlight parade "at sunset on December 30" | temporary | out of Mapr's text; in the PDF (re-export) |
+| City Guide | Pages 8 and 13: "Book dinners early from December 26 to January 2" | temporary dates, evergreen advice | Mapr's text says "for the week between Christmas and New Year's"; the PDF still has the dates (re-export) |
+| City Guide | Page 12: hidden gem 8, the Snowglobe Stroll "until early January" | temporary | out of Mapr's text; in the PDF (re-export) |
+| City Guide | Page 17: Holiday-Week Calendar (Dec 24, 25, about Jan 3-4, Dec 30, 31) | temporary | out of Mapr's text; the PDF page stays because Pick Your Day (evergreen) shares it (re-export) |
+
+### Published guides (Firestore and Storage, pending `--apply`)
+
+`scripts/guides-scrub-temporary.mjs` (dry run by default; `--apply` writes).
+It needs `FIREBASE_SERVICE_ACCOUNT` or `GOOGLE_APPLICATION_CREDENTIALS`, and
+`VITE_FIREBASE_STORAGE_BUCKET`. It rewrites `city_guide_text/{id}/chunks/{n}`
+and, for a page that is wholly temporary, writes a new PDF to the same path
+with the same download token after copying the old one to
+`guides_backup/{id}-{timestamp}.pdf`, then updates `pageCount`, `sizeBytes`,
+`sha256` and `updatedAt`. It checks the stored file's sha256 and the page's
+text before any write, and lists any edit that matched nothing.
+
+| Guide | Finding | Kind | Script |
+|---|---|---|---|
+| `g_a37fd43d3b2fb43a6862bef8` Park City Winter Edition | p17 Holiday-Week Calendar | temporary | text: calendar out. PDF: page 17 dropped only if nothing evergreen is on it; the static copy of this guide has Pick Your Day on page 17, and then the PDF stays (re-export) |
+| same | p5 parade "at sunset on December 30"; p12 Snowglobe Stroll "until early January"; p4 "not on the list of open lifts on opening day" | temporary | text: sentence or item out |
+| same | p8, p13 "Book dinners early from December 26 to January 2" | temporary dates | text: "for the week between Christmas and New Year's" |
+| `g_9695dab5e8edf062a5b48efd` Top 8 Articles | p3 "22,287,919 views when checked on 6 December 2026" | temporary | text: sentence out |
+| same | p2 "the two published guides" | temporary count | text: "the published guides" |
+| same | p11 "posted 10 November 2026" | permanent (a publication date) | kept |
+| `g_e5f8172561bd0ed67d3d4139` Most Photographed | "9 million tagged posts in the 2026 study" (p2) and "the 2026 study counted 8.5 million" (p47) | permanent (sourced, year attached), but the two numbers disagree | kept; the owner decides which is right |
+| `g_cd73858f10a3a8b2dbf4632b` Taj Mahal | "NO. 4 IN THE TOP 20" header, a series not in the guide | not temporary (missing context) | kept; the owner decides |
+| `g_ac08611b0129650072d8e626` Burj Khalifa, `g_2bd1a8eacd413e39c393e778` Eiffel Tower | "sixth in Drew Binsky's 2026 countdown", "first in the 2026 most-photographed countdown" | permanent (year attached) | kept |
+| `g_1d5f7b88a3386285fc18fc2e` Pyramids | "(reported in the Landmark Hunters research, December 2026)" | permanent (year attached) | kept |
+| Abacos guides | "November 2026" footers | edition label | kept |
+
+### Left in the PDFs (owner re-exports)
+
+No fake redaction: these lines stay printed until the owner exports the PDFs
+again without them. Page numbers are the current files'.
+
+`public/guides/Park-City-Canyons-2026-Ski-Guide.pdf` (11 pages now; the page
+footers still count 1, 3, 4, ... 12):
+- p1: "with today's open lifts"; the caption "Eight inches of new snow fell overnight, and 19 lifts and 64 trails were reported open in the 5 AM report on Saturday, December 12, 2026."
+- p2: the whole Today's Top 3 Recommended Runs page (header "SATURDAY, DECEMBER 12, 2026", "The three best open runs for each level today", "Today's groomers' pick", "today's 8 in. of new snow", "Fresh 8 in. in an open bowl"). Keep the photo credit line (Leijurv, Farragutful) somewhere in the new export: page 11 reuses the Canyons Village base photo.
+- p3: "It has today's groomers' pick for beginners"; "Groomers' pick today"; "Open since Nov 25"; "Opened Dec 7" (3 runs).
+- p5: "the best shot at today's 8 inches of new snow"; "Opened Dec 7" (5 runs); "Highest open pod on this side; 8 in. fell in 24 hours. Go before lunch."
+- p7: "Opened Dec 5", "Opened Dec 7" (3 runs), "Opened Dec 8"; "The best of today's 8 inches, get there before it's tracked."; "Trees hold new snow" (fine to keep as a tip).
+- p9: header "LIFTS OPEN TODAY"; "every lift confirmed open today"; tips "Reopened 9:09 AM Dec 11 after a delay", "Running since opening day (Nov 25)" (twice), "The hub of today's open terrain", "Mid-Mountain Lodge here opens Dec 16", "Opened Dec 11; none of today's 5-run plans need it", "Kokopelli is today's Canyons groomers' pick", "Opened 10:24 AM today after a delay"; "open dates from @PCMtnAlert".
+- p10: "Quicksilver Gondola · NOT RUNNING TODAY" and "Not running today: drive or take the free Park City bus"; Miners Camp "not confirmed open today"; Mid-Mountain Lodge "OPENS DEC 16" and "Opens Dec 16."
+- p11: "Sources checked Dec 12, 2026 ... (18/43 lifts, 62/349 trails at 10:55 AM MT) ... Park Record (Dec 11) ... no closure posted today".
+
+`public/guides/Park-City-Winter-2026-27-City-Guide.pdf` (and the published
+Winter Edition, if it is the same file):
+- p4: "This winter it was not on the list of open lifts on opening day (November 25)."
+- p5: "Deer Valley has a torchlight parade (skiers carrying lights down the slope) at sunset on December 30."
+- p8: "Book dinners early from December 26 to January 2"; p13: "Book dinners early for December 26-January 2."
+- p12: "8 The Snowglobe Stroll. Giant snow globes made by Utah artists light up Main Street until early January. Go after dark."
+- p17: the Holiday-Week Calendar block (keep Pick Your Day).

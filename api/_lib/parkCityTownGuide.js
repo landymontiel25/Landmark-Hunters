@@ -3,9 +3,12 @@
 // public/guides/Park-City-Winter-2026-27-City-Guide.pdf in the guide's own
 // words; the same text sits next to the PDF as
 // Park-City-Winter-2026-27-City-Guide.txt. It covers the town: Main Street,
-// food, shops, history, getting around and the holiday calendar. Its hours,
-// prices, parking, transit times, event dates and "new this winter" items are
-// Winter 2026-27 values (see parkCityRules in ./parkCityGuideAsk.js).
+// food, shops, history and getting around. Its hours, prices, parking,
+// transit times, event dates and "new this winter" items are Winter 2026-27
+// values (see parkCityRules in ./parkCityGuideAsk.js). The one-week holiday
+// calendar, one-off event dates and one day's lift status the PDF still
+// prints are left out of this text (owner, 2026-12-31; docs/guides.md
+// "Temporary content audit" lists them for a re-export).
 export const PARK_CITY_TOWN_GUIDE_EDITION = 'Winter 2026-27'
 
 export const PARK_CITY_TOWN_GUIDE_PDF = 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf'
@@ -101,7 +104,7 @@ Check: Check which lifts are open before you choose. The resort is open 9:00 am-
 
 How the two villages connect
 The Quicksilver Gondola links the two villages on the mountain. The ride takes about 8½ minutes. It opened on December 18, 2015, and turned two ski areas into one. It starts at Miners Camp, on the Mountain Village side.
-Check: This winter it was not on the list of open lifts on opening day (November 25). Check the live lift page before you plan on it. If it is closed, you cannot ski between the villages. Pick one village for the day, or take the free bus between them.
+Check: Check the live lift page before you plan on it. If it is closed, you cannot ski between the villages. Pick one village for the day, or take the free bus between them.
 
 How to pick your village
 - Town day: choose Mountain Village for ski school, rentals and easy access to Main Street.
@@ -112,7 +115,7 @@ How to pick your village
 --- Page 5 ---
 
 About Deer Valley
-Deer Valley is a separate ski resort. It has its own tickets and lodges, and only a set number of tickets are sold each day. It is for skiers only - no snowboards. Its Snow Park base is a short free bus ride from the Old Town Transit Center. Make sure your ticket is for the right resort. Deer Valley has a torchlight parade (skiers carrying lights down the slope) at sunset on December 30.
+Deer Valley is a separate ski resort. It has its own tickets and lodges, and only a set number of tickets are sold each day. It is for skiers only - no snowboards. Its Snow Park base is a short free bus ride from the Old Town Transit Center. Make sure your ticket is for the right resort.
 
 Getting around
 Table (Ride | What to know):
@@ -190,7 +193,7 @@ SOURCE - Unofficial Networks, "Park City Mountain Debuts New 10-Person Canyons V
 LANDMARK HUNTERS · PARK CITY · RESTAURANTS & APRÈS-SKI
 Restaurants & Après-Ski
 
-Three areas to eat: Mountain Village, Canyons Village and Main Street. "Après-ski" means food and drinks after skiing. Book dinners early from December 26 to January 2 - it is the busiest week of the year. Resort restaurants do not take cash. Check: Hours change with snow and holidays, so check before you go.
+Three areas to eat: Mountain Village, Canyons Village and Main Street. "Après-ski" means food and drinks after skiing. Book dinners early for the week between Christmas and New Year's - it is the busiest week of the year. Resort restaurants do not take cash. Check: Hours change with snow and holidays, so check before you go.
 
 Mountain Village
 Table (Spot | What to order · What it is like | Where):
@@ -276,8 +279,6 @@ Places most tourists miss - the spots locals show their friends.
 
 7. Le Depot. This French restaurant was the town's old train station. The train let miners' families move here, and the camp grew into a town.
 
-8. The Snowglobe Stroll. Giant snow globes made by Utah artists light up Main Street until early January. Tip: Go after dark.
-
 The Olympic ski jumps at Utah Olympic Park. Photo: Utah olympic park ski jumping stands.jpg · Mangoman88 · public domain · Wikimedia Commons
 
 --- Page 13 ---
@@ -291,7 +292,7 @@ Before you leave the house. Check this list every morning before you go to the m
 [ ] Plan the free bus: routes 101 and 10X connect the old town, Mountain Village and Canyons Village. Check live bus times.
 [ ] Dress warm in layers: hat, gloves, face cover and goggles. Days are often below freezing, and the wind makes it feel even colder. Check the weather each morning.
 [ ] Bring a card or your phone. Resort restaurants do not take cash. Bring ID for places that are 21+.
-[ ] Book dinners early for December 26-January 2.
+[ ] Book dinners early for the week between Christmas and New Year's.
 [ ] Choose a meeting point by name: "the Eagle Statue," "the Forum," "Town Lift Plaza."
 [ ] Going to Deer Valley? It needs its own ticket, it is for skiers only, and tickets can sell out.
 
@@ -370,18 +371,6 @@ He is not holding a pick. He is an engineer looking at a rock sample - a long tu
 Source: Park City Magazine, "All About the Miner's Statue on Main" (March 17, 2018); Visit Park City, "Hiking the Park City Historic Mine Route" (October 21, 2026).
 
 --- Page 17 ---
-
-LANDMARK HUNTERS · PARK CITY · HOLIDAY-WEEK CALENDAR
-Holiday-Week Calendar
-
-The week between Christmas and New Year's is the busiest of the winter. Check: Check each event on the day.
-Table (When | What | Where):
-Dec 24 · 3-7 pm | 60th Christmas Eve Torchlight Parade - skiers carry lights down the slope at sunset | Canyons Village
-Dec 25 | The Egyptian Theatre turns 100 (opened Christmas Day 1926). Park City Museum is closed | Main Street
-Until about Jan 3-4 | Snowglobe Stroll: giant snow globes by Utah artists | Historic Main Street
-Some evenings | Silver Sky Nights: live music, hot chocolate and fireworks | Canyons Village Forum
-Dec 30 · sunset | Deer Valley Torchlight Parade with hot cider and cookies | Deer Valley, Snow Park
-Dec 31 | New Year's Eve parties and fireworks - check the resort calendar for times | Canyons Village and around town
 
 LANDMARK HUNTERS · PARK CITY · PICK YOUR DAY
 Pick Your Day

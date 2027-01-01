@@ -2297,7 +2297,8 @@ reorder (Closest from GPS or the trip start; Top rated by Google stars).
 
 ## Park City ski guide (2026-12-14, NOT verified live)
 
-- **What:** the Park City ski guide, December 12, 2026 edition. It lives at
+- **What:** the Park City ski guide, 2026 Winter Ski Edition (its one-day
+  December 12 report came out on 2026-12-31). It lives at
   `public/guides/` and `api/_lib/parkCityGuide.js`.
 - **Google Place IDs still needed:** Miners Camp, Mid-Mountain Lodge, Red
   Pine Lodge, Summit House and Grand Summit Hotel (and check High West
@@ -8269,3 +8270,28 @@ Left for the owner and later PRs:
   (no value is ever committed). Until then only the owner gets the tab.
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
+
+## Guides carry only what stays true (owner, 2026-12-31, PR pl/guide-temporary-content)
+
+Done in the repo: the ski and city guides' text for Mapr (`api/_lib/parkCityGuide.js`,
+`parkCityTownGuide.js` and their `.txt`) has no one-day report, one-week
+calendar or one-off event date; the ski guide PDF lost its Today's Ski Report
+page (page 2). The guard no longer blames a December 12 report: a lift status
+said as today's gets "I haven't checked that lift status today."
+`api/guideKnowledge.temporary.test.js` scans every guide text Mapr reads.
+The audit and the reasons are in `docs/guides.md` ("Temporary content audit").
+
+Left:
+- **Owner runs** `node scripts/guides-scrub-temporary.mjs` (dry run) with
+  `FIREBASE_SERVICE_ACCOUNT` (or `GOOGLE_APPLICATION_CREDENTIALS`) and
+  `VITE_FIREBASE_STORAGE_BUCKET` set, reads the diff, then `--apply`. It
+  scrubs the published Winter Edition and Top 8 Articles text for Mapr and,
+  only if the Winter Edition's page 17 is wholly the holiday calendar, writes
+  a new PDF (old one backed up to `guides_backup/`). No credentials were on
+  the agent's Mac, so the dry run has not run.
+- **Owner re-exports** the PDFs listed in docs/guides.md ("Left in the PDFs")
+  without the temporary lines; the PDFs still print them until then.
+- **Owner decides** the Most Photographed guide's two different tagged-post
+  counts (9 million on page 2, 8.5 million on page 47) and the Taj Mahal
+  guide's "NO. 4 IN THE TOP 20" header (a series that isn't in the guide).
+

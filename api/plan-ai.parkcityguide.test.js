@@ -1,8 +1,9 @@
 // Mapr answers Park City runs, lifts and lodges from the ski guide
 // (api/_lib/parkCityGuide.js) and the town from the city guide
 // (api/_lib/parkCityTownGuide.js), searches live for today's snow, open lifts,
-// prices and parking, and never passes the ski guide's December 12, 2026
-// numbers or the city guide's Winter 2026-27 values off as today's.
+// prices and parking, and never passes a lift status or the city guide's
+// Winter 2026-27 values off as today's. Neither guide carries a one-day
+// report any more (owner, 2026-12-31): no snow, weather or lift counts.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { APP_HELP } from './_lib/appHelp.js';
@@ -14,12 +15,10 @@ import {
   asksLiveTownValue,
   datedAsCurrent,
   denverDate,
-  EDITION_DATE,
   fixDatedConditions,
   mentionsSkiTerrain,
   parkCityRules,
   STATUS_NOTE,
-  DATED_STATUS_NOTE,
   PARK_CITY_NAMES,
   PARK_CITY_GENERIC_NAMES,
   PARK_CITY_GUIDES,
@@ -103,23 +102,24 @@ describe('Mapr and the Park City ski guide', () => {
     expect(sys.filter((b) => b.cache_control).length).toBeLessThanOrEqual(4);
   });
 
-  it('searches live for today\'s snow and open lifts, with today\'s date and the dated-edition rule', async () => {
+  it('searches live for today\'s snow and open lifts, with today\'s date and the no-status rule', async () => {
     replies = [searchedSay('Park City picked up 3 inches overnight, and I see 22 lifts running right now.', { url: 'https://www.parkcitymountain.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx', title: 'Snow report 3 inches 22 lifts' })];
     const json = await ask('how much new snow is there today in Park City and which lifts are open?');
     expect(requests[0].tool_choice).toEqual({ type: 'tool', name: 'web_search' });
     const system = systemOf(requests[0]);
-    expect(system).toContain('December 12, 2026 conditions are not current');
+    expect(system).toContain('The ski guide has no snow totals, weather, or which lifts and runs are open');
+    expect(system).not.toMatch(/December 12/);
     expect(system).toContain(`Today is ${denverDate()}`);
     expect(json.reply).toMatch(/3 inches/);
     expect(json.timing.searches).toBe(1);
   });
 
-  it('never passes the guide\'s December 12 numbers off as today\'s', async () => {
+  it('never passes an unchecked lift count off as today\'s, and never cites a dated report', async () => {
     replies = [say("There's 8 inches of new snow today and 19 of 41 lifts are open.")];
     const json = await ask('is Powder Monkey good for intermediates?', { regionIds: ['park-city'] });
-    expect(json.reply).toMatch(/December 12, 2026/);
+    expect(json.reply).not.toMatch(/December 12|report/);
     expect(json.reply).not.toMatch(/\btoday and\b/);
-    expect(json.reply).toMatch(/not today's/);
+    expect(json.reply).toContain(STATUS_NOTE);
   });
 
   it('keeps at most 4 cache markers with both the app guide and the ski guide in', async () => {
@@ -234,22 +234,23 @@ describe('parkCityGuideAsk', () => {
     expect(denverDate(now)).toBe('Monday, December 14, 2026');
     const rules = parkCityRules(now);
     expect(rules).toContain('Today is Monday, December 14, 2026');
-    expect(EDITION_DATE).toBe('December 12, 2026');
-    expect(rules).toContain('December 12, 2026 conditions are not current');
+    expect(rules).toContain('PARK CITY & CANYONS VILLAGE SKI GUIDE (the 2026 Winter Ski Edition)');
+    expect(rules).toContain('Never say a lift, run or lodge is open, closed or running now from the guides.');
+    expect(rules).not.toMatch(/December 12|conditions are not current/);
     expect(rules).toMatch(/don't web_search for anything the guides cover/i);
     expect(rules).toMatch(/guide wins, except for live conditions and the seasonal values/);
     expect(rules).not.toMatch(/—|--/);
   });
 
-  it("dates the guide's numbers when a reply says them as today's", () => {
-    const bad = "There's 8 inches of new snow today and 19 of 41 lifts are open.";
+  it("no longer labels snow numbers as the guide's report, and still catches a lift count said as today's", () => {
+    // The ski guide has no snow or lift numbers to pass off (owner, 2026-12-31).
+    expect(datedAsCurrent("There's 8 inches of new snow today.")).toBe(false);
+    const bad = '19 of 41 lifts are open right now.';
     expect(datedAsCurrent(bad)).toBe(true);
     const fixed = fixDatedConditions(bad);
-    expect(fixed).toMatch(/^There's 8 inches of new snow and 19 of 41 lifts are open\. /);
-    expect(fixed).toMatch(/December 12, 2026 report, not today's/);
+    expect(fixed).toBe(`19 of 41 lifts are open. ${STATUS_NOTE}`);
     expect(datedAsCurrent(fixed)).toBe(false);
-    expect(fixed).not.toMatch(/—|--/);
-    for (const t of ['Right now the base is 32 in. at mid-mountain.', 'Currently 19/41 lifts and 64 trails are open.', "Today's 8 in. of new snow is on Powder Monkey."]) expect(datedAsCurrent(t), t).toBe(true);
+    expect(fixed).not.toMatch(/—|--|December 12|report/);
   });
 
   it('leaves dated or unrelated numbers alone', () => {
@@ -266,7 +267,7 @@ describe('parkCityGuideAsk', () => {
     const cases = [
       ['The Quicksilver Gondola is not running today.', 'The Quicksilver Gondola is not running.'],
       ['Thaynes is open right now.', 'Thaynes is open.'],
-      ["Kokopelli is today's groomers' pick.", "Kokopelli is the guide's groomers' pick."],
+      ["Kokopelli is today's groomers' pick.", "Kokopelli is the groomers' pick."],
       ['Mid-Mountain Lodge opens Dec 16.', 'Mid-Mountain Lodge opens Dec 16.'],
       ['Currently the Bonanza Express is closed.', 'The Bonanza Express is closed.'],
     ];
@@ -275,8 +276,8 @@ describe('parkCityGuideAsk', () => {
       expect(fixDatedConditions(bad)).toBe(`${good} ${STATUS_NOTE}`);
       expect(datedAsCurrent(fixDatedConditions(bad))).toBe(false);
     }
-    expect(fixDatedConditions("There's 8 inches of new snow today and Thaynes is open.")).toBe(`There's 8 inches of new snow and Thaynes is open. ${DATED_STATUS_NOTE}`);
-    expect(STATUS_NOTE).not.toMatch(/—|--/);
+    expect(fixDatedConditions("There's 8 inches of new snow today and Thaynes is open.")).toBe(`There's 8 inches of new snow and Thaynes is open. ${STATUS_NOTE}`);
+    expect(STATUS_NOTE).toBe("I haven't checked that lift status today. Check the resort's live lift status before you go.");
   });
 
   it('leaves evergreen, dated or hedged statuses alone', () => {
@@ -294,7 +295,7 @@ describe('parkCityGuideAsk', () => {
   it('keeps "in." mid-sentence and paragraph breaks when it fixes a reply', () => {
     const fixed = fixDatedConditions("There's 8 in. of new snow today on Powder Monkey.\n\nAnd 19 of 41 lifts are open right now. Have fun.");
     expect(fixed).toBe(
-      "There's 8 in. of new snow on Powder Monkey.\n\nAnd 19 of 41 lifts are open. Have fun. Those numbers and that status are from my Park City guide's December 12, 2026 report, not today's, so check the resort's live snow report and lift status for now."
+      `There's 8 in. of new snow today on Powder Monkey.\n\nAnd 19 of 41 lifts are open. Have fun. ${STATUS_NOTE}`
     );
   });
 
@@ -333,7 +334,7 @@ describe('Mapr and the Park City city guide (Winter 2026-27)', () => {
   it('puts both guides in one cached block, each under its title and edition', () => {
     expect(PARK_CITY_GUIDES).toContain(PARK_CITY_GUIDE.trim());
     expect(PARK_CITY_GUIDES).toContain(PARK_CITY_TOWN_GUIDE.trim());
-    expect(PARK_CITY_GUIDES).toMatch(/PARK CITY GUIDE 1 OF 2: PARK CITY & CANYONS VILLAGE SKI GUIDE \(dated 2026-12-12\)/);
+    expect(PARK_CITY_GUIDES).toMatch(/PARK CITY GUIDE 1 OF 2: PARK CITY & CANYONS VILLAGE SKI GUIDE \(2026 Winter Ski Edition\)/);
     expect(PARK_CITY_GUIDES).toMatch(/PARK CITY GUIDE 2 OF 2: PARK CITY, UTAH CITY GUIDE \(Winter 2026-27 edition\)/);
   });
 
@@ -411,14 +412,18 @@ describe('parkCityTownGuide', () => {
       'What Park City Is', 'History & Why Visit', 'How Park City Is Divided', 'About Deer Valley', 'Getting around',
       'Mountain Village Base - The Must-See List', 'Practical box · Mountain Village', 'Canyons Village Base - The Must-See List',
       'Practical box · Canyons Village', 'Restaurants & Après-Ski', 'After skiing: three easy plans', 'Cute Little Places', 'Hidden Gems',
-      'Winter Field Checklist & Check-In', 'FIELD DISCOVERY · STOP 5 OF 5', 'Holiday-Week Calendar', 'Pick Your Day',
+      'Winter Field Checklist & Check-In', 'FIELD DISCOVERY · STOP 5 OF 5', 'Pick Your Day',
     ]) expect(PARK_CITY_TOWN_GUIDE, h).toContain(h);
+    // The one-week holiday calendar is out of Mapr's text (owner, 2026-12-31).
+    expect(PARK_CITY_TOWN_GUIDE).not.toContain('Holiday-Week Calendar');
     for (let n = 1; n <= 17; n++) expect(PARK_CITY_TOWN_GUIDE).toContain(`--- Page ${n}`);
     const rows = (from, to) => PARK_CITY_TOWN_GUIDE.slice(PARK_CITY_TOWN_GUIDE.indexOf(from), PARK_CITY_TOWN_GUIDE.indexOf(to)).split('\n').filter((l) => / \| .* \| /.test(l) && !l.startsWith('Table ('));
     expect(rows('\nMountain Village\nTable', '\nCanyons Village\nTable')).toHaveLength(7);
     expect(rows('\nCanyons Village\nTable', '\nHistoric Main Street')).toHaveLength(9);
     expect(rows('\nHistoric Main Street', 'After skiing:')).toHaveLength(9);
-    expect(PARK_CITY_TOWN_GUIDE.match(/^[1-8]\. /gm).length).toBe(7 + 7 + 8);
+    // 7 + 7 + 7: the eighth hidden gem was the Snowglobe Stroll, a one-season
+    // event, out since 2026-12-31.
+    expect(PARK_CITY_TOWN_GUIDE.match(/^[1-8]\. /gm).length).toBe(7 + 7 + 7);
     expect(PARK_CITY_TOWN_GUIDE).not.toMatch(/—/);
   });
 
