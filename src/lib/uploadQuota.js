@@ -10,8 +10,10 @@ import { withTimeout } from './withTimeout';
 // reserved in it, at most UPLOADS_PER_DAY. firestore.rules lets the list
 // only grow inside a window and start over only once the window is a day
 // old; storage.rules lets a check-in, rating, tip or landmark photo upload
-// only when its path is on the current list. Avatars (one fixed file) and
-// the Test tab's guide PDFs aren't counted.
+// only when its path is on the current list, once app_config/upload_quota
+// has enforce == true (phase 2, an owner step after this build ships;
+// until then older builds with no reservation still upload). Avatars (one
+// fixed file) and the Test tab's guide PDFs aren't counted.
 //
 // Never the phone's clock: an append inside the window is tried first, and
 // only when the rules refuse it (no doc yet, a day old, or full) is a new

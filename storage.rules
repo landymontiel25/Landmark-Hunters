@@ -64,15 +64,32 @@ service firebase.storage {
         && request.resource.contentType == 'image/jpeg';
     }
 
-    // Per-account upload cap (D6, 2026-12-31; src/lib/uploadQuota.js): a
+    // Per-account upload cap (D6, 2026-12-31; src/lib/uploadQuota.js), once
+    // enforced (capEnforced below): a
     // counted photo uploads only when the app first named its path in
     // upload_quota/{uid} (firestore.rules), whose window is a day long and
     // holds at most 60 paths. One Firestore lookup per write; the 2-lookup
     // limit is per request, and writes make no other lookup.
     function reserved(path) {
       let q = firestore.get(/databases/(default)/documents/upload_quota/$(request.auth.uid));
-      return request.time <= q.data.windowStart + duration.value(1, 'd')
+      return q != null
+        && request.time <= q.data.windowStart + duration.value(1, 'd')
         && path in q.data.paths;
+    }
+    // Rolled out in two phases, so builds people already have (TestFlight,
+    // the owner's dad) keep uploading: the cap holds only once
+    // app_config/upload_quota has enforce == true. Until then an upload
+    // with a reservation passes, and so does a legacy one with none. Set
+    // enforce = true (Firebase console) only after a build that reserves
+    // (src/lib/uploadQuota.js) is on TestFlight and the App Store and the
+    // old builds are gone. At most 2 Firestore lookups, the production
+    // limit per request.
+    function capEnforced() {
+      let c = firestore.get(/databases/(default)/documents/app_config/upload_quota);
+      return c != null && c.data.get('enforce', false) == true;
+    }
+    function uploadAllowed(path) {
+      return !capEnforced() || reserved(path);
     }
 
     // A tip's one optional photo (Phase 1), under the author's own folder,
@@ -89,7 +106,7 @@ service firebase.storage {
         && resource == null
         && fileName.matches('[A-Za-z0-9_-]{1,80}[.]jpg')
         && isImageUpload()
-        && reserved('tip_photos/' + uid + '/' + fileName);
+        && uploadAllowed('tip_photos/' + uid + '/' + fileName);
       allow update: if false;
       allow delete: if isAdmin();
     }
@@ -107,7 +124,7 @@ service firebase.storage {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).
       allow get: if canSeePhotosOf(photoOwner(fileName));
-      allow create, update: if ownsFile(fileName) && isImageUpload() && reserved('review_photos/' + landmarkId + '/' + fileName);
+      allow create, update: if ownsFile(fileName) && isImageUpload() && uploadAllowed('review_photos/' + landmarkId + '/' + fileName);
       // Split from create/update: request.resource is null on a delete.
       allow delete: if ownsFile(fileName) || isAdmin();
     }
@@ -115,7 +132,7 @@ service firebase.storage {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).
       allow get: if canSeePhotosOf(photoOwner(fileName));
-      allow create, update: if ownsFile(fileName) && isImageUpload() && reserved('checkin_photos/' + landmarkId + '/' + fileName);
+      allow create, update: if ownsFile(fileName) && isImageUpload() && uploadAllowed('checkin_photos/' + landmarkId + '/' + fileName);
       allow delete: if ownsFile(fileName) || isAdmin();
     }
     // A big "Export my data" file (api/account-export.js): written by the
@@ -154,7 +171,7 @@ service firebase.storage {
       // get only: no list, so a signed-in user can not enumerate every
       // uploaded photo path (the app only ever opens a known download URL).
       allow get: if request.auth != null;
-      allow create, update: if ownsFile(fileName) && isImageUpload() && reserved('landmark_photos/' + landmarkId + '/' + fileName);
+      allow create, update: if ownsFile(fileName) && isImageUpload() && uploadAllowed('landmark_photos/' + landmarkId + '/' + fileName);
       allow delete: if ownsFile(fileName) || isAdmin();
     }
   }

@@ -3234,7 +3234,31 @@ await reset();
     await assertFails(updateDoc(q('dee'), { paths: arrayUnion('checkin_photos/lm/dee_1.jpg') }));
     await assertSucceeds(setDoc(q('dee'), { windowStart: serverTimestamp(), paths: ['checkin_photos/lm/dee_1.jpg'] }));
   });
-  await t('D6 storage: a photo uploads only when its path is reserved in the current window', async () => {
+  // Phase 1 (the default, no app_config/upload_quota or enforce not true):
+  // builds without reservations keep uploading, size caps unchanged.
+  await t('D6 storage phase 1 (not enforced): a legacy upload with no reservation still goes; the size cap still holds', async () => {
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_1.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'review_photos/lm/leg_2.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'tip_photos/leg/t.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'landmark_photos/lm/leg.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_3.jpg'), new Uint8Array(3.1 * 1024 * 1024), jpeg));
+    await assertFails(uploadBytes(ref(stor('bob'), 'checkin_photos/lm/leg_4.jpg'), new Uint8Array([1]), jpeg));
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: false }));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_5.jpg'), new Uint8Array([1]), jpeg));
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: 'true' }));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_6.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 1: nobody but the server turns enforcement on or off', async () => {
+    await assertFails(setDoc(doc(as('leg'), 'app_config/upload_quota'), { enforce: false }));
+    await assertFails(setDoc(doc(as(ADMIN_EMAIL.split('@')[0], { email: ADMIN_EMAIL }), 'app_config/upload_quota'), { enforce: false }));
+  });
+  // Phase 2: enforce == true.
+  await t('D6 storage phase 2 (enforced): a legacy upload with no reservation is refused', async () => {
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: true }));
+    await assertFails(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_7.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('leg'), 'tip_photos/leg/t2.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 2: a photo uploads only when its path is reserved in the current window', async () => {
     await seed((db) => setDoc(doc(db, 'upload_quota/eve'), { windowStart: Timestamp.now(), paths: ['checkin_photos/lm/eve_1.jpg', 'review_photos/lm/eve_2.jpg', 'tip_photos/eve/t.jpg', 'landmark_photos/lm/eve.jpg'] }));
     await assertSucceeds(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/eve_1.jpg'), new Uint8Array([1]), jpeg));
     await assertSucceeds(uploadBytes(ref(stor('eve'), 'review_photos/lm/eve_2.jpg'), new Uint8Array([1]), jpeg));
@@ -3247,10 +3271,15 @@ await reset();
     // Someone else's reservation never covers you.
     await assertFails(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/fay_9.jpg'), new Uint8Array([1]), jpeg));
   });
-  await t('D6 storage: a window over a day old covers nothing, even paths on its list', async () => {
+  await t('D6 storage phase 2: a window over a day old covers nothing, even paths on its list', async () => {
     await seed((db) => setDoc(doc(db, 'upload_quota/gil'), { windowStart: Timestamp.fromMillis(Date.now() - DAY_MS - 60000), paths: ['checkin_photos/lm/gil_1.jpg'] }));
     await assertFails(uploadBytes(ref(stor('gil'), 'checkin_photos/lm/gil_1.jpg'), new Uint8Array([1]), jpeg));
   });
+  await t('D6 storage phase 2: a reserved path still has to be under the size cap', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/hal'), { windowStart: Timestamp.now(), paths: ['checkin_photos/lm/hal_1.jpg'] }));
+    await assertFails(uploadBytes(ref(stor('hal'), 'checkin_photos/lm/hal_1.jpg'), new Uint8Array(3.1 * 1024 * 1024), jpeg));
+  });
+  await seed((db) => deleteDoc(doc(db, 'app_config/upload_quota')));
 }
 
 await env.cleanup();

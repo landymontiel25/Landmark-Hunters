@@ -32,21 +32,41 @@ the PR that finishes it.
   (partner looked up with `adminAuth`; a failed lookup answers 503 and
   closes nothing). Check-ins and itinerary bonuses keep their hold and
   release. Not held, so points refused while unverified never come back.
-  Email verification has been off since 2026-12-09, so most email
-  sign-ups now earn only held check-in and itinerary points until they
-  verify: owner to confirm that's wanted.
+  **Behavior change Landy must confirm:** email verification at sign-up
+  has been off since 2026-12-09, so most email sign-ups are unverified and
+  now earn 0 from photos, missions, trivia, streak days and place bonuses
+  (only check-in and itinerary points are held and paid later) until they
+  verify. They can verify from inside the app: every place that says
+  "Verify your email to earn points" offers "Send verification email"
+  (the photo bonus and community photo toasts, the mission panel, the city
+  quiz result, the Leaderboard rules page; `src/lib/verifyEmail.js`,
+  `src/components/VerifyEmailPrompt.jsx`), as does Settings' existing
+  "Resend Verification Email" (same cooldown). The prompt's "I've verified
+  it" re-reads the account, and the app re-reads it on its own whenever it
+  comes back to the front (`AuthContext.jsx`), so points start without
+  signing out. Not tried on a phone with a real inbox.
 - **Leaderboard read needs a sign-in:** `firestore.rules`
   `leaderboard_entries` read was `if true`; now `request.auth != null`
   (guests still read). Nothing in the app, Help, Terms or docs promised a
   public board. Full Leaderboard signed out shows "Sign in to see the
   leaderboard." Owner to confirm (no web plan site copy found in this repo).
-- **Upload cap:** 60 photo uploads per account per rolling day
-  (`src/lib/uploadQuota.js`, `upload_quota/{uid}` in `firestore.rules`,
-  `reserved()` in `storage.rules`; avatars and guide PDFs not counted).
-  The window starts at the server's time. **Installed builds from before
-  this PR can't upload check-in, rating, tip or landmark photos** (they
-  don't reserve a path); ship a new iOS build with it. Rules tests in
-  `scripts/rules-test.mjs`.
+- **Upload cap, in two phases:** 60 photo uploads per account per rolling
+  day (`src/lib/uploadQuota.js`, `upload_quota/{uid}` in `firestore.rules`,
+  `uploadAllowed()` in `storage.rules`; avatars and guide PDFs not
+  counted). The window starts at the server's time. Size caps unchanged.
+  - **Phase 1 (now, the default):** `storage.rules` takes an upload with a
+    reservation OR a legacy one without, because `app_config/upload_quota`
+    doesn't exist (or `enforce` isn't `true`). Builds people are testing
+    now (TestFlight, the owner's dad) keep uploading. New builds already
+    reserve, and stop themselves at 60.
+  - **Phase 2, owner step (NOT done):** once a build with reservations is
+    on TestFlight AND the App Store and testers have updated, set
+    `app_config/upload_quota` to `{ enforce: true }` in the Firebase
+    console (Firestore). From then on an upload without a reservation is
+    refused. To undo, set `enforce` to `false` or delete the doc. No
+    client can write that doc (`firestore.rules` app_config allows only
+    `announcement`).
+  - Rules tests for both phases in `scripts/rules-test.mjs`.
 - **Orphan photo cleanup:** `scripts/cleanup-orphan-photos.mjs`, a dry run
   unless `--apply`; keeps any file whose path appears in any top-level doc
   and anything under 7 days old. Not a cron on purpose. Never run here

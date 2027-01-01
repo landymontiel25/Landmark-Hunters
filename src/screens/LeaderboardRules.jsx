@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { goBack } from '../lib/goBack';
 import { fairPlaySections } from '../lib/visitProof';
+import VerifyEmailPrompt from '../components/VerifyEmailPrompt';
 
 // "Leaderboard rules and fair play" (D3, 2026-12-31): how points are earned
 // and checked, for whichever check-in radius state ships (visitProof.js
@@ -17,6 +18,8 @@ export default function LeaderboardRules({ proven }) {
         {'← Back'}
       </button>
       <h1 className="screen-title">Leaderboard rules and fair play</h1>
+      {/* Signed in with an unverified email: the one step to start earning (D6). */}
+      <VerifyEmailPrompt className="card section" />
       <div className="card section">
         {sections.map((s) => (
           <section key={s.h} aria-labelledby={`fair-${s.h}`}>

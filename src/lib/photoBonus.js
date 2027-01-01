@@ -6,6 +6,7 @@ import { API_BASE } from './apiBase';
 import { dayKey } from './streaks';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
 import { UNVERIFIED_POINTS_MESSAGE } from './visitProof';
+import { verifyEmailToastAction } from './verifyEmail';
 
 // Asks the server for the photo bonus (api/_lib/photoBonus.js: +10 the
 // first time you add a photo at a place you checked in to, once per place,
@@ -51,7 +52,7 @@ export function photoBonusToast({ awarded, reason, expected, why }) {
   if (reason === 'check-limit') return { message: "That's all the photo checks for today. Add your photo again tomorrow for the bonus.", tone: 'info' };
   if (reason === 'check-failed') return null;
   if (reason === 'no-checkin') return { message: 'Check in here first to earn the photo bonus.', tone: 'info' };
-  if (reason === 'unverified') return { message: UNVERIFIED_POINTS_MESSAGE, tone: 'info' };
+  if (reason === 'unverified') return { message: UNVERIFIED_POINTS_MESSAGE, tone: 'info', verify: true };
   if (reason === 'daily-limit') return { message: "That's today's 5 photo bonuses. Photos tomorrow can earn more.", tone: 'info' };
   if (reason === 'in-progress') return { message: PHOTO_IN_PROGRESS_MESSAGE, tone: 'info' };
   return null;
@@ -102,6 +103,8 @@ export function claimPhotoBonusAndTell(landmarkId, toast, { retry = false, uid =
       toast.show(t.message, {
         tone: t.tone,
         ...(t.retake && onRetake ? { actionLabel: 'Retake', onAction: onRetake, durationMs: 12000 } : {}),
+        // "Send verification email" right on the toast (D6).
+        ...(t.verify ? verifyEmailToastAction(toast) : {}),
       });
     }
     return res;
