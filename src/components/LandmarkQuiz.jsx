@@ -6,19 +6,17 @@ import { LANDMARK_QUIZ_PAID_RUNS, scoreAnswers, TRIVIA_MAX_POINTS, TRIVIA_POINTS
 import { fetchLandmarkQuizBest, submitLandmarkQuiz } from '../lib/landmarkQuizApi.js';
 import { APP_CHECK_FAILED } from '../lib/friendlyError';
 import { useMyPoints } from '../lib/useMyPoints';
-import { photoFromPlace } from '../lib/photoFrom';
 import LandmarkThumb from './LandmarkThumb';
 import QuizPointsCircle from './QuizPointsCircle';
 import QuizStandings from './QuizStandings';
 import './LandmarkQuiz.css';
 
 // The place's catalog photo over each question (owner, 2026-12-24): the same
-// LandmarkThumb the Landmarks tab card shows, only when the place (or the
-// lift it borrows from) has a stored photo, so a place with none shows
-// nothing there, never a blank box.
+// LandmarkThumb the Landmarks tab card shows, only when the place has a
+// stored photo of its own, so a place with none shows nothing there, never a
+// blank box.
 function hasStoredPhoto(landmark) {
-  const source = photoFromPlace(landmark) || landmark;
-  return (source?.images || []).some(Boolean);
+  return (landmark?.images || []).some(Boolean);
 }
 
 // Shared with the city quiz screen (src/screens/TriviaQuiz.jsx; owner,

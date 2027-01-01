@@ -9,6 +9,7 @@ import DirectionsButton from '../DirectionsButton';
 import { usePlacePhoto } from '../../lib/usePlacePhoto';
 import PlacePhotoCredit from '../PlacePhotoCredit';
 import CommonsCredit, { commonsCreditFor } from '../CommonsCredit';
+import NoPhotoTile from '../NoPhotoTile';
 import { admissionText } from '../AdmissionTag';
 import GoogleRatingLine from '../ratings/GoogleRatingLine';
 import { revealPhoto, watchForReveal } from '../../lib/maskReveal';
@@ -47,7 +48,8 @@ export function ChainLabel({ chain }) {
 }
 
 // The place's photo, or -- with none in its data, or a broken one -- Google's;
-// with neither, the same plain tile LandmarkThumb falls back to (no icon).
+// with neither, the designed "No photo yet" tile LandmarkThumb uses
+// (NoPhotoTile: the place's kind as an icon).
 // A stored Wikimedia Commons photo carries its "Photo: <author>, <license>"
 // credit as LandmarkThumb does: a strip along the card's wide photo, the (c)
 // badge on a row's small one. Its links stop the tap from reaching the card.
@@ -78,11 +80,13 @@ export function PickPhoto({ pick, className }) {
       </span>
     );
   }
-  return (
-    <span ref={place.ref} className={`${className} mpp-img-tile photo-tile ${place.missing ? 'is-none' : 'is-pending'}`} aria-hidden="true">
-      {place.missing && className.includes('card') && <span className="no-image-label">No photo yet</span>}
-    </span>
-  );
+  // 2026-12-31: a definite none is the designed tile (NoPhotoTile), on rows
+  // too (the icon only), never a blank box.
+  if (place.missing) {
+    const card = className.includes('card');
+    return <NoPhotoTile tileRef={place.ref} landmark={pick} className={`${className} mpp-img-tile`} label={card} decorative />;
+  }
+  return <span ref={place.ref} className={`${className} mpp-img-tile photo-tile is-pending`} aria-hidden="true" />;
 }
 
 // Tap a pick: Directions (the app's usual Directions sheet) or the

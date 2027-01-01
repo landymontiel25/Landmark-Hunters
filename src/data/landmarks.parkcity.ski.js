@@ -67,12 +67,13 @@ const PC = { address: 'Park City Mountain, Park City, UT', neighborhood: 'Park C
 const CANYONS = { address: 'Canyons Village, Park City Mountain, Park City, UT', neighborhood: 'Canyons Village' };
 
 export function buildSkiPlaces({ place, sourced }) {
-  // photoFrom (owner, 2026-12-14): a run shows the photo of the lift that
-  // serves it (its first listed lift; a run with no lift names one by hand),
-  // captioned with the lift's name so it never passes for the run itself
-  // (src/lib/photoFrom.js). A run with a stored photo of its own (2026-12-16:
-  // Homerun, McConkey's Bowl, Blueslip Bowl, Tycoon) borrows nothing.
-  const run = ({ level, lifts, photoFrom, top, pinElevFt, osmWay: way, sections, guidePlan, note, flag, ...rest }) =>
+  // A run shows only a photo of itself (audit 2026-12-31, tasks A13/A14):
+  // the lift photo it used to borrow (photoFrom, 2026-12-14) showed a
+  // different place (Kokopelli showed Google's THE ASPENS trail sign through
+  // Saddleback Express). A run with no stored photo of its own shows the
+  // designed "No photo yet" tile, and never asks Google
+  // (src/data/googlePhotoBlocked.json).
+  const run = ({ level, lifts, top, pinElevFt, osmWay: way, sections, guidePlan, note, flag, ...rest }) =>
     place({
       group: 'Run',
       ski: true,
@@ -80,7 +81,6 @@ export function buildSkiPlaces({ place, sourced }) {
       free: false,
       typicalMinutes: 20,
       ...rest,
-      ...((rest.images || []).length ? {} : { photoFrom: photoFrom || lifts[0] }),
       skiRun: {
         level,
         lifts,
