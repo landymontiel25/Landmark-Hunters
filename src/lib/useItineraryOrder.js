@@ -5,12 +5,10 @@ import { distanceMeters } from './geo';
 import { geocodeLocation } from './geocode';
 import { numberedStart, orderedStops } from './orderedStops';
 import { usePlacePacksVersion } from './placePacks';
-import { useRatings } from './RatingsContext';
 import { annotateRoute, orderStops } from './routing';
 import { startSource } from './startSource';
 import { tripOrder, useTripSnapshot } from './tripSnapshot';
 import { usePersistentState } from './usePersistentState';
-import { useStopReviewCounts } from './useStopReviewCounts';
 
 // One visit order for a city's itinerary (owner, 2026-12-31). The
 // Itinerary screen (its list and its map) and the Map tab's My Itinerary
@@ -78,15 +76,13 @@ export const numberItinerary = (stopStart, route) => orderedStops(stopStart, rou
 const NO_CUSTOMS = [];
 
 // region: the city (data/regions.js). editing: Edit List is open (the
-// order is then "My order"). loadReviews: fetch Google review counts for
-// By reviews even before it's picked (the Itinerary screen does, owner
-// 2026-12-24; the Map only when that sort is on). geocode: look up a typed
+// order is then Custom order). geocode: look up a typed
 // start's address (the Map only while My Itinerary is on, so opening the
 // Map doesn't call the geocoder; until then that start is stop 1, pending).
 // snapshot: { uid, online, notes } keeps the trip readable in airplane mode
 // (lib/tripSnapshot.js; the Itinerary screen passes it). Without it the
 // stops are just the live ones.
-export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS, editing = false, loadReviews = true, geocode = true, snapshot = null }) {
+export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS, editing = false, geocode = true, snapshot = null }) {
   const [origin, setOrigin] = useState(null);
   // The starting point you entered as looked up on the map, with the
   // address it's for: { text, lat, lng } once found, { text, missing: true }
@@ -94,15 +90,11 @@ export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS
   // the one looked up here yet is still being looked up.
   const [startPoint, setStartPoint] = useState(null);
   const [geocoding, setGeocoding] = useState(true);
-  const { ratings } = useRatings();
-  // No sort preference to remember until the traveler has actually used
-  // "Edit List" once -- until then the route is just always nearest-to-me,
-  // automatically, with nothing to pick. Once they've edited it, this
-  // remembers whether they want to see that custom order or fall back to
-  // nearest, per city.
-  // The three sorts (ItinerarySort.jsx): Nearest to me (the default), By
-  // reviews, My order. A remembered 'optimized' reads as Nearest to me
-  // (owner, 2026-12-24).
+  // Remembered per city: until the traveler picks Custom order (or saves an
+  // order from the Map's route editor) the route is the optimized one.
+  // The two orders (ItinerarySort.jsx): Optimized route (the default) and
+  // Custom order. A remembered 'nearest' or 'reviews' reads as Optimized
+  // route (owner, 2027-01-01).
   const [sortPrefRaw, setSortPref] = usePersistentState(region ? `itin-sort.v2.${region.id}` : null, null);
   const sortPref = normalizeItinerarySort(sortPrefRaw);
   const sort = editing ? 'custom' : sortPref;
@@ -185,9 +177,9 @@ export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS
   }, [region, trip.startingLocation, trip.startingCoords, coords]);
 
   // The visit order comes from the "Sort by" pick, measured from your LIVE
-  // location (falling back to the saved start point). Default is nearest to
-  // you first, so the list -- and the map route, which follows the same
-  // order -- runs closest to farthest. Every stop then gets its leg from the
+  // location (falling back to the saved start point). Default is the
+  // optimized route from you, so the list -- and the map route, which
+  // follows the same order -- runs as one walk. Every stop then gets its leg from the
   // stop before it, so "X to next stop" and the drawn route
   // hold for whichever sort is picked.
   // Quantize to ~100m so the order/route only recomputes when you actually move,
@@ -233,14 +225,11 @@ export function useItineraryOrder({ region, trip, coords, customLms = NO_CUSTOMS
   // The persisted drag order IS byRegion's own array order (see
   // reorderLandmarks in TripContext.jsx) -- no separate order field to keep in sync.
   const customOrder = (region && trip.byRegion?.[region.id]) || [];
-  // Google's review counts for every stop, loading from the moment the
-  // itinerary opens (owner, 2026-12-24), so By reviews reorders at once.
-  const reviewCounts = useStopReviewCounts(selectedLandmarks, loadReviews || sort === 'reviews');
   const route = useMemo(() => {
     if (!routeOrigin || !selectedLandmarks.length) return [];
-    return annotateRoute(routeOrigin, orderStops(sort, routeOrigin, selectedLandmarks, ratings, customOrder, reviewCounts));
+    return annotateRoute(routeOrigin, orderStops(sort, routeOrigin, selectedLandmarks, customOrder));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeOrigin, selectedLandmarks, sort, ratings, customOrder.join(','), sort === 'reviews' ? reviewCounts : null]);
+  }, [routeOrigin, selectedLandmarks, sort, customOrder.join(',')]);
 
-  return { selectedLandmarks, offlineTripNote, sortPref, setSortPref, sort, origin, routeOrigin, geocoding, enteredStartFor, stopStart, reviewCounts, route };
+  return { selectedLandmarks, offlineTripNote, sortPref, setSortPref, sort, origin, routeOrigin, geocoding, enteredStartFor, stopStart, route };
 }

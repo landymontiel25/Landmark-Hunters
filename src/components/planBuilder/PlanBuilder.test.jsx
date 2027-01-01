@@ -15,10 +15,11 @@ vi.mock('../LandmarkThumb', () => ({
   ),
 }));
 vi.mock('./PlanMap', () => ({
-  default: ({ stops, start, focusStart, focusStop }) => (
+  default: ({ stops, start, focusStart, focusStop, claimedMap }) => (
     <div
       className="pb-map"
       data-testid="plan-map"
+      data-claimed={claimedMap ? Object.keys(claimedMap).filter((k) => claimedMap[k]).join(',') : ''}
       data-start={start?.name || ''}
       data-focus={focusStart ? `${focusStart.lat},${focusStart.lng}` : ''}
       data-stop-focus={focusStop ? `${focusStop.lat},${focusStop.lng}#${focusStop.seq}` : ''}
@@ -1084,6 +1085,46 @@ describe('PlanBuilder', () => {
     expect(stops).toHaveLength(2);
     stops.forEach((st) => expect(st.querySelector('.pb-stop-rating')?.textContent ?? null).toBe(expected(st.querySelector('.pb-stop-name').textContent)));
     expect(google.calls).toHaveLength(calls);
+  });
+
+  // Owner, 2027-01-01: the plan's map colors its numbers like every
+  // itinerary map, green for a place you've checked in, so it gets the
+  // check-in state; with no check-in provider it opens with none.
+  it("hands the places you've checked in to the plan's map", async () => {
+    const { CheckInContext } = await import('../../lib/CheckInContext');
+    const { default: PlanBuilder } = await import('./PlanBuilder.jsx');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root.render(
+        <CheckInContext.Provider value={{ claimedMap: { 'some-place': true } }}>
+          <PlanBuilder mode="itinerary" onStart={() => {}} />
+        </CheckInContext.Provider>
+      )
+    );
+    await toPlan();
+    const map = await waitFor(() => {
+      const m = $('[data-testid="plan-map"]');
+      if (!m) throw new Error('no map yet');
+      return m;
+    });
+    expect(map.dataset.claimed).toBe('some-place');
+  });
+
+  // Owner, 2027-01-01: the itinerary's own order lost "By reviews", but
+  // creating an itinerary keeps reviews: every pick card still shows
+  // Google's rating line, and the pick list still orders by Reviews.
+  it('creating an itinerary still shows reviews: a rating on every pick card, and the Reviews order', async () => {
+    const { _resetTopRatings } = await import('../../lib/useTopRatings');
+    _resetTopRatings();
+    google.rate = () => ({ google: { rating: 4.4, count: 812 }, googleNoRating: false });
+    await render();
+    await toPick();
+    const rows = $$('.pb-pick');
+    expect(rows.length).toBeGreaterThan(1);
+    await waitFor(() => rows.forEach((r) => expect(r.querySelector('.pb-pick-rating')?.textContent).toBe('⭐ 4.4 (812 reviews) Google Maps')));
+    expect($$('.pb-order [role="radio"]').map((x) => x.textContent)).toContain('Reviews');
   });
 
   it('new files have no em dashes and never say "Your Mapr Pick"', () => {

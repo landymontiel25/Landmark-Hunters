@@ -1,5 +1,4 @@
 import { distanceMeters } from './geo';
-import { hasRating } from './ratingSources';
 import { API_BASE } from './apiBase';
 import { fetchJson } from './friendlyError';
 import { authHeaders } from './apiAuth';
@@ -104,76 +103,57 @@ export function buildNearestFirstList(origin, landmarks) {
     .sort((a, b) => a.distanceFromMeMeters - b.distanceFromMeMeters);
 }
 
-// The "Sort by" choices on an itinerary. Every one produces a visit order;
-// annotateRoute then fills in the leg between each stop and the one before
-// it, so the list, the totals, and the map route all follow whichever sort
-// is picked -- the map's numbered pins always match the cards.
-export const SORT_OPTIONS = [
-  { id: 'nearest', label: 'Nearest to me' },
-  { id: 'custom', label: 'My order' },
-  { id: 'rated', label: 'Highest rated' },
-  { id: 'quick', label: 'Quickest visits' },
-  { id: 'free', label: 'Free first' },
-];
-
-// `customOrder`: landmark ids in the order the traveler dragged them into
-// (see useDragReorder.js). Anything not in it (just added, or from before
-// a custom order existed) falls in at the end, nearest-first among
-// themselves, rather than vanishing from the list.
-// `reviews`: { [landmarkId]: { google: { rating, count } } }, Google's
-// answers for the stops (useStopReviewCounts.js), for 'reviews'.
-export function orderStops(sortId, origin, landmarks, ratings = {}, customOrder = [], reviews = {}) {
-  // No origin (a group trip with no GPS fix yet): the tie-break is the
-  // order given (sort is stable), so callers pass the saved order.
+// The itinerary's two orders (ItinerarySort.jsx, owner 2027-01-01):
+//   'optimized'  Optimized route: the real route optimizer from where you
+//                are (or the start you entered): nearest-neighbor, then
+//                2-opt (buildNearestNeighborRoute), so the stops run as one
+//                walk with no back and forth. With no origin (a group trip
+//                with no GPS fix yet) the order given is kept, so callers
+//                pass the saved order.
+//   'custom'     Custom order: the order the traveler dragged the stops
+//                into (useDragReorder.js). Anything not in it (just added,
+//                or from before a custom order existed) falls in at the
+//                end, nearest-first among themselves, rather than vanishing.
+// Anything else (an old 'nearest', 'reviews', 'route' saved before) reads
+// as Optimized route. annotateRoute then fills in each leg, so the list, the
+// totals and the map's numbered pins all follow the same order.
+export function orderStops(sortId, origin, landmarks, customOrder = []) {
   const dist = (l) => (origin ? distanceMeters(origin.lat, origin.lng, l.lat, l.lng) : 0);
-  const nearest = (a, b) => dist(a) - dist(b);
   const list = [...landmarks];
-  switch (sortId) {
-    // The itinerary's three sorts (owner, 2026-12-24):
-    //   'nearest'   Nearest to me: straight distance from you, nearest
-    //               first. The old 'optimized' (and 'route') sort is
-    //               gone and falls to this (default below).
-    //   'reviews'   By reviews: most Google reviews first, the count the
-    //               stop cards show (only where a card shows one, the
-    //               same hasRating rule); ties and places with no count
-    //               keep nearest-first, the ones with no count at the end.
-    //   'custom'    My order (below).
-    case 'nearest':
-      return list.sort(nearest);
-    case 'reviews': {
-      const count = (l) => {
-        const g = reviews[l.id]?.google;
-        return hasRating(g) ? g.count : 0;
-      };
-      return list.sort((a, b) => count(b) - count(a) || nearest(a, b));
-    }
-    case 'custom': {
-      const byId = new Map(list.map((l) => [l.id, l]));
-      const ordered = customOrder.map((id) => byId.get(id)).filter(Boolean);
-      const placed = new Set(ordered.map((l) => l.id));
-      const rest = list.filter((l) => !placed.has(l.id)).sort(nearest);
-      return [...ordered, ...rest];
-    }
-    case 'rated': {
-      const r = (l) => ratings[l.id] || { avg: 0, count: 0 };
-      // Rated places first (by average, then by how many rated it); the
-      // unrated ones keep nearest-first among themselves at the end.
-      return list.sort((a, b) => {
-        const ra = r(a);
-        const rb = r(b);
-        if (!!ra.count !== !!rb.count) return ra.count ? -1 : 1;
-        if (rb.avg !== ra.avg) return rb.avg - ra.avg;
-        if (rb.count !== ra.count) return rb.count - ra.count;
-        return nearest(a, b);
-      });
-    }
-    case 'quick':
-      return list.sort((a, b) => (a.typicalMinutes || 0) - (b.typicalMinutes || 0) || nearest(a, b));
-    case 'free':
-      return list.sort((a, b) => (a.free === b.free ? nearest(a, b) : a.free ? -1 : 1));
-    default:
-      return list.sort(nearest);
+  if (sortId === 'custom') {
+    const byId = new Map(list.map((l) => [l.id, l]));
+    const ordered = customOrder.map((id) => byId.get(id)).filter(Boolean);
+    const placed = new Set(ordered.map((l) => l.id));
+    // Stable sort: with no origin the given order breaks the tie.
+    const rest = list.filter((l) => !placed.has(l.id)).sort((a, b) => dist(a) - dist(b));
+    return [...ordered, ...rest];
   }
+  if (!origin) return list;
+  return improveTwoOpt(origin, nearestNeighborOrder(origin, list));
+}
+
+// Where a stop put back on a route goes (the Map's route editor): the
+// position that adds the least distance to the walk from `origin` through
+// `ordered`, so a re-added stop slots in between its neighbours instead of
+// trailing at the end (the map read 3, 12, 4, 13). Returns an index into
+// `ordered` (0 = first, ordered.length = last). With no origin the walk
+// starts at the first stop.
+export function cheapestInsertIndex(origin, ordered, stop) {
+  if (!ordered.length) return 0;
+  const d = (a, b) => distanceMeters(a.lat, a.lng, b.lat, b.lng);
+  let best = ordered.length;
+  let bestCost = d(ordered[ordered.length - 1], stop);
+  for (let i = 0; i < ordered.length; i++) {
+    const prev = i === 0 ? origin : ordered[i - 1];
+    // No origin: nothing comes before the first stop, so going first
+    // costs only the hop to it.
+    const cost = prev ? d(prev, stop) + d(stop, ordered[i]) - d(prev, ordered[i]) : d(stop, ordered[i]);
+    if (cost < bestCost - 0.5) {
+      best = i;
+      bestCost = cost;
+    }
+  }
+  return best;
 }
 
 // Leg distance/time from the previous stop (or from `origin` for the first),

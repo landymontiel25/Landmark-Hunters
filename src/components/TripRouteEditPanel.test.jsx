@@ -116,3 +116,53 @@ describe('TripRouteEditPanel with the itinerary\'s start', () => {
     expect(rows()).toEqual(['1. Marina', '2. Beach']);
   });
 });
+
+// Owner, 2027-01-01: the route organizes exactly two ways, and a stop's
+// name takes you to its pin.
+describe('TripRouteEditPanel organize', () => {
+  it('offers only Optimized route and Custom order, the current one pressed', async () => {
+    const onOrganize = vi.fn();
+    await mount({ ids: ['a', 'b'], organize: 'optimized', onOrganize });
+    const seg = el.querySelector('.trip-route-organize');
+    expect(seg.getAttribute('aria-label')).toBe('Organize the route');
+    const opts = [...seg.querySelectorAll('button')];
+    expect(opts.map((b) => b.textContent)).toEqual(['Optimized route', 'Custom order']);
+    expect(opts.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    await act(async () => opts[1].click());
+    expect(onOrganize).toHaveBeenCalledWith('custom');
+    await act(async () => opts[0].click());
+    expect(onOrganize).toHaveBeenCalledWith('optimized');
+  });
+});
+
+describe('TripRouteEditPanel go to a stop', () => {
+  it('each name is a button "Go to <name>" that folds the panel and asks the Map to go there', async () => {
+    const onGoTo = vi.fn();
+    const onReorder = vi.fn();
+    await mount({ ids: ['c', 'a'], onGoTo, onReorder });
+    const go = el.querySelector('button[aria-label="Go to Pool"]');
+    expect(go).not.toBeNull();
+    expect(go.textContent).toContain('1. Pool');
+    expect(el.querySelector('.trip-route-edit').className).not.toContain('folded');
+    await act(async () => go.click());
+    expect(onGoTo).toHaveBeenCalledWith('c');
+    expect(el.querySelector('.trip-route-edit').className).toContain('trip-route-edit-folded');
+    // Tapping the name is not a drag.
+    expect(onReorder).not.toHaveBeenCalled();
+  });
+
+  it('the grip stays its own target, separate from the name', async () => {
+    await mount({ ids: ['c', 'a'], onGoTo: () => {} });
+    const li = el.querySelector('.trip-route-edit-list li');
+    const go = li.querySelector('.trip-route-edit-go');
+    const grip = li.querySelector('.drag-handle');
+    expect(grip).not.toBeNull();
+    expect(go.contains(grip)).toBe(false);
+  });
+
+  it('opens folded when asked (back from a landmark opened from here)', async () => {
+    await mount({ ids: ['a'], startFolded: true });
+    expect(el.querySelector('.trip-route-edit').className).toContain('trip-route-edit-folded');
+    expect(el.querySelector('.trip-route-edit-body').style.height).toBe('0px');
+  });
+});

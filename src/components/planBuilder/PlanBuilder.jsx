@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import RegionSearch from '../RegionSearch';
 import LandmarkThumb from '../LandmarkThumb';
 import LocationAutocomplete from '../LocationAutocomplete';
@@ -11,6 +11,7 @@ import GoogleRatingLine from '../ratings/GoogleRatingLine';
 import LoadPiece from '../LoadPiece';
 import ForwardReason from '../ForwardReason';
 import { useGeo } from '../../lib/GeoContext';
+import { CheckInContext } from '../../lib/CheckInContext';
 import { usePlacePacksVersion } from '../../lib/placePacks';
 import { usePageRatings, ratingKey } from '../../lib/usePageRatings';
 import { TOP_WAIT_MS, usePickerReviews } from '../../lib/useTopRatings';
@@ -253,6 +254,10 @@ export default function PlanBuilder({
 }) {
   const catalog = usePlacePacksVersion();
   const { coords, loading: locating } = useGeo();
+  // The places you've checked in: their pins on the plan's map are green,
+  // the rest blue (owner, 2027-01-01). Read softly: the planner also opens
+  // where there's no check-in provider (no pins turn green there).
+  const claimedMap = useContext(CheckInContext)?.claimedMap || null;
   // Your First Trip (onboarding and the Test tab's lab, owner 2026-12-16):
   // the start gate, the big map that moves with two fingers. The
   // Itinerary's + planner (mode 'itinerary') is as before.
@@ -644,10 +649,10 @@ export default function PlanBuilder({
   );
   const planMap = trip && (
     steady ? (
-      <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} focusStart={pickedStart} focusStop={stopFocus} cooperative={firstTrip} />
+      <LoadPiece chunk={planMapChunk} boxClass="pb-map pb-map-loading" stops={trip.stops} start={trip.start} focusStart={pickedStart} focusStop={stopFocus} cooperative={firstTrip} claimedMap={claimedMap} />
     ) : (
       <Suspense fallback={<div className="pb-map pb-map-loading" aria-hidden="true" />}>
-        <PlanMap stops={trip.stops} start={trip.start} focusStart={pickedStart} focusStop={stopFocus} cooperative={firstTrip} />
+        <PlanMap stops={trip.stops} start={trip.start} focusStart={pickedStart} focusStop={stopFocus} cooperative={firstTrip} claimedMap={claimedMap} />
       </Suspense>
     )
   );

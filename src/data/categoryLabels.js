@@ -3,7 +3,7 @@
 export const SHORT_CATEGORY = {
   'history-culture': 'Art & Culture',
   food: 'Food',
-  'local-life': 'Drinks',
+  'local-life': 'Nightlife',
   'parks-nature': 'Nature',
   sports: 'Sports',
   shopping: 'Shopping',

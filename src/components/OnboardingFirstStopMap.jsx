@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Pane, Polyline, useMap } from 'react-leaflet';
 import L from '../lib/leafletGuards';
 import { FIT_ZOOM_EVENT } from '../lib/useFitToScreen';
+import { stopPinState } from '../lib/tripLegs';
+import { USER_DOT_PANE, USER_DOT_PANE_Z } from '../lib/userDot';
 import FullScreenMap, { FullScreenView } from './FullScreenMap';
 import 'leaflet/dist/leaflet.css';
 
@@ -30,10 +32,13 @@ const ROUTE_LINE = { color: ROUTE_BLUE, weight: 4, opacity: 0.95 };
 // Made once each: a new icon object makes Leaflet draw the pin again, and
 // this map re-renders on every GPS fix (owner, 2026-12-16: the pins were
 // redrawn 32 times and the blue dot 16 times in 10 s of drift).
+// done: checked in there, so the pin is green; blue until then, like every
+// itinerary pin (tripLegs.js stopPinState, owner 2027-01-01).
 const ICONS = new Map();
-const numberedIcon = (n) => {
-  if (!ICONS.has(n)) ICONS.set(n, L.divIcon({ className: '', html: `<div class="route-map-num">${n}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }));
-  return ICONS.get(n);
+const numberedIcon = (n, done = false) => {
+  const key = `${n}:${done ? 1 : 0}`;
+  if (!ICONS.has(key)) ICONS.set(key, L.divIcon({ className: '', html: `<div class="route-map-num ${stopPinState(done)}">${n}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }));
+  return ICONS.get(key);
 };
 // The iOS blue dot, as on the onboarding pitch's map (ux-3.css).
 let YOU_ICON = null;
@@ -87,8 +92,9 @@ function Frame({ points, frameKey, withUser, steady }) {
 // path: the route to stop 1 as [[lat, lng], ...], or null.
 // The blue dot follows your fix in place (the same marker moved, never made
 // again); the pins and the route line are kept for the same stops and path.
-// steady: onboarding's framing (see Frame).
-export default function OnboardingFirstStopMap({ stops = [], origin = null, path = null, steady = false }) {
+// steady: onboarding's framing (see Frame). claimedMap: the places you've
+// checked in ({ [id]: true }), whose pins are green.
+export default function OnboardingFirstStopMap({ stops = [], origin = null, path = null, steady = false, claimedMap = null }) {
   const first = stops[0];
   const stopsKey = stops.map((s) => `${s.id}|${s.lat},${s.lng}`).join(';');
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,9 +130,15 @@ export default function OnboardingFirstStopMap({ stops = [], origin = null, path
           </>
         )}
         {pins.map((p) => (
-          <Marker key={p.id} position={p.at} icon={numberedIcon(p.n)} title={`${p.n}. ${p.name}`} />
+          <Marker key={p.id} position={p.at} icon={numberedIcon(p.n, !!claimedMap?.[p.id])} title={`${p.n}. ${p.name}`} />
         ))}
-        {here && <Marker position={here} icon={youIcon()} title="You are here" interactive={false} />}
+        {/* Your dot above the numbered pins (owner, 2027-01-01), in its
+            own pane over the marker pane (lib/userDot.js); no taps. */}
+        {here && (
+          <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
+            <Marker position={here} icon={youIcon()} title="You are here" pane={USER_DOT_PANE} interactive={false} keyboard={false} />
+          </Pane>
+        )}
       </MapContainer>
     </FullScreenMap>
   );

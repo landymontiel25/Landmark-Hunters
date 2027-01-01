@@ -4,7 +4,7 @@
 // stops, numbered in the Itinerary screen's own visit order
 // (lib/useItineraryOrder.js), and the bar's filters apply to every
 // highlight too: a place outside the picked categories leaves no pin,
-// label, cluster or tap target (Banksy under Drinks, A11).
+// label, cluster or tap target (Banksy under Nightlife, A11).
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -64,7 +64,6 @@ async function loadMap({ trip = {}, mapFocusPoint = null, coords = HERE } = {}) 
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '1 mi' }));
   vi.doMock('../lib/landmarkOverrides', () => ({ getLandmarkOverrides: async () => ({}), saveLandmarkPosition: vi.fn() }));
   vi.doMock('../lib/customLandmarks', () => ({ getCustomLandmarks: async () => [], deleteCustomLandmark: vi.fn(), updateCustomLandmark: vi.fn() }));
-  vi.doMock('../lib/useStopReviewCounts', () => ({ useStopReviewCounts: () => ({}) }));
   vi.doMock('../components/OnboardingBanner', () => ({ default: () => null }));
   const MapExplore = (await import('./MapExplore.jsx')).default;
   const session = await import('../lib/usePersistentState');
@@ -103,7 +102,7 @@ async function render(MapExplore) {
 
 const $$ = (sel) => [...container.querySelectorAll(sel)];
 const chips = () => $$('.map-cat-bar:not(.map-cat-bar-sheet) > .map-cat-chip');
-// A category chip by its VoiceOver name (Drinks reads as Nightlife).
+// A category chip by its VoiceOver name (Nightlife, the same as its visible name).
 const chipByLabel = (label) => chips().find((c) => c.getAttribute('aria-label') === label);
 const itinChip = () => container.querySelector('.map-cat-chip.map-cat-itin');
 // The numbered pins on the map, as "n. name", in the order drawn.
@@ -183,7 +182,7 @@ describe('Map: My Itinerary (owner, 2026-12-31)', () => {
 describe('Map: picked categories hide everything else, highlights included (A11)', () => {
   const focusLabels = () => $$('.focus-tooltip').map((t) => t.textContent);
 
-  it('Banksy (Art & Culture), just viewed, leaves no pin, label, focus pin or tap target under Drinks', async () => {
+  it('Banksy (Art & Culture), just viewed, leaves no pin, label, focus pin or tap target under Nightlife', async () => {
     const { MapExplore, session, L } = await loadMap({ mapFocusPoint: { ...BANKSY } });
     session.setSessionValue('map.categories', ['local-life']);
     const made = spyMarkers(L);
@@ -212,7 +211,7 @@ describe('Map: picked categories hide everything else, highlights included (A11)
     expect(container.querySelector('.map-cat-urgent')?.textContent).toContain(BANKSY.name);
   }, 60000);
 
-  it('"See it on the Map" under Drinks shows it as asked, until the categories change', async () => {
+  it('"See it on the Map" under Nightlife shows it as asked, until the categories change', async () => {
     const { MapExplore, session } = await loadMap({ mapFocusPoint: { ...BANKSY, explicit: true } });
     session.setSessionValue('map.categories', ['local-life']);
     await render(MapExplore);
