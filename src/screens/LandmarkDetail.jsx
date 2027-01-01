@@ -1384,7 +1384,9 @@ function LandmarkDetailBody() {
         className="btn btn-ghost btn-block"
         style={{ marginBottom: 12 }}
         onClick={() => {
-          setMapFocusPoint({ lat: landmark.lat, lng: landmark.lng, name: landmark.name, regionId, id });
+          // explicit: asked for by name, so the Map shows its gold pin even
+          // outside the picked categories (MapExplore's showFocus).
+          setMapFocusPoint({ lat: landmark.lat, lng: landmark.lng, name: landmark.name, regionId, id, explicit: true });
           navigate('/');
         }}
       >
