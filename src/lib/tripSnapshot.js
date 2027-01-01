@@ -134,7 +134,9 @@ export function withSnapshot(regionId, ids, liveStops, snapshot) {
 export function savedTripTime(atMs, nowMs = Date.now()) {
   if (!Number.isFinite(atMs)) return '';
   const d = new Date(atMs);
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  // Some ICU versions put a narrow no-break space before AM/PM; one plain
+  // space everywhere, so the line reads (and tests) the same on every engine.
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/[\u202f\u00a0]/g, ' ');
   if (new Date(nowMs).toDateString() === d.toDateString()) return time;
   return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
 }
