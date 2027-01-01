@@ -13,12 +13,11 @@ the PR that finishes it.
   deleted, and an audit record goes to `account_deletion_audit` (server
   only; admin uid, a hash of the deleted uid, time, reason, outcome). The
   reply is a summary only. Steps: `docs/account-deletion-requests.md`.
+- `account_deletion_audit` is in `ownedData.js` NOT_OWNED.
 - **Left:** when the launch docs PR (support-replies.md,
-  incident-runbook.md) and the deletion coverage PR (ownedData.js
-  NOT_OWNED) are merged, point the "Delete my account" reply's owner note
-  at `docs/account-deletion-requests.md` (it says there's no admin tool
-  yet) and add `account_deletion_audit` to NOT_OWNED ("proof a deletion
-  request was done: a hash of the uid, no personal data").
+  incident-runbook.md) is merged, point the "Delete my account" reply's
+  owner note at `docs/account-deletion-requests.md` (it says there's no
+  admin tool yet).
 
 ## Account deletion and data export cover every collection (2026-12-31, NOT verified live or on a phone)
 
