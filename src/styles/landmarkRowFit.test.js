@@ -41,6 +41,9 @@ describe('Landmarks tab row fits', () => {
     const col = rule(cards, '.lm-card .lr-rate-row .lr-gold-col:has(.checkin-again)');
     expect(col).toMatch(/max-width: none;/);
     expect(col).toMatch(/flex-shrink: 0;/);
+    // No room beside it for "Rated · Edit": the rest goes under, never into the + column.
+    expect(rule(cards, 'html body .landmark-row.lm-card .lr-main .lr-meta.lr-rate-row:has(.checkin-again)')).toMatch(/flex-wrap: wrap;/);
+    expect(rule(cards, '.lm-card .lr-rate-row:has(.checkin-again) .lr-rate-rest')).toMatch(/min-width: min-content;/);
     // Still 32 tall with the 6 overlay all round: a 44 tap target.
     const base = rule(cards, 'html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn');
     expect(base).toMatch(/min-height: 32px;/);

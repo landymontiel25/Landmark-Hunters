@@ -176,6 +176,7 @@ export function CheckInProvider({ children }) {
   };
   const commitCheckIn = async (fix = null, offline = {}) => {
     const landmark = justCheckedIn;
+    const closesAtStart = navClosed.current;
     if (!user || !landmark) return null;
     if (!checkInOptions?.ratingOnly && isOffline()) {
       if (!canCheckInOffline(user.uid)) throw Object.assign(new Error(OFFLINE_LIMIT_MESSAGE), { userMessage: OFFLINE_LIMIT_MESSAGE, code: 'checkin/offline-limit' });
@@ -260,7 +261,7 @@ export function CheckInProvider({ children }) {
       // Only a brand-new claim has a visitNumber worth checking -- a repeat
       // tap on an already-claimed check-in (result.alreadyClaimed) never
       // re-fires this, since nothing new was actually logged.
-      if (!ratingOnly && result.claimed && shouldPromptLoveReason(result.visitNumber)) {
+      if (!ratingOnly && result.claimed && navClosed.current === closesAtStart && shouldPromptLoveReason(result.visitNumber)) {
         setLoveReasonPrompt({ landmark, visitNumber: result.visitNumber });
       }
       return committed(landmark, { ...result, payout: paid, ...(held ? { held: true, heldPoints: points, ...(heldUnverified ? { heldUnverified: true } : {}) } : {}) });
@@ -279,13 +280,15 @@ export function CheckInProvider({ children }) {
 
   const clearLoveReasonPrompt = () => setLoveReasonPrompt(null);
 
-  // A toast's button going to another screen (the photo bonus's Settings)
-  // closes the sheet first, whatever step it's on (closeCheckInOverlays.js).
+  // A toast's button going to another screen (the photo bonus's Settings;
+  // closeCheckInOverlays.js) closes the love-reason ask, and a check-in
+  // still posting won't open one when it lands (navClosed counts the
+  // closes). The sheet itself is closed by CheckInReview, which waits out
+  // a Post, a tip or a trivia answer still in flight.
+  const navClosed = useRef(0);
   useEffect(() => {
     const close = () => {
-      setJustCheckedIn(null);
-      setCelebration(null);
-      setCheckInOptions({});
+      navClosed.current += 1;
       setLoveReasonPrompt(null);
     };
     window.addEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);

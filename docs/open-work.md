@@ -23,9 +23,22 @@ the PR that finishes it.
   `src/styles/landmarkRowFit.test.js`, `src/lib/closeCheckInOverlays.test.jsx`.
   Also: the two flaky photo lookup tests in
   `LandmarkSelection.cards.test.jsx` run on fake timers now.
-- **Left to do:** check at 320 and 375 on an iPhone (light and dark): the
-  gold button, the "..." line (it may wrap to two lines at 320), and Settings
-  from the toast while "Checked in!" and a level-up are showing.
+  Review fixes: the sheet is closed by `CheckInReview` and waits out a Post,
+  a tip or a trivia answer still in flight, then closes; a check-in posting
+  when the close came never opens the love-reason ask (`CheckInContext`
+  counts closes). Retake uses `navigateClear` too. `AchievementCelebration`,
+  `FirstItineraryCelebration` and `LandmarkQuiz` close on the event
+  (`useCloseOnNavigate`); `CelebrationOverlay` drops every queued badge.
+  With "Check in again" on one line, "Rated · Edit" no longer fits beside
+  it on a phone and ran under the +: the rest of that row now goes on the
+  line under it (only when it doesn't fit; `:has(.checkin-again)`). Checked
+  on the emulator build at 320 and 375, light and dark
+  (`~/dev/lh-b13-proof/followups/`, `row-fit.mjs`): nothing reaches the +
+  column, the "..." line is whole, and it scrolls clear of the bar.
+- **Left to do:** check on an iPhone (light and dark), and Settings from the
+  toast while "Checked in!" and a level-up are showing. Note the owner's
+  2026-12-24 "Rate level with Check in" now gives way when "Check in again"
+  and "Rated · Edit" can't both fit.
 ## Itinerary map numbers, Edit route organize and go-to (2027-01-01, NOT verified on a phone)
 
 - **What:** every itinerary number pin (Map's View in Map / Edit route /

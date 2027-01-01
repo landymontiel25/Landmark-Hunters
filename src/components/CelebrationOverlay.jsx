@@ -58,12 +58,13 @@ export default function CelebrationOverlay() {
   // A toast's button going to another screen closes the popup first
   // (closeCheckInOverlays.js), so the new screen isn't covered.
   const latest = useRef({});
-  latest.current = { badge, dismissJustEarned };
+  latest.current = { justEarned, dismissJustEarned };
   useEffect(() => {
     const close = () => {
       setLevelUp(null);
-      const { badge: b, dismissJustEarned: dismiss } = latest.current;
-      if (b) dismiss(b.id);
+      // Every badge waiting, not only the one showing.
+      const { justEarned: all, dismissJustEarned: dismiss } = latest.current;
+      (all || []).forEach((b) => dismiss(b.id));
     };
     window.addEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);
     return () => window.removeEventListener(CLOSE_CHECKIN_OVERLAYS_EVENT, close);

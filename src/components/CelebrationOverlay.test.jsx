@@ -66,4 +66,16 @@ describe('CelebrationOverlay level-up', () => {
     act(() => closeCheckInOverlays());
     expect(container.textContent).toBe('');
   });
+
+  it('the close dismisses every badge waiting, not only the first', () => {
+    const dismiss = vi.fn();
+    Object.assign(badges, { justEarned: [{ id: 'b1' }, { id: 'b2' }, { id: 'b3' }], dismissJustEarned: dismiss });
+    try {
+      show(0);
+      act(() => closeCheckInOverlays());
+      expect(dismiss.mock.calls.map((c) => c[0])).toEqual(['b1', 'b2', 'b3']);
+    } finally {
+      Object.assign(badges, { justEarned: [], dismissJustEarned: () => {} });
+    }
+  });
 });

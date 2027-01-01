@@ -223,6 +223,17 @@ html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.checkin-again {
   padding: 0 10px;
   white-space: nowrap;
 }
+/* With "Check in again" on one line there isn't room beside it for "Rated
+   · Edit" on a phone (127 wide; 83 left at 375pt, 28 at 320), and it ran
+   under the +. Then, and only then, Rate and the rest go on the line under
+   Check in again instead of overflowing (emulator check, 2027-01-01). An
+   unrated "Rate" still fits beside it. */
+html body .landmark-row.lm-card .lr-main .lr-meta.lr-rate-row:has(.checkin-again) {
+  flex-wrap: wrap;
+}
+.lm-card .lr-rate-row:has(.checkin-again) .lr-rate-rest {
+  min-width: min-content;
+}
 /* "Checking in..." keeps its fill while the server confirms. */
 html body .lm-card .lr-rate-row .lr-gold-col .lr-gold-btn.is-busy:disabled {
   background: var(--nui-gold, #c9971a);
