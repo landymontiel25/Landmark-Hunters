@@ -16,8 +16,15 @@ import { onEnterAdvance } from '../lib/useEnterAdvance';
 import { cooldownRemaining } from '../lib/resendCooldown';
 import { useResendCooldown } from '../lib/useResendCooldown';
 
-// Google sign-in uses a popup, which the iOS web view can't open.
-const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform();
+// Google in the iPhone app (rule, 2026-12-31): hidden by default, and only
+// ever shown when Sign in with Apple is live beside it (App Store guideline
+// 4.8: an app with a third-party sign-in offers Apple too) AND the app has a
+// native Google sign-in. It has none: Google's popup can't open in the iOS
+// web view, and the build's "Lite" plugin trait leaves the Google SDK out
+// (capacitor.config.json). So turning SIGN_IN_WITH_APPLE on alone never
+// brings Google to the app. The web always has it.
+const NATIVE_GOOGLE_SIGN_IN = false;
+const GOOGLE_SIGN_IN_AVAILABLE = !Capacitor.isNativePlatform() || (SIGN_IN_WITH_APPLE && NATIVE_GOOGLE_SIGN_IN);
 
 // Apple's logo for the Sign in with Apple button (Apple's own glyph, drawn
 // in the button's text color).

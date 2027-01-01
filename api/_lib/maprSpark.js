@@ -69,6 +69,26 @@ export function fallbackLine(status) {
   return `mapr provider=claude reason=spark-fallback status=${status || 0}`;
 }
 
+// Spark's web_search cap (owner, 2026-12-31). Claude's search tool takes
+// max_uses 3. Meta's Messages API notes this repo has (plan-ai.js, from
+// dev.meta.ai/docs/protocols/messages) only say its web_search takes no name
+// field; nothing in the repo shows whether it accepts max_uses, so the cap
+// is sent unproven. A 400 on a request that carried it gets one retry
+// without it (plan-ai.js), and once that retry works this instance stops
+// sending it. 0 turns the cap off.
+export const SPARK_SEARCH_MAX_USES = 3;
+let searchCapRejected = false;
+export function sparkSearchTool() {
+  return SPARK_SEARCH_MAX_USES > 0 && !searchCapRejected ? { type: 'web_search', max_uses: SPARK_SEARCH_MAX_USES } : { type: 'web_search' };
+}
+export const sparkSearchCapped = (tool) => !!tool?.max_uses;
+export const noteSparkSearchCapRejected = () => {
+  searchCapRejected = true;
+};
+export const resetSparkSearchCapForTests = () => {
+  searchCapRejected = false;
+};
+
 const diagRef = (db) => db.collection(SPARK_DIAG_COLLECTION).doc(SPARK_DIAG_DOC);
 
 // Never throws and never holds the reply up: returns a promise the caller
