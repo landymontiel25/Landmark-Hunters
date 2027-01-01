@@ -136,6 +136,15 @@ describe('the known guides each have their own picture', () => {
       for (const part of c.credits) expect(part.subject, title).toBeTruthy();
     }
   });
+
+  it('the collages show landmarks their guides cover (checked against the guide text, 2026-12-31)', () => {
+    const subjects = (title) => coverOf(known(title)).credits.map((x) => x.subject);
+    expect(subjects('Most Photographed Landmarks')).toEqual(['Times Square', 'Eiffel Tower', 'Big Ben']);
+    expect(subjects('Most Beautiful Places')).toEqual(['Moraine Lake', 'Oia, Santorini', 'Matterhorn']);
+    // The collage's Eiffel Tower is a different photo from the Eiffel Tower guide's cover.
+    const eiffel = coverOf(known('Eiffel Tower')).credit.pageUrl;
+    expect(coverOf(known('Most Photographed Landmarks')).credits[1].pageUrl).not.toBe(eiffel);
+  });
 });
 
 describe('every picture', () => {

@@ -152,9 +152,9 @@ describe('GuidesHome', () => {
     expect(section.textContent).not.toMatch(/Most Photographed(?! Landmarks)/);
     expect(section.querySelector('img.city-guide-photo').getAttribute('src')).toBe('/guides/covers/most-photographed-collage.webp');
     expect([...section.querySelectorAll('.city-guide-credit')].map((c) => c.textContent)).toEqual([
-      'Photo: Tower Bridge, by Diliff, CC BY-SA 3.0',
-      'Photo: Leaning Tower of Pisa, by MHoser, CC BY-SA 4.0',
-      'Photo: Neuschwanstein Castle, by Wilfredo Rodríguez, CC0 1.0',
+      'Photo: Times Square, by Suicasmo, CC BY-SA 4.0',
+      'Photo: Eiffel Tower, by Tristan Nitot, CC BY-SA 3.0',
+      'Photo: Big Ben, by Ввласенко, CC BY-SA 4.0',
     ]);
     await act(async () => btn.click());
     expect(h.download).toHaveBeenCalledWith(expect.objectContaining({ title: 'Most Photographed Landmarks', fileName: 'Most-Photographed-Landmarks.pdf', url: 'https://x/mp.pdf' }));

@@ -3,7 +3,7 @@
 // per-guide override keyed by guide id (GUIDE_COVER_OVERRIDES), and no two
 // known guides share one. Single-landmark guides show that landmark, city
 // guides that city, and guides about many landmarks a collage of three from
-// the guide. The four topic pictures (GUIDE_COVERS) are only the fallback
+// the guide (checked against the guides' text). The four topic pictures (GUIDE_COVERS) are only the fallback
 // for a guide published later that has no override yet.
 //
 // Every picture is a Wikimedia Commons file whose license was read from its
@@ -148,11 +148,11 @@ export const GUIDE_COVER_OVERRIDES = {
   },
   g_b2cf1c8d67a8d74555b4eb03: {
     src: '/guides/covers/most-beautiful-places-collage.webp',
-    alt: 'Three photos side by side: Moraine Lake, the blue domes of Oia on Santorini and the Grand Canyon',
+    alt: 'Three photos side by side: Moraine Lake, the blue domes of Oia on Santorini and the Matterhorn',
     credits: [
       { subject: 'Moraine Lake', ...commons('Moraine_Lake-Banff_NP.JPG', 'Tobias Alt', 'CC BY-SA 4.0', 'Moraine Lake, Banff NP') },
       { subject: 'Oia, Santorini', ...commons('1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg', 'Giles Laurent', 'CC BY-SA 4.0', 'Three domes of Oia in Santorini') },
-      { subject: 'Grand Canyon', ...commons('Grand_Canyon_Mather_Point_2013.jpg', 'Tuxyso', 'CC BY-SA 3.0', 'Grand Canyon Mather Point 2013') },
+      { subject: 'Matterhorn', ...commons('CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg', 'Roy Egloff', 'CC BY-SA 4.0', 'Matterhorn from above Zermatt, 2021-10-17') },
     ],
   },
   g_e484e2089426106474fd06ca: {
@@ -210,11 +210,11 @@ export const GUIDE_COVER_OVERRIDES = {
   },
   g_e5f8172561bd0ed67d3d4139: {
     src: '/guides/covers/most-photographed-collage.webp',
-    alt: 'Three photos side by side: Tower Bridge at dusk, the Leaning Tower of Pisa and Neuschwanstein Castle',
+    alt: 'Three photos side by side: Times Square at night, the Eiffel Tower at sunrise and Big Ben',
     credits: [
-      { subject: 'Tower Bridge', ...commons('Tower_Bridge_London_Feb_2006.jpg', 'Diliff', 'CC BY-SA 3.0', 'Tower Bridge London Feb 2006') },
-      { subject: 'Leaning Tower of Pisa', ...commons('The_Duomo_and_Tower_of_Pisa_at_sunrise.jpg', 'MHoser', 'CC BY-SA 4.0', 'The Duomo and Tower of Pisa at sunrise') },
-      { subject: 'Neuschwanstein Castle', ...commons('Neuschwanstein_Castle_2024.jpg', 'Wilfredo Rodríguez', 'CC0 1.0', 'Neuschwanstein Castle 2024') },
+      { subject: 'Times Square', ...commons('Times_Square_at_night_20170313.jpg', 'Suicasmo', 'CC BY-SA 4.0', 'Times Square at night 20170313') },
+      { subject: 'Eiffel Tower', ...commons('Tour_eiffel_at_sunrise_from_the_trocadero.jpg', 'Tristan Nitot', 'CC BY-SA 3.0', 'Tour eiffel at sunrise from the trocadero') },
+      { subject: 'Big Ben', ...commons('Big_Ben_in_the_June_evening.jpg', 'Ввласенко', 'CC BY-SA 4.0', 'Big Ben in the June evening') },
     ],
   },
 };

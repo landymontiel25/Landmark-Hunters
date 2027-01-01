@@ -84,7 +84,7 @@ shared under the same license, and each part keeps its own credit.
 | 4 | The Abacos Top 25 Must-See Places | Hope Town harbour, Elbow Cay, from the lighthouse | [Hope Town Panorama](https://commons.wikimedia.org/wiki/File:Hope_Town_Panorama-Roman_Tokman.jpg) | Roman Tokman | CC BY-SA 4.0 |
 | 5 | The Abacos Top 25 Must-See Places Expanded | Green Turtle Cay from the air | [Green Turtle Cay](https://commons.wikimedia.org/wiki/File:Green_Turtle_Cay.jpg) | Gregor Julien Straube | CC BY-SA 4.0 |
 | 6 | Top 8 Articles | collage: Taj Mahal, Machu Picchu, Great Sphinx of Giza | [Taj Mahal](https://commons.wikimedia.org/wiki/File:20191204_Taj_Mahal_Agra_0641_6555.jpg); [Machu Picchu](https://commons.wikimedia.org/wiki/File:Machu_Picchu,_Per%C3%BA,_2015-07-30,_DD_47.JPG); [Great Sphinx](https://commons.wikimedia.org/wiki/File:Great_Sphinx_of_Giza_(%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D9%87%D9%88%D9%84).jpg) | Jakub Hałun; Diego Delso; Petar Milošević | CC BY-SA 4.0 (all three) |
-| 7 | Most Beautiful Places | collage: Moraine Lake, Oia on Santorini, Grand Canyon | [Moraine Lake](https://commons.wikimedia.org/wiki/File:Moraine_Lake-Banff_NP.JPG); [Oia](https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg); [Grand Canyon](https://commons.wikimedia.org/wiki/File:Grand_Canyon_Mather_Point_2013.jpg) | Tobias Alt; Giles Laurent; Tuxyso | CC BY-SA 4.0; CC BY-SA 4.0; CC BY-SA 3.0 |
+| 7 | Most Beautiful Places | collage: Moraine Lake, Oia on Santorini, Matterhorn | [Moraine Lake](https://commons.wikimedia.org/wiki/File:Moraine_Lake-Banff_NP.JPG); [Oia](https://commons.wikimedia.org/wiki/File:1000_Three_domes_of_Oia_in_Santorini_Photo_by_Giles_Laurent.jpg); [Matterhorn](https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_2021-10-17_Matterhorn_8726.jpg) | Tobias Alt; Giles Laurent; Roy Egloff | CC BY-SA 4.0 (all three) |
 | 8 | Seven Wonders | collage: Colosseum, Petra's Treasury, Christ the Redeemer | [Colosseum](https://commons.wikimedia.org/wiki/File:Rome_Colosseum_exterior_2.jpg); [Petra](https://commons.wikimedia.org/wiki/File:Al-Khazneh_(The_Treasury)_2,_Petra,_Jordan.jpg); [Christ the Redeemer](https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer-(Corcovado)_front_view.jpg) | Nicholas Hartmann; Vyacheslav Argenberg; Mucio Scorzelli | CC BY-SA 4.0; CC BY 4.0; CC BY-SA 4.0 |
 | 9 | Machu Picchu | Machu Picchu below Huayna Picchu | [Machu Picchu, June 2009](https://commons.wikimedia.org/wiki/File:80_-_Machu_Picchu_-_Juin_2009_-_edit.2.jpg) | Martin St-Amant | CC BY-SA 3.0 |
 | 10 | Eiffel Tower | the Eiffel Tower from the Trocadéro | [Eiffel tower from trocadero](https://commons.wikimedia.org/wiki/File:Eiffel_tower_from_trocadero.jpg) | NonOmnisMoriar | CC BY-SA 3.0 |
@@ -94,12 +94,13 @@ shared under the same license, and each part keeps its own credit.
 | 14 | Sagrada Familia | the Sagrada Família from Plaça de Gaudí | [Plaça de Gaudí, view on La Sagrada Família](https://commons.wikimedia.org/wiki/File:Barcelona_-_Pla%C3%A7a_de_Gaud%C3%AD_-_View_SW_on_La_Sagrada_Fam%C3%ADlia_-_Nativity_fa%C3%A7ade_I.jpg) | Txllxt TxllxT | CC BY-SA 4.0 |
 | 15 | Burj Khalifa | the Burj Khalifa over the Dubai skyline | [Burj Khalifa](https://commons.wikimedia.org/wiki/File:Burj_Khalifa_(16260269606).jpg) | Laika ac | CC BY-SA 2.0 |
 | 16 | 150 Most Famous Landmarks | collage: Statue of Liberty, Sydney Opera House, Golden Gate Bridge | [Statue of Liberty](https://commons.wikimedia.org/wiki/File:Statue_of_Liberty,_NY.jpg); [Sydney Opera House](https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_-_Dec_2008.jpg); [Golden Gate Bridge](https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Marshall%E2%80%99s_Beach,_March_2018.jpg) | William Warby; Diliff; Frank Schulenburg | CC BY 2.0; CC BY-SA 3.0; CC BY-SA 4.0 |
-| 17 | Most Photographed Landmarks | collage: Tower Bridge, Leaning Tower of Pisa, Neuschwanstein Castle | [Tower Bridge](https://commons.wikimedia.org/wiki/File:Tower_Bridge_London_Feb_2006.jpg); [Pisa](https://commons.wikimedia.org/wiki/File:The_Duomo_and_Tower_of_Pisa_at_sunrise.jpg); [Neuschwanstein](https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_2024.jpg) | Diliff; MHoser; Wilfredo Rodríguez | CC BY-SA 3.0; CC BY-SA 4.0; CC0 1.0 |
+| 17 | Most Photographed Landmarks | collage: Times Square, Eiffel Tower at sunrise, Big Ben | [Times Square](https://commons.wikimedia.org/wiki/File:Times_Square_at_night_20170313.jpg); [Eiffel Tower](https://commons.wikimedia.org/wiki/File:Tour_eiffel_at_sunrise_from_the_trocadero.jpg) (a different photo from #10); [Big Ben](https://commons.wikimedia.org/wiki/File:Big_Ben_in_the_June_evening.jpg) | Suicasmo; Tristan Nitot; Ввласенко | CC BY-SA 4.0; CC BY-SA 3.0; CC BY-SA 4.0 |
 
 Guides 3 to 17 are the published `city_guides` docs (ids in
-`KNOWN_GUIDES`). The landmarks in the five collages were chosen from each
-guide's title; check them against the guides' contents and swap any that
-isn't in its guide.
+`KNOWN_GUIDES`). Every collage landmark was checked against its guide's
+text on 2026-12-31 (Most Photographed Landmarks covers Times Square on its
+page 1, the Eiffel Tower on page 2 and Big Ben on page 22; Most Beautiful
+Places covers the Matterhorn).
 
 ### The topic fallback (a guide with no override)
 

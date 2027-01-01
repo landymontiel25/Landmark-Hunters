@@ -8291,9 +8291,6 @@ Left for the owner:
   the new title and `fileName` to `city_guides/g_e5f8172561bd0ed67d3d4139`.
   The app already shows the new title; the stored PDF's own download header
   keeps the old file name until the guide is republished.
-- The collage landmarks were chosen from the guides' titles (the guide texts
-  weren't read for this). Check each collage against its guide and swap any
-  landmark that isn't in it.
 - The PDFs' own first pages were not changed. No image license inside any PDF
   is recorded; the Abacos Expanded guide's Pelican Cays photo is a courtesy
   credit (not CC), Seven Wonders' credits have no authors, and 150 Most
