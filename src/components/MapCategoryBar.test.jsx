@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act, useState } from 'react';
 import { readFileSync } from 'node:fs';
-import MapCategoryBar, { passesMapCategories, zoomTarget, selectAllUsed, selectAllZoomSeen, shouldPlaySelectAllZoom, MAP_CATEGORIES_DEFAULT, ALL_HINT, MY_ITINERARY, itineraryChipLabel } from './MapCategoryBar';
+import MapCategoryBar, { passesMapCategories, zoomTarget, selectAllUsed, selectAllZoomSeen, shouldPlaySelectAllZoom, MAP_CATEGORIES_DEFAULT, ALL_HINT, MY_PLACES, PLACES_EMPTY, currentMapCategories } from './MapCategoryBar';
 import { PICKABLE_INTERESTS } from '../data/regions';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -276,96 +276,100 @@ describe('Select All, loud', () => {
   });
 });
 
-// My Itinerary (owner, 2026-12-31): the chip right after Select All, ahead
-// of every category; on, only the itinerary's stops show (MapExplore draws
-// them numbered). It's exclusive with Select All and the categories.
-describe('My Itinerary chip', () => {
-  function ItinHarness({ onValue, count, onAdd, start = null }) {
+// My Places (owner, 2027-01-01): the chip right after Select All, in
+// place of My Itinerary; on, only your own private places show
+// (MapExplore hides every landmark pin). It's exclusive with Select All and
+// the categories.
+describe('My Places chip', () => {
+  function PlacesHarness({ onValue, count, loading, start = null }) {
     const [v, setV] = useState(start);
     onValue(v);
-    return <MapCategoryBar value={v} onChange={setV} itineraryCount={count} onAddPlaces={onAdd} />;
+    return <MapCategoryBar value={v} onChange={setV} placesCount={count} placesLoading={loading} />;
   }
-  async function mountItin(count, { onAdd = null, start = null } = {}) {
+  async function mountPlaces(count, { start = null, loading = false } = {}) {
     let value;
     el = document.createElement('div');
     document.body.appendChild(el);
     root = createRoot(el);
-    await act(async () => root.render(<ItinHarness onValue={(v) => (value = v)} count={count} onAdd={onAdd} start={start} />));
+    await act(async () => root.render(<PlacesHarness onValue={(v) => (value = v)} count={count} loading={loading} start={start} />));
     return () => value;
   }
-  const itinChip = () => el.querySelector('.map-cat-chip.map-cat-itin');
+  const placesChip = () => el.querySelector('.map-cat-chip.map-cat-places');
 
-  it('is second in the bar: Select All, My Itinerary, then Art & Culture and the rest', async () => {
-    await mountItin(5);
+  it('is second in the bar, labelled My Places; there is no My Itinerary', async () => {
+    await mountPlaces(5);
     const chips = [...el.querySelectorAll('.map-cat-bar > .map-cat-chip')];
     expect(chips[0].textContent).toBe('Select All');
-    expect(chips[1]).toBe(itinChip());
-    expect(chips[1].textContent).toBe('My Itinerary');
-    expect(chips[2].getAttribute('aria-label')).toBe('Art & Culture');
+    expect(chips[1]).toBe(placesChip());
+    expect(chips[1].textContent).toBe('My Places');
+    expect(chips[1].getAttribute('aria-label')).toBeNull();
     expect(chips.slice(2).map((c) => c.getAttribute('aria-label'))).toEqual(PICKABLE_INTERESTS.map((i) => i.label));
-  });
-
-  it('names its stop count for VoiceOver', async () => {
-    await mountItin(5);
-    expect(itinChip().getAttribute('aria-label')).toBe('My Itinerary, 5 stops');
-    expect(itineraryChipLabel(1)).toBe('My Itinerary, 1 stop');
+    expect(el.textContent).not.toContain('My Itinerary');
+    expect(el.querySelector('.map-cat-itin')).toBeNull();
   });
 
   it('is exclusive: it turns Select All and the categories off, and each of them turns it off', async () => {
-    const value = await mountItin(3, { start: 'all' });
+    const value = await mountPlaces(3, { start: 'all' });
     const [a, b] = PICKABLE_INTERESTS;
-    await click(itinChip());
-    expect(value()).toBe(MY_ITINERARY);
-    expect([...el.querySelectorAll('.map-cat-chip.on')]).toEqual([itinChip()]);
-    expect(itinChip().getAttribute('aria-pressed')).toBe('true');
+    await click(placesChip());
+    expect(value()).toBe(MY_PLACES);
+    expect([...el.querySelectorAll('.map-cat-chip.on')]).toEqual([placesChip()]);
+    expect(placesChip().getAttribute('aria-pressed')).toBe('true');
     // A category narrows to just it, the way it does from Select All.
     await click(chip(b.label));
     expect(value()).toEqual([b.id]);
-    expect(itinChip().getAttribute('aria-pressed')).toBe('false');
+    expect(placesChip().getAttribute('aria-pressed')).toBe('false');
     await click(chip(a.label));
     expect(value()).toEqual([b.id, a.id]);
-    // From categories, My Itinerary replaces them all.
-    await click(itinChip());
-    expect(value()).toBe(MY_ITINERARY);
-    // Select All comes back as Select All.
+    await click(placesChip());
+    expect(value()).toBe(MY_PLACES);
     await click(selectAll());
     expect(value()).toBe('all');
-    expect([...el.querySelectorAll('.map-cat-chip.on')]).toEqual([selectAll()]);
-    // Tapping My Itinerary while it's on clears it, like Select All.
-    await click(itinChip());
-    await click(itinChip());
+    // Tapping My Places while it's on clears it, like Select All.
+    await click(placesChip());
+    await click(placesChip());
     expect(value()).toBeNull();
   });
 
   it('shows a check while on, so on is not color alone', async () => {
-    await mountItin(2);
-    const before = itinChip().innerHTML;
-    await click(itinChip());
-    expect(itinChip().innerHTML).not.toBe(before);
-    expect(itinChip().querySelector('svg path').getAttribute('d')).toBe('M5 12.5l4.5 4.5L19 7.5');
+    await mountPlaces(2);
+    const before = placesChip().innerHTML;
+    await click(placesChip());
+    expect(placesChip().innerHTML).not.toBe(before);
+    expect(placesChip().querySelector('svg path').getAttribute('d')).toBe('M5 12.5l4.5 4.5L19 7.5');
   });
 
-  it('with an empty itinerary, says so and offers Add places', async () => {
-    let added = 0;
-    await mountItin(0, { onAdd: () => (added += 1), start: MY_ITINERARY });
-    const note = el.querySelector('.map-cat-itin-empty');
+  it('with no places yet, says how to add one', async () => {
+    await mountPlaces(0, { start: MY_PLACES });
+    const note = el.querySelector('.map-cat-places-empty');
     expect(note).not.toBeNull();
     expect(note.getAttribute('role')).toBe('status');
-    expect(note.textContent).toContain('Your itinerary here is empty');
-    await click([...note.querySelectorAll('button')].find((b) => b.textContent === 'Add places'));
-    expect(added).toBe(1);
+    expect(note.textContent).toBe('No places yet \u2014 hold down on the map or tap + to add one.');
+    expect(PLACES_EMPTY).toBe(note.textContent);
   });
 
-  it('with stops, no empty note; hidden when the map gives no count', async () => {
-    await mountItin(4, { start: MY_ITINERARY });
-    expect(el.querySelector('.map-cat-itin-empty')).toBeNull();
+  it('no empty note while they load or with places; hidden for a guest (no count)', async () => {
+    await mountPlaces(0, { start: MY_PLACES, loading: true });
+    expect(el.querySelector('.map-cat-places-empty')).toBeNull();
     act(() => root.unmount());
     el.remove();
-    await mountItin(null);
-    expect(itinChip()).toBeNull();
+    await mountPlaces(4, { start: MY_PLACES });
+    expect(el.querySelector('.map-cat-places-empty')).toBeNull();
+    act(() => root.unmount());
+    el.remove();
+    await mountPlaces(null);
+    expect(placesChip()).toBeNull();
   });
 
-  it('no landmark passes the category check while it is on (the map draws its stops itself)', () => {
-    expect(passesMapCategories(MY_ITINERARY, { categories: ['history-culture'] })).toBe(false);
+  it('no landmark passes the category check while it is on (the map draws your places itself)', () => {
+    expect(passesMapCategories(MY_PLACES, { categories: ['history-culture'] })).toBe(false);
+  });
+
+  it("an old session's My Itinerary ('itinerary') opens on Select All; every other value stays", () => {
+    expect(currentMapCategories('itinerary')).toBe(MAP_CATEGORIES_DEFAULT);
+    expect(currentMapCategories(MY_PLACES)).toBe(MY_PLACES);
+    expect(currentMapCategories('all')).toBe('all');
+    expect(currentMapCategories(null)).toBeNull();
+    expect(currentMapCategories(['food'])).toEqual(['food']);
   });
 });

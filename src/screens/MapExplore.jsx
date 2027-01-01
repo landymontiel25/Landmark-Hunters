@@ -31,8 +31,7 @@ import { numberedStart, orderedStops } from '../lib/orderedStops';
 import { isAdmin } from '../lib/admins';
 import { useAdminMode } from '../lib/AdminModeContext';
 import { useLandmarkEdits } from '../lib/LandmarkEditsContext';
-import MapCategoryBar, { passesMapCategories, MAP_CATEGORIES_DEFAULT, MY_ITINERARY } from '../components/MapCategoryBar';
-import { useItineraryOrder, numberItinerary, myItineraryRegion } from '../lib/useItineraryOrder';
+import MapCategoryBar, { passesMapCategories, MAP_CATEGORIES_DEFAULT, MY_PLACES, currentMapCategories } from '../components/MapCategoryBar';
 import { setMapCardOpen, cardPanPadding } from '../lib/mapCardFocus';
 import { flyMap, mapAnimate } from '../lib/mapMotion';
 import LocateControl from '../components/LocateControl';
@@ -71,6 +70,8 @@ import OnboardingBanner from '../components/OnboardingBanner';
 import { useRatings } from '../lib/RatingsContext';
 import MapPicksOverlay from '../components/nearbyPicks/MapPicksOverlay';
 import PrivatePlacesLayer from '../components/PrivatePlacesLayer';
+import { usePrivatePlaces } from '../lib/usePrivatePlaces';
+import { kindOf, ownPrivatePins } from '../lib/privatePlaces';
 import { useGoogleTiles, googleTileUrl } from '../lib/googleTiles';
 import GoogleMapAttribution from '../components/GoogleMapAttribution';
 import MapPopupRating from '../components/ratings/MapPopupRating';
@@ -355,19 +356,103 @@ function InitialView({ coords, lastKnown, bounds, homeBounds, regionBounds, stop
   return null;
 }
 
-// Long-press on touch (and right-click on desktop) fires Leaflet's
-// 'contextmenu' event -- no separate gesture library needed to let someone
-// pin an exact spot that isn't one of the built-in landmarks.
-// Hidden for now (owner, 2026-10-29); flip back to true to bring it back.
-const SHOW_ADD_LANDMARK = false;
+// Hold a finger on the map (or right-click on a desktop) to drop a pin
+// there and add a landmark at that exact spot (owner, 2027-01-01), say a
+// building on a campus that isn't one of the built-in landmarks. Leaflet's
+// own long-press (its tapHold handler) only runs when the browser says
+// it's mobile Safari, and the app's iOS WebView never does, so a hold
+// never fired there: this timer does it on every touch screen. A hold is
+// HOLD_MS with the finger within HOLD_MOVE_PX of where it went down; a
+// drag, a pinch (a second finger) or a zoom cancels it, and a hold that
+// starts on a pin, a card or a control isn't one. Android also fires its
+// own contextmenu on a hold: one that comes right after a hold this
+// handler took is the same press, so it's ignored; and one that comes
+// first (some Android phones fire it before HOLD_MS) takes the press, so
+// the timer then skips it. One press, one pin.
+export const HOLD_MS = 500;
+const HOLD_MOVE_PX = 10;
+const HOLD_SKIP = '.leaflet-marker-icon, .leaflet-popup, .leaflet-control, button, a, input, select, textarea';
 
-function PinDropHandler({ onDrop, disabled }) {
-  useMapEvents({
-    contextmenu(e) {
-      if (disabled) return;
-      onDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
-    },
+export function PinDropHandler({ onDrop, disabled }) {
+  const map = useMap();
+  const latest = useRef({ onDrop, disabled });
+  useEffect(() => {
+    latest.current = { onDrop, disabled };
   });
+  useEffect(() => {
+    const el = map.getContainer();
+    let timer = null;
+    let start = null;
+    let held = false;
+    let lastHold = 0;
+    // The click a right-click or Android hold can send right after its
+    // contextmenu would close the new pin's card at once: swallowed.
+    let swallowUntil = 0;
+    const onClick = (e) => {
+      // Only a click on the map itself; the card's own buttons still work.
+      if (Date.now() >= swallowUntil || e.target?.closest?.(HOLD_SKIP)) return;
+      swallowUntil = 0;
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      e.preventDefault();
+    };
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = null;
+      start = null;
+    };
+    const onStart = (e) => {
+      cancel();
+      held = false;
+      if (latest.current.disabled || e.touches.length !== 1) return;
+      if (e.target?.closest?.(HOLD_SKIP)) return;
+      const t = e.touches[0];
+      start = { clientX: t.clientX, clientY: t.clientY };
+      timer = setTimeout(() => {
+        const at = map.containerPointToLatLng(map.mouseEventToContainerPoint(start));
+        cancel();
+        if (Date.now() - lastHold < 1000) return;
+        held = true;
+        lastHold = Date.now();
+        latest.current.onDrop({ lat: at.lat, lng: at.lng });
+      }, HOLD_MS);
+    };
+    const onMove = (e) => {
+      if (!start) return;
+      const t = e.touches[0];
+      if (e.touches.length !== 1 || Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) > HOLD_MOVE_PX) cancel();
+    };
+    const onEnd = (e) => {
+      cancel();
+      // The lift after a hold isn't a tap: no click reaches the map.
+      if (held && e.cancelable) e.preventDefault();
+      held = false;
+    };
+    const onContextMenu = (e) => {
+      if (latest.current.disabled || Date.now() - lastHold < 1000) return;
+      cancel();
+      lastHold = Date.now();
+      swallowUntil = Date.now() + 600;
+      latest.current.onDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
+    };
+    el.addEventListener('click', onClick, true);
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: true });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    map.on('zoomstart', cancel);
+    map.on('contextmenu', onContextMenu);
+    return () => {
+      cancel();
+      el.removeEventListener('click', onClick, true);
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+      map.off('zoomstart', cancel);
+      map.off('contextmenu', onContextMenu);
+    };
+  }, [map]);
   return null;
 }
 
@@ -1101,8 +1186,19 @@ export default function MapExplore({ experiments = false }) {
   // it used to open with none). null (nothing), 'all', or category ids.
   // Lasts while the app is open (switching tabs keeps it) and resets every
   // launch.
-  const [mapCatsRaw, setMapCats] = useSessionState('map.categories', MAP_CATEGORIES_DEFAULT);
+  const [mapCatsStored, setMapCats] = useSessionState('map.categories', MAP_CATEGORIES_DEFAULT);
+  // My Places (MapCategoryBar): only your own private places, no landmark
+  // pins. One subscription feeds the pins, the chip and search.
+  const { uid: placesUid, places: myPlaces, ready: myPlacesReady } = usePrivatePlaces();
+  const myPlacePins = useMemo(() => ownPrivatePins(myPlaces, placesUid), [myPlaces, placesUid]);
+  // A value this Map no longer has (My Itinerary, left 2027-01-01) opens on
+  // Select All, and so does My Places once nobody is signed in.
+  const mapCatsRaw = !placesUid && mapCatsStored === MY_PLACES ? MAP_CATEGORIES_DEFAULT : currentMapCategories(mapCatsStored);
+  useEffect(() => {
+    if (mapCatsRaw !== mapCatsStored) setMapCats(mapCatsRaw);
+  }, [mapCatsRaw, mapCatsStored, setMapCats]);
   const mapCats = useMemo(() => (Array.isArray(mapCatsRaw) ? normalizeCategories(mapCatsRaw) : mapCatsRaw), [mapCatsRaw]);
+  const placesOn = mapCats === MY_PLACES;
   // An area drawn on the map (the + dial's pencil, Zillow style): only the
   // landmarks inside it show until it is cleared. [lat, lng] points, or null.
   const [drawnArea, setDrawnArea] = useSessionState('map.drawnArea', null);
@@ -1159,7 +1255,14 @@ export default function MapExplore({ experiments = false }) {
   // pinpoint somewhere that isn't one of the built-in landmarks (e.g. a
   // specific building on a campus) and carry that exact location straight
   // into Add Landmark instead of having to re-find it there.
+  // A guest is asked to sign in instead (the popup's words).
   const [pinDrop, setPinDrop] = useState(null);
+  const dropPin = (at) => {
+    mapRef.current?.closePopup();
+    setDialOpen(false);
+    setSearchOpen(false);
+    setPinDrop(at);
+  };
   // Tapping a landmark draws its radius bubble (src/lib/landmarkBubble.js).
   const [bubble, setBubble] = useState(null); // { key, lat, lng, radius }
 
@@ -1203,28 +1306,12 @@ export default function MapExplore({ experiments = false }) {
   const customLandmarksRef = useRef(customLandmarks);
   customLandmarksRef.current = customLandmarks;
 
-  // My Itinerary (MapCategoryBar): only your itinerary's stops for the
-  // city, numbered in the Itinerary screen's own visit order
-  // (lib/useItineraryOrder.js, the same hook that screen orders its list
-  // with), so pin 3 here is stop 3 there.
-  const itinOn = mapCats === MY_ITINERARY;
-  const itinRegion = getRegion(myItineraryRegion(trip, { mapFocus, coords }));
-  const itinOrder = useItineraryOrder({ region: itinRegion, trip, coords, customLms: customLandmarks, geocode: itinOn });
-  const itinNumbered = numberItinerary(itinOrder.stopStart, itinOrder.route);
-  const itinStart = itinNumbered.offset && !itinNumbered.entries[0].pending ? itinNumbered.entries[0] : null;
-  const itinStops = itinNumbered.entries.filter((e) => e.kind === 'stop' && Number.isFinite(e.stop.lat) && Number.isFinite(e.stop.lng));
-  const itinKeys = new Set(itinOrder.selectedLandmarks.map((l) => `${l.regionId}/${l.id}`));
   const inDrawn = (p) => !drawnShape || inArea(p.lat, p.lng, drawnShape);
-  // Shown in My Itinerary: the stops (and an entered start) inside a drawn
-  // area, if there is one. Their numbers stay the list's.
-  const itinShownStops = itinStops.filter((e) => inDrawn(e.stop));
-  const itinShownStart = itinStart && inDrawn(itinStart) ? itinStart : null;
-  const itinFan = fanOutStops([...(itinShownStart ? [itinShownStart] : []), ...itinShownStops.map((e) => e.stop)]);
-  // Framed once each time My Itinerary is picked (not on a return to the
-  // Map with it already on, which keeps where you were).
-  const [itinFitKey, setItinFitKey] = useState(0);
+  // Framed once each time My Places is picked (not on a return to the Map
+  // with it already on, which keeps where you were).
+  const [placesFitKey, setPlacesFitKey] = useState(0);
   const pickMapCats = (v) => {
-    if (v === MY_ITINERARY && mapCats !== MY_ITINERARY) setItinFitKey((k) => k + 1);
+    if (v === MY_PLACES && mapCats !== MY_PLACES) setPlacesFitKey((k) => k + 1);
     setMapCats(v);
   };
 
@@ -1238,7 +1325,8 @@ export default function MapExplore({ experiments = false }) {
     if (!p) return false;
     if (mapCats == null) return true;
     const key = p.regionId && p.id ? `${p.regionId}/${p.id}` : null;
-    if (itinOn) return !!key && itinKeys.has(key) && inDrawn(p);
+    // My Places shows your places only: no landmark, city or web place.
+    if (placesOn) return false;
     const lm = key ? catalogLandmark(p.regionId, p.id) : null;
     const custom = key && !lm ? customLandmarks.find((c) => c.region === p.regionId && c.id === p.id) : null;
     const l = lm || (custom ? { ...custom, categories: custom.categories || [] } : null);
@@ -1359,11 +1447,6 @@ export default function MapExplore({ experiments = false }) {
     (!searchAt || searchFocus.cats === mapCatsRaw || highlightPasses({ regionId: searchAt[1], id: searchAt[2], lat: searchFocus.lat, lng: searchFocus.lng }));
   // A pin's radius bubble goes with its pin when the bar hides it.
   useEffect(() => setBubble(null), [mapCats]);
-  // My Itinerary with no stops: Add places opens Landmarks on the city.
-  const addItineraryPlaces = () => {
-    const city = itinRegion?.id || mapFocus || trip.activeRegion || null;
-    navigate('/landmarks', city ? { state: { city } } : undefined);
-  };
   const [catNudge, setCatNudge] = useState(0);
 
   // The city you actively opened this session (list / detail / itinerary). The
@@ -1487,10 +1570,25 @@ export default function MapExplore({ experiments = false }) {
     // above the many landmarks whose names start with it.
     const exact = (name) => name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === term.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const placeMatches = SEARCHABLE_PLACES.map((p) => ({ ...p, score: searchScore(p.name, '', term) + (exact(p.name) ? 20 : 0) })).filter((p) => p.score > 0);
+    // Your own My Places, by name (only yours: myPlacePins). Picking one
+    // pans to its pin; it never goes to the server's smart search.
+    const privateMatches = myPlacePins
+      .map((p) => ({ p, score: searchScore(p.name, '', term) }))
+      .filter((x) => x.score > 0)
+      .map(({ p, score }) => ({
+        id: `private-${p.id}`,
+        private: true,
+        name: p.name,
+        sub: `My Places \u00B7 ${kindOf(p.kind).label}`,
+        lat: p.lat,
+        lng: p.lng,
+        zoom: 17,
+        score: score + near(p.lat, p.lng),
+      }));
     // Best match first -- a name match beats a word buried in a description.
-    return [...landmarkMatches, ...customMatches, ...placeMatches].sort((a, b) => b.score - a.score).slice(0, 8);
+    return [...landmarkMatches, ...customMatches, ...privateMatches, ...placeMatches].sort((a, b) => b.score - a.score).slice(0, 8);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- packsVersion: imported places join ALL_LANDMARKS in place
-  }, [searchTerm, savedOverrides, customLandmarks, coords, lastKnown, packsVersion]);
+  }, [searchTerm, savedOverrides, customLandmarks, myPlacePins, coords, lastKnown, packsVersion]);
 
   // AI fallback when the word search finds little: catalog on the server,
   // custom landmarks sent along.
@@ -1526,6 +1624,15 @@ export default function MapExplore({ experiments = false }) {
 
   const selectSearchResult = (result) => {
     recentSearches.add(searchTerm);
+    if (result.private) {
+      // One of your places: its own pin is the highlight (no gold landmark pin).
+      setSearchFocus(null);
+      setSearchOpen(false);
+      setSearchTerm('');
+      setAreaFlash(null);
+      flyMap(mapRef.current, [result.lat, result.lng], result.zoom);
+      return;
+    }
     setSearchFocus({ ...result, cats: mapCatsRaw });
     setSearchOpen(false);
     setSearchTerm('');
@@ -1907,6 +2014,8 @@ export default function MapExplore({ experiments = false }) {
           zoomControl={false}
           attributionControl={false}
           scrollWheelZoom
+          // PinDropHandler does the long-press itself, on every touch screen.
+          tapHold={false}
           closePopupOnClick={false}
           style={{ height: '100%', width: '100%' }}
         >
@@ -1926,7 +2035,7 @@ export default function MapExplore({ experiments = false }) {
           />
           {!placingPin && <LocateControl coords={coords} radiusMiles={radiusMiles} zoomFor={zoomForRadiusMiles} locationOff={!!geoError} onRetry={refreshGeo} />}
           <AttributionControl position="bottomright" prefix={false} />
-          {SHOW_ADD_LANDMARK && <PinDropHandler onDrop={setPinDrop} disabled={placingPin} />}
+          <PinDropHandler onDrop={dropPin} disabled={placingPin || drawMode || !!nav || !!tripRoute} />
           {googleMap ? (
             <>
               {/* Google satellite imagery with Google's labels (one layer). */}
@@ -2103,15 +2212,18 @@ export default function MapExplore({ experiments = false }) {
             </>
           )}
           {/* My Places: your own private places, never anyone else's. */}
-          <PrivatePlacesLayer />
-          {/* Where you are. While a trip's or My Itinerary's numbers show
+          <PrivatePlacesLayer uid={placesUid} places={myPlacePins} />
+          {placesOn && placesFitKey > 0 && myPlacePins.length > 0 && (
+            <FitTripRoute key={`places-${placesFitKey}`} points={myPlacePins.map((p) => [p.lat, p.lng])} />
+          )}
+          {/* Where you are. While a trip's numbers show
               (owner, 2027-01-01) it's above every numbered stop pin, in its
               own pane over the marker pane (lib/userDot.js), and takes no
               taps, so a stop pin under it still opens. On the plain Map it
               stays in the marker pane with its "You are here" card, so it
               never covers a landmark pin's tap. */}
           {coords &&
-            (orderedTrip || navTrip || itinOn ? (
+            (orderedTrip || navTrip ? (
               <Pane name={USER_DOT_PANE} style={{ zIndex: USER_DOT_PANE_Z }}>
                 <Marker position={[coords.lat, coords.lng]} icon={userIcon} pane={USER_DOT_PANE} interactive={false} keyboard={false} />
               </Pane>
@@ -2182,6 +2294,8 @@ export default function MapExplore({ experiments = false }) {
           )}
           {pinDrop && (
             <Marker
+              // A new drop is a new marker, so its card opens again.
+              key={`drop-${pinDrop.lat},${pinDrop.lng}`}
               position={[pinDrop.lat, pinDrop.lng]}
               icon={focusIcon}
               zIndexOffset={1000}
@@ -2191,20 +2305,36 @@ export default function MapExplore({ experiments = false }) {
               }}
             >
               <Popup>
-                <div className="map-popup">
-                  <h4 style={{ marginTop: 0 }}>Add a landmark here?</h4>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => navigate('/add-landmark', { state: pinDrop })}
-                    >
-                      {'\u{2795}'} Add Landmark
-                    </button>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPinDrop(null)}>
-                      Cancel
-                    </button>
-                  </div>
+                <div className="map-popup map-drop-popup">
+                  {user ? (
+                    <>
+                      <h4 style={{ marginTop: 0 }}>Add a landmark here?</h4>
+                      <div className="map-drop-actions">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => navigate('/add-landmark', { state: { lat: pinDrop.lat, lng: pinDrop.lng } })}
+                        >
+                          Add a landmark
+                        </button>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPinDrop(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h4 style={{ marginTop: 0 }}>Sign in to add a landmark here.</h4>
+                      <div className="map-drop-actions">
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/profile')}>
+                          Sign in
+                        </button>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPinDrop(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </Popup>
             </Marker>
@@ -2212,47 +2342,7 @@ export default function MapExplore({ experiments = false }) {
           {/* During an itinerary trip (Start Trip) or a group trip's route,
               only that trip's numbered stops show; every other place comes
               back when the trip ends or is closed. */}
-          {/* My Itinerary: only its stops, numbered in the Itinerary
-              screen's order. Not clustered: each number stays readable. */}
-          {itinOn && !navTrip && !orderedTrip && (
-            <>
-              {itinFitKey > 0 && (
-                <FitTripRoute
-                  key={`itin-${itinFitKey}`}
-                  points={[...(itinShownStart ? [[itinShownStart.lat, itinShownStart.lng]] : []), ...itinShownStops.map((e) => [e.stop.lat, e.stop.lng])]}
-                />
-              )}
-              {itinShownStart && (
-                <Marker
-                  position={[itinShownStart.lat, itinShownStart.lng]}
-                  icon={tripStopIcon(itinShownStart.n, false, itinFan[0])}
-                  zIndexOffset={950}
-                  interactive={false}
-                  title={`${itinShownStart.n}. ${itinShownStart.name}`}
-                />
-              )}
-              {itinShownStops.map((e, i) => {
-                const st = e.stop;
-                const lm = st.external ? null : st;
-                return (
-                  <Marker
-                    key={`itin-${st.regionId}-${st.id}`}
-                    position={[st.lat, st.lng]}
-                    icon={tripStopIcon(e.n, !st.external && !!claimedMap[st.id], itinFan[i + (itinShownStart ? 1 : 0)])}
-                    zIndexOffset={900}
-                    title={`${e.n}. ${st.name}`}
-                  >
-                    <PinPopup
-                      name={`${e.n}. ${st.name}`}
-                      landmark={lm}
-                      onOpen={lm ? (ev) => openFromMap(`/landmarks/${st.regionId}/${st.id}`, undefined, popupPhoto(ev)) : undefined}
-                    />
-                  </Marker>
-                );
-              })}
-            </>
-          )}
-          {!navTrip && !orderedTrip && !itinOn && (
+          {!navTrip && !orderedTrip && !placesOn && (
             <MarkerClusterGroup
               chunkedLoading
               maxClusterRadius={55}
@@ -2383,17 +2473,18 @@ export default function MapExplore({ experiments = false }) {
 
       {!placingPin && !drawMode && (
         <>
-          <button type="button" className="map-search-btn ap-search-pill" title="Search landmarks" aria-label={searchOpen ? "Close search" : "Search landmarks"} aria-expanded={searchOpen} onClick={toggleSearch}>
+          <button type="button" className="map-search-btn ap-search-pill" title="Search landmarks or places" aria-label={searchOpen ? 'Close search' : 'Search landmarks or places'} aria-expanded={searchOpen} onClick={toggleSearch}>
             <span className="ap-search-glyph" aria-hidden="true">{searchOpen ? '\u{2715}' : '\u{1F50D}'}</span>
-            <span className="ap-search-label">{searchOpen ? 'Close' : 'Search landmarks'}</span>
+            <span className="ap-search-label">{searchOpen ? 'Close' : 'Search landmarks or places'}</span>
           </button>
-          {/* The + opens a small dial: add a landmark, or draw an area. */}
+          {/* The + opens a small dial with exactly two choices: draw an
+              area, or add a landmark (the crosshair, then Done). */}
           <button
             type="button"
             className={`map-search-btn map-add-btn ${dialOpen ? 'open' : ''}`}
             style={{ top: 'calc(var(--header-h) + 64px)' }}
-            title={SHOW_ADD_LANDMARK ? 'Add a landmark or draw an area' : 'Draw an area'}
-            aria-label={dialOpen ? 'Close' : SHOW_ADD_LANDMARK ? 'Add a landmark or draw an area' : 'Draw an area'}
+            title="Draw an area or add a landmark"
+            aria-label={dialOpen ? 'Close' : 'Draw an area or add a landmark'}
             aria-expanded={dialOpen}
             onClick={() => setDialOpen((o) => !o)}
           >
@@ -2401,20 +2492,6 @@ export default function MapExplore({ experiments = false }) {
           </button>
           {dialOpen && (
             <div className="map-dial" style={{ top: 'calc(var(--header-h) + 64px)' }} role="menu">
-              {SHOW_ADD_LANDMARK && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="map-dial-btn"
-                  onClick={() => {
-                    setDialOpen(false);
-                    startPlacingPin();
-                  }}
-                >
-                  <span className="map-dial-icon" aria-hidden="true">{'\u{2795}'}</span>
-                  <span className="map-dial-label">Add a landmark</span>
-                </button>
-              )}
               <button
                 type="button"
                 role="menuitem"
@@ -2426,13 +2503,25 @@ export default function MapExplore({ experiments = false }) {
                 }}
               >
                 <span className="map-dial-icon" aria-hidden="true">{'\u{270F}\u{FE0F}'}</span>
-                <span className="map-dial-label">{drawnArea ? 'Redraw the area' : 'Draw an area'}</span>
+                <span className="map-dial-label">Draw an area</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="map-dial-btn"
+                onClick={() => {
+                  setDialOpen(false);
+                  startPlacingPin();
+                }}
+              >
+                <span className="map-dial-icon" aria-hidden="true">{'\u{1F4CD}'}</span>
+                <span className="map-dial-label">Add a landmark</span>
               </button>
             </div>
           )}
           {/* Signed in, the bar sits in the picks sheet instead (owner,
               2026-11-08), and the "Pick what to see" hint is gone. */}
-          {!picksReady && !searchOpen && !drawMode && <MapCategoryBar value={mapCats} onChange={pickMapCats} urgent={catUrgent} nudge={catNudge} itineraryCount={itinNumbered.count} onAddPlaces={addItineraryPlaces} />}
+          {!picksReady && !searchOpen && !drawMode && <MapCategoryBar value={mapCats} onChange={pickMapCats} urgent={catUrgent} nudge={catNudge} placesCount={placesUid ? myPlacePins.length : null} placesLoading={!myPlacesReady} />}
           {drawnArea && !drawMode && (
             <button
               type="button"
@@ -2452,13 +2541,13 @@ export default function MapExplore({ experiments = false }) {
               <input
                 type="search"
                 name="map-search"
-                aria-label="Search landmarks, states, countries"
+                aria-label="Search landmarks or places"
                 autoComplete="off"
                 enterKeyHint="search"
                 autoFocus
                 ref={searchInputRef}
                 className="map-search-input"
-                placeholder={'\u{1F50D} Search landmarks, states, countries…'}
+                placeholder="Search landmarks or places."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => {
@@ -2580,7 +2669,7 @@ export default function MapExplore({ experiments = false }) {
       {picksReady && (
         <MapPicksOverlay
           showRefresh
-          topSlot={<MapCategoryBar value={mapCats} onChange={pickMapCats} className="map-cat-bar-sheet" urgent={catUrgent} nudge={catNudge} itineraryCount={itinNumbered.count} onAddPlaces={addItineraryPlaces} />}
+          topSlot={<MapCategoryBar value={mapCats} onChange={pickMapCats} className="map-cat-bar-sheet" urgent={catUrgent} nudge={catNudge} placesCount={placesUid ? myPlacePins.length : null} placesLoading={!myPlacesReady} />}
           mapDistance={radiusOption}
           onMapDistance={chooseRadius}
           distanceOptions={ZOOM_RADIUS_OPTIONS}

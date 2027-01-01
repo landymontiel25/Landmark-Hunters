@@ -124,3 +124,93 @@
   gap: 8px;
   margin-top: 12px;
 }
+/* A row's head: the photo thumbnail, the name (or the inline rename) and
+   its Rename pill. */
+.mp-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.mp-row-title {
+  flex: 1;
+  min-width: 0;
+}
+.mp-thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--nl-surface, #f5f5f5);
+}
+.mp-rename-btn {
+  flex: none;
+  min-height: 44px;
+}
+.mp-rename {
+  display: grid;
+  gap: 8px;
+}
+.mp-rename .mp-actions {
+  margin-top: 0;
+}
+.mp-actions .btn-sm {
+  min-height: 44px;
+}
+.mp-my-note {
+  font-style: italic;
+}
+.mp-shared-with {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nl-line, #ebebeb);
+}
+.mp-people {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.mp-people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.mp-people .btn-sm {
+  min-height: 44px;
+}
+.mp-live {
+  margin-bottom: 12px;
+}
+.mp-pin-link {
+  margin-top: 12px;
+  min-height: 44px;
+}
+.mp-trip-list {
+  display: grid;
+  gap: 8px;
+}
+.mp-trip-list .btn {
+  min-height: 44px;
+}
+/* A group trip's private stop (components/PrivateGroupStop.jsx). */
+.mp-group-stop {
+  margin-bottom: 12px;
+}
+.mp-link-btn,
+.mp-thumb-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  min-height: 44px;
+  cursor: pointer;
+}
+.mp-thumb-btn {
+  flex: none;
+  min-width: 56px;
+}

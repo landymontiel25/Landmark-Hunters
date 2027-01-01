@@ -11,6 +11,7 @@ import { factBullets } from '../lib/factBullets';
 import { missionOf } from '../lib/missions';
 import { TargetIcon } from './HeadingIcons';
 import { safeHref } from '../lib/safeHref';
+import { privacyLine } from '../lib/privatePlaces';
 
 // One stop on an itinerary (owner, 2026-11-14, 2026-11-15). In this order:
 // a big photo; the name with Google's line under it ("⭐ 4.6 (2,340 reviews)
@@ -88,7 +89,7 @@ export default function StopCard({ stop, visited, photo, onOpen, onDirectionsInA
       {/* One of My Places: said in words, not by color alone. */}
       {stop.private && (
         <p className="it-stop-private">
-          <span aria-hidden="true">{'\u{1F512}'} </span>Private place. Only you see it.
+          <span aria-hidden="true">{'\u{1F512}'} </span>{privacyLine(stop)}
         </p>
       )}
       <div className="it-stop-actions">

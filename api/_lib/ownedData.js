@@ -76,8 +76,9 @@ export const PHOTO_FOLDERS = ['checkin_photos', 'review_photos', 'landmark_photo
 // (api/account-export.js); guide_uploads is a PDF dropped in the Test tab's
 // PDF DROPPER and not yet published or discarded (owner, 2026-12-25;
 // docs/guides.md). A published guide (guides/{cityId}/) is the app's, not
-// the uploader's, and stays.
-export const UID_FOLDERS = ['account_exports', 'guide_uploads'];
+// the uploader's, and stays. private_place_photos/{uid}/{placeId}/ holds
+// the photos on their My Places (privatePlaces.js).
+export const UID_FOLDERS = ['account_exports', 'guide_uploads', 'private_place_photos'];
 
 export const OWNED_DATA = { BY_ID, BY_FIELD, BY_ID_PREFIX, PHOTO_FOLDERS, UID_FOLDERS };
 

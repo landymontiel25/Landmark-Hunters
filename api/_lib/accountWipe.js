@@ -158,6 +158,14 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
     for (const d of invited) await d.ref.update({ invitedUids: FieldValue.arrayRemove(uid), [`invitedNames.${uid}`]: FieldValue.delete() });
     return trips.length + invited.length;
   });
+  // My Places other people shared with you (their sharedWith): you come
+  // off each list (the sharedWith collection group index,
+  // firestore.indexes.json). Your own places go with users/{uid} below.
+  await step('private_places_shared', async () => {
+    const shared = (await db.collectionGroup('private_places').where('sharedWith', 'array-contains', uid).get()).docs;
+    for (const d of shared) await d.ref.update({ sharedWith: FieldValue.arrayRemove(uid), tripSharedWith: FieldValue.arrayRemove(uid) });
+    return shared.length;
+  });
   await step('custom_landmarks', async () => {
     const mine = await docsWhere(db, 'custom_landmarks', 'createdBy', '==', uid);
     for (const d of mine) photoUrls.push(...(Array.isArray(d.data().images) ? d.data().images : []));

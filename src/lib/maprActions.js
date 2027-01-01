@@ -12,7 +12,7 @@ import {
 import { findUserByUsername, isFriend } from './friends';
 import { allTripLabels, autoTripName, autoTripNameFor, groupTripName } from './tripNames';
 import { friendlyError } from './friendlyError';
-import { createLandmarkFromPlace } from './placeLandmarks';
+import { addPrivatePlaceAtPin } from './privatePlaces';
 import { searchPlaces, getPlaceDetails, makeSessionToken } from './places';
 import { claimGroupItineraryBonus, claimSoloItineraryBonus, MIN_ITINERARY_STOPS } from './itineraryBonus';
 import { celebrateItinerary } from './achievements';
@@ -378,6 +378,10 @@ async function addMember(action, ctx) {
 // a new itinerary. Re-resolves on the confirm step too rather than caching
 // across the round trip -- simpler, and the traveler hasn't moved in the
 // few seconds since.
+// Added landmarks are private (owner, 2027-01-01): it is saved to the
+// traveler's My Places at that point (addPrivatePlaceAtPin, source 'pin',
+// which folds it into a place of theirs with the same name right there),
+// never a public custom landmark. No points, no check-in.
 async function createLandmarkHere(action, ctx) {
   if (!ctx.user) return { ok: false, text: 'Sign in first — adding a landmark needs an account.' };
   if (!ctx.coords) return { ok: false, text: "I don't have your location yet — turn on location and try again." };
@@ -412,15 +416,11 @@ async function createLandmarkHere(action, ctx) {
     };
   }
 
-  const created = await createLandmarkFromPlace({
-    details: { primary: resolved.name, lat: resolved.lat, lng: resolved.lng },
-    fallbackName: resolved.name,
-    user: ctx.user,
-  });
+  const id = await addPrivatePlaceAtPin(ctx.user.uid, { name: resolved.name, lat: resolved.lat, lng: resolved.lng, address: resolved.address || '' });
   return {
     ok: true,
-    text: `Added ${created.name} as a new landmark -- you can rate it, check in, and comment on it now.`,
-    link: { to: `/landmarks/${created.regionId}/${created.id}` },
+    text: `Saved ${resolved.name} to My Places. It's private: only you can see it unless you share it, and it doesn't earn points.`,
+    link: { to: `/my-places?place=${encodeURIComponent(id)}` },
   };
 }
 

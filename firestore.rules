@@ -897,44 +897,98 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 200;
     }
     // My Places (src/lib/privatePlaces.js): places only this user sees (a
-    // hotel, a restaurant, a hidden gem). Owner-only in every direction, like
-    // favorites (a guest keeps its own too); never a landmark, never on
-    // anyone else's map or a leaderboard. Created whole; afterwards the name,
-    // kind, note, rating and private visits can change, never the point, the
-    // address it was found at, where it came from or who shared it.
+    // hotel, a restaurant, a hidden gem), unless they share one. Only the
+    // creator (the uid in the path) writes; a guest keeps its own too, like
+    // favorites. Never a landmark, never on a leaderboard or in check-ins.
+    // Created whole; afterwards the name, description, kind, note, photo,
+    // the exact pin (lat, lng and its address label), rating, private
+    // visits and who it's shared with can change, never where it came
+    // from, who shared it or when it was made.
+    //
+    // Sharing (2027-01-01): sharedWith lists up to 50 other uids who may
+    // read the doc (never write it) while listed, also through a
+    // collection group query on sharedWith (the match below). Not from a
+    // guest (a guest is never public). Your own copy of someone's place has
+    // the id sv_{theirUid}_{placeId}, the same as its sharedFrom, so it
+    // can't be saved twice. tripSharedWith: the part of sharedWith that has
+    // it only through a group trip stop (the creator's client takes them
+    // off when they leave; a rule can't). sharedWith isn't limited to
+    // friends or trip members here (rules can't loop over it): a
+    // recipient's client shows only friends' and trip co-members' places,
+    // never a blocked person's (privatePlaces.allowedSharedRows).
     function privatePlaceKind(k) {
-      return k in ['hotel', 'restaurant', 'bar', 'hidden-gem', 'other'];
+      return k in ['hotel', 'restaurant', 'cafe', 'bar', 'nightlife', 'attraction', 'art-culture', 'nature', 'shopping', 'hidden-gem', 'other'];
     }
-    function privatePlaceEditableOk(d) {
+    function privatePlaceEditableOk(d, uid, placeId) {
+      let photoURL = d.get('photoURL', null);
+      let photoPath = d.get('photoPath', null);
+      let sharedWith = d.get('sharedWith', []);
+      let tripSharedWith = d.get('tripSharedWith', []);
+      let localEdits = d.get('localEdits', []);
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 120 && plainText(d.name)
         && privatePlaceKind(d.kind)
         && d.note is string && d.note.size() <= 500 && plainText(d.note)
+        && (!('description' in d) || (d.description is string && d.description.size() <= 1000 && plainText(d.description)))
+        && (photoURL == null || (photoURL is string && photoURL.size() <= 2000 && photoURL.matches('https://firebasestorage[.]googleapis[.]com/.*')))
+        && (photoPath == null || (photoPath is string && photoPath.size() <= 400
+            && photoPath.matches('private_place_photos/' + uid + '/' + placeId + '/[A-Za-z0-9_-]{1,80}[.]jpg')))
+        && d.lat is number && d.lat >= -90 && d.lat <= 90
+        && d.lng is number && d.lng >= -180 && d.lng <= 180
+        && d.address is string && d.address.size() <= 300 && plainText(d.address)
         && (d.myRating == null || (d.myRating is int && d.myRating >= 1 && d.myRating <= 5))
         && d.visits is list && d.visits.size() <= 200
+        && sharedWith is list && sharedWith.size() <= 50 && !(uid in sharedWith)
+        && tripSharedWith is list && tripSharedWith.size() <= 50 && sharedWith.hasAll(tripSharedWith)
+        // On a saved copy: which parts you changed yourself, so refreshing
+        // it from the creator leaves them (privatePlaces.saveSharedPlace).
+        && localEdits is list && localEdits.size() <= 6
+        && localEdits.hasOnly(['name', 'kind', 'description', 'note', 'pin', 'photo'])
         && d.updatedAt == request.time;
     }
+    // A change to who it's shared with: not from a guest.
+    function privatePlaceSharingOk() {
+      return request.resource.data.get('sharedWith', []) == resource.data.get('sharedWith', []) || !isGuest();
+    }
+    function privatePlaceReader(uid) {
+      return request.auth != null
+        && (request.auth.uid == uid || request.auth.uid in resource.data.get('sharedWith', []));
+    }
     match /users/{uid}/private_places/{placeId} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow read: if privatePlaceReader(uid);
+      allow delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
-        && placeId.matches('^[A-Za-z0-9_-]{1,64}$')
-        && request.resource.data.keys().hasOnly(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'myRating', 'visits', 'sharedFrom', 'createdAt', 'updatedAt'])
+        && placeId.matches('^[A-Za-z0-9_-]{1,200}$')
+        && request.resource.data.keys().hasOnly(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'myRating', 'visits', 'sharedWith', 'tripSharedWith', 'sharedFrom', 'createdAt', 'updatedAt'])
         && request.resource.data.keys().hasAll(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'myRating', 'visits', 'createdAt', 'updatedAt'])
-        && privatePlaceEditableOk(request.resource.data)
-        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
-        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
-        && request.resource.data.address is string && request.resource.data.address.size() <= 300 && plainText(request.resource.data.address)
-        && request.resource.data.source in ['gps', 'address', 'shared']
+        && privatePlaceEditableOk(request.resource.data, uid, placeId)
+        && (request.resource.data.get('sharedWith', []).size() == 0 || !isGuest())
+        && request.resource.data.source in ['gps', 'address', 'shared', 'pin']
         && (!('sharedFrom' in request.resource.data)
             || (request.resource.data.source == 'shared'
                 && request.resource.data.sharedFrom is map
-                && request.resource.data.sharedFrom.keys().hasOnly(['uid', 'name'])
+                && request.resource.data.sharedFrom.keys().hasOnly(['uid', 'name', 'placeId'])
                 && request.resource.data.sharedFrom.uid is string && request.resource.data.sharedFrom.uid.size() <= 128
                 && request.resource.data.sharedFrom.name is string && request.resource.data.sharedFrom.name.size() <= 80
-                && plainText(request.resource.data.sharedFrom.name)))
+                && plainText(request.resource.data.sharedFrom.name)
+                && (!('placeId' in request.resource.data.sharedFrom)
+                    || (request.resource.data.sharedFrom.placeId is string
+                        && request.resource.data.sharedFrom.placeId.matches('^[A-Za-z0-9_-]{1,200}$')))))
+        // A copy's id is its origin: sv_{sharer}_{their placeId}, and only a copy has one.
+        && (!placeId.matches('^sv_.*')
+            || (request.resource.data.get('sharedFrom', null) != null
+                && 'placeId' in request.resource.data.sharedFrom
+                && placeId == 'sv_' + request.resource.data.sharedFrom.uid + '_' + request.resource.data.sharedFrom.placeId))
         && request.resource.data.createdAt == request.time;
       allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'myRating', 'visits', 'updatedAt'])
-        && privatePlaceEditableOk(request.resource.data);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'lat', 'lng', 'address', 'myRating', 'visits', 'sharedWith', 'tripSharedWith', 'localEdits', 'updatedAt'])
+        && privatePlaceEditableOk(request.resource.data, uid, placeId)
+        && privatePlaceSharingOk();
+    }
+    // Places shared with you, found with a collection group query
+    // (subscribeSharedWithMe: where sharedWith array-contains your uid;
+    // the index is in firestore.indexes.json). Read only.
+    match /{path=**}/private_places/{placeId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.get('sharedWith', []);
     }
     // What this user reported (src/lib/myReports.js), so Settings can list it.
     // Owner-only in every direction; create and delete only. Nothing here
@@ -1992,6 +2046,30 @@ service cloud.firestore {
             && d.memberUids == resource.data.memberUids)
         );
     }
+    // A private stop (one of the adder's own My Places, groupTrips.js
+    // addPrivateGroupStop) has a fixed shape, only its creator adds it, and
+    // every other member can already read the place (its sharedWith, in the
+    // same write). A member adds one place at a time (addGroupPlace); rules
+    // can't look inside a longer list, so a bigger add is refused.
+    function groupPrivateStopOk(p) {
+      return p.keys().hasOnly(['id', 'private', 'ownerUid', 'placeId', 'name', 'lat', 'lng', 'kind'])
+        && p.keys().hasAll(['id', 'private', 'ownerUid', 'placeId', 'name', 'lat', 'lng', 'kind'])
+        && p.ownerUid == request.auth.uid
+        && p.placeId is string && p.placeId.matches('^[A-Za-z0-9_-]{1,200}$')
+        && p.id == 'private:' + p.ownerUid + ':' + p.placeId
+        && p.name is string && p.name.size() >= 1 && p.name.size() <= 120 && plainText(p.name)
+        && p.lat is number && p.lat >= -90 && p.lat <= 90
+        && p.lng is number && p.lng >= -180 && p.lng <= 180
+        && privatePlaceKind(p.kind)
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/private_places/$(p.placeId)).data
+             .get('sharedWith', []).hasAll(request.resource.data.memberUids.removeAll([request.auth.uid]));
+    }
+    function groupPlacesAddOk() {
+      let added = request.resource.data.get('places', []).removeAll(resource.data.get('places', []));
+      return added.size() == 0
+        || (added.size() == 1
+            && (!(added[0] is map) || added[0].get('private', false) != true || groupPrivateStopOk(added[0])));
+    }
     function groupTripFieldsOk() {
       let d = request.resource.data;
       // A new or changed name must be plain text; an old trip whose name
@@ -2036,7 +2114,8 @@ service cloud.firestore {
         && (
           // Any member: edit the shared lists or rename the trip.
           (request.auth.uid in resource.data.memberUids
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['landmarkIds', 'places', 'name']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['landmarkIds', 'places', 'name'])
+            && groupPlacesAddOk())
           // Any member: invite one friend at a time.
           || (request.auth.uid in resource.data.memberUids
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitedUids', 'invitedNames'])
@@ -2482,11 +2561,13 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/blocks/$(d.uid + '_' + request.auth.uid))
         && legacyGroupInviteText(d.message, trip);
     }
-    // A shared place's copy: name, address, point, kind and note, nothing else.
+    // A shared place's copy: name, address, point, kind and note, and the
+    // sharer's placeId (so the friend saves one copy), nothing else.
     function placeShareOk(p) {
       return p is map
-        && p.keys().hasOnly(['name', 'address', 'lat', 'lng', 'kind', 'note'])
+        && p.keys().hasOnly(['name', 'address', 'lat', 'lng', 'kind', 'note', 'placeId'])
         && p.keys().hasAll(['name', 'address', 'lat', 'lng', 'kind', 'note'])
+        && (!('placeId' in p) || (p.placeId is string && p.placeId.matches('^[A-Za-z0-9_-]{1,200}$')))
         && p.name is string && p.name.size() >= 1 && p.name.size() <= 120 && plainText(p.name)
         && p.address is string && p.address.size() <= 300 && plainText(p.address)
         && p.note is string && p.note.size() <= 500 && plainText(p.note)
