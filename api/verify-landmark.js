@@ -5,6 +5,7 @@ import { enrichLandmark, reverseGeocode } from './_lib/enrichLandmark.js';
 import { withCors } from './_lib/cors.js';
 import { AI_TIMEOUT_MS, aiFailure } from './_lib/upstream.js';
 import { hasMarkup } from './_lib/userText.js';
+import { screenText } from '../src/lib/textFilter.js';
 import { recordAiSpend, spendWritten } from './_lib/spendCap.js';
 
 // ~3 MB of image data, as base64 (4 bytes of text per 3 of image).
@@ -112,6 +113,14 @@ async function handler(req, res) {
     }
     if (hasMarkup(name) || userFacts.some(hasMarkup)) {
       res.status(400).json({ error: 'Use plain text for the name and facts (no HTML tags).', code: 'markup' });
+      return;
+    }
+    // The word filter's block tier (docs/moderation.md): a slur or threat in
+    // the name or facts is refused. Anything else it flags is shown to the
+    // owner in the approval queue every added landmark waits in.
+    const screened = screenText([name, ...userFacts].join('\n'), 'landmark');
+    if (screened.verdict === 'block') {
+      res.status(400).json({ error: screened.message, code: 'blocked' });
       return;
     }
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng) || (imageDataUrl && !match)) {

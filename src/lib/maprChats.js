@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { sendInvite, projectInviteMessage } from './notifications';
+import { screenText, textRefused } from './textFilter';
 
 // Mapr's chats and projects, synced per account (like Claude's sidebar).
 //
@@ -166,7 +167,15 @@ export async function moveChat(chat, project) {
   });
 }
 
+// A project's name reaches every member and invite: the word filter's block
+// tier (textFilter.js; firestore.rules checks it too).
+function checkProjectName(name) {
+  const v = screenText(String(name || ''), 'projectName');
+  if (v.verdict === 'block') throw textRefused(v);
+}
+
 export async function createProject(uid, username, { name, instructions = '' }) {
+  checkProjectName(name);
   const ref = doc(collection(db, 'mapr_projects'));
   const project = {
     ownerUid: uid,
@@ -180,6 +189,7 @@ export async function createProject(uid, username, { name, instructions = '' }) 
 }
 
 export async function updateProject(projectId, { name, instructions }) {
+  if (name !== undefined) checkProjectName(name);
   await updateDoc(doc(db, 'mapr_projects', projectId), {
     ...(name !== undefined ? { name: name.trim().slice(0, TITLE_MAX) || 'Untitled project' } : {}),
     ...(instructions !== undefined ? { instructions: instructions.slice(0, INSTRUCTIONS_MAX) } : {}),

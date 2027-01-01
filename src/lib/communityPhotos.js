@@ -4,6 +4,7 @@ import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
 import { aiAllowed, aiFetch } from './aiConsent';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
+import { hiddenPeopleNow } from './safetyApi';
 import { UNVERIFIED_POINTS_MESSAGE } from './visitProof';
 
 // A place with no picture of its own, and none Google can match, takes its
@@ -19,8 +20,16 @@ const cache = new Map(); // docId -> { value, expires } | { promise }
 
 export const communityPhotoId = (region, id) => (region && id ? `${region}__${id}` : null);
 
-/** The public photo { url, photoUid } for a place, or null. Never rejects. */
+/**
+ * The public photo { url, photoUid } for a place, or null. Never rejects.
+ * A photo from someone on the other side of a block from you reads as none
+ * (safetyApi.js hiddenPeopleNow).
+ */
 export function getCommunityPhoto(region, id) {
+  return readCommunityPhoto(region, id).then((v) => (v?.photoUid && hiddenPeopleNow().has(v.photoUid) ? null : v));
+}
+
+function readCommunityPhoto(region, id) {
   const key = communityPhotoId(region, id);
   if (!key || !db) return Promise.resolve(null);
   const hit = cache.get(key);

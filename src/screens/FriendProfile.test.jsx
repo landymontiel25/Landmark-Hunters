@@ -33,6 +33,10 @@ vi.mock('../lib/followsApi', () => ({
   unfollowUser: (...a) => follows.unfollowUser(...a),
   isFollowing: (...a) => follows.isFollowing(...a),
 }));
+const reportContent = vi.fn(async () => ({ ok: true }));
+const logMyReport = vi.fn();
+vi.mock('../lib/safetyApi', () => ({ reportContent: (...a) => reportContent(...a) }));
+vi.mock('../lib/myReports', () => ({ logMyReport: (...a) => logMyReport(...a) }));
 vi.mock('../lib/blocks', () => ({ listBlockedUsers: vi.fn(async () => blocked), blockUser: (...a) => blockUser(...a) }));
 vi.mock('../lib/friendProfileApi', () => ({ getFriendSoloStreak: (...a) => api.getFriendSoloStreak(...a), removeFriend: (...a) => api.removeFriend(...a) }));
 vi.mock('../lib/leaderboard', () => ({
@@ -207,6 +211,15 @@ describe('FriendProfile', () => {
     expect(blockUser).toHaveBeenCalledWith('me', 'ann', 'ann');
     expect(api.removeFriend).toHaveBeenCalledWith('ann');
     expect(container.querySelector('.where').textContent).toBe('/profile');
+  });
+
+  it('Report asks, then sends the profile to the moderation queue (docs/moderation.md)', async () => {
+    await mount();
+    await act(async () => button('Report').click());
+    await act(async () => [...document.querySelectorAll('.save-sheet-actions button')].pop().click());
+    expect(reportContent).toHaveBeenCalledWith({ kind: 'profile', targetId: 'ann', reason: 'offensive' });
+    expect(logMyReport).toHaveBeenCalledWith('me', { kind: 'profile', targetId: 'ann', label: '@ann' });
+    expect(button('Reported ✓').disabled).toBe(true);
   });
 
   it('has the same header as your own Profile: picture, names, level, counts, bio and link', async () => {

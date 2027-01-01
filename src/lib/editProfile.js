@@ -3,6 +3,7 @@ import { db } from './firebase';
 import { settleWrite } from './offlineWrite';
 import { saveHomeCity } from './homeCity';
 import { DISPLAY_NAME_MAX } from './friends';
+import { screenText } from './textFilter';
 
 // Edit Profile (owner, 2026-12-08): only what visitors see on your profile.
 // The limits match firestore.rules (profileDetailsOk).
@@ -17,6 +18,9 @@ export function displayNameProblem(name) {
   const v = (name || '').trim();
   if (!v) return 'Add a name.';
   if (v.length > DISPLAY_NAME_MAX) return `Keep it to ${DISPLAY_NAME_MAX} characters.`;
+  // The word filter (textFilter.js; firestore.rules checks a changed name too).
+  const check = screenText(v, 'displayName');
+  if (check.verdict !== 'ok') return check.message;
   return '';
 }
 
@@ -25,6 +29,9 @@ export function bioProblem(bio) {
   if (v.length > BIO_MAX) return `Keep it to ${BIO_MAX} characters.`;
   // Same as the rules' plainText(): no markup.
   if (/<[a-zA-Z/!?]/.test(v)) return "A bio can't hold HTML.";
+  // The word filter (textFilter.js): a bio is public, so nothing it flags.
+  const check = screenText(v, 'bio');
+  if (check.verdict !== 'ok') return check.message;
   return '';
 }
 

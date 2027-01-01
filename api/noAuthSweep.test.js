@@ -73,6 +73,8 @@ const ACCOUNT = [
   'push-test',
   'regional-leaderboard',
   'reputation-board',
+  // Reports, held replies and the hidden list (docs/moderation.md).
+  'safety',
   'sign-out-everywhere',
   // App Store purchases (docs/storekit-server.md): grants Pro only for a
   // transaction Apple signed.

@@ -22,6 +22,8 @@ import {
 import { canonicalLandmarkId, canonicalRegionId } from '../src/data/regions.js';
 import { cleanTipText, tipCheckinProblem, tipIdFor, tipInputProblem, TIP_RATE_LIMIT } from '../src/lib/tips.js';
 import { filterTipText } from '../src/lib/tipFilter.js';
+import { screenText } from '../src/lib/textFilter.js';
+import { sendAlert } from './_lib/alert.js';
 import { followTipAlerts } from './_lib/alerts.js';
 import { isPlainText } from './_lib/userText.js';
 
@@ -36,8 +38,9 @@ import { isPlainText } from './_lib/userText.js';
 // A tip needs a signed-up (non-guest) account and a verified check-in
 // (presence written by api/verify-checkin.js) under 30 days old. 10 tips an hour, one per person
 // per place (the id is {uid}_{landmarkId}), at most 2 links and none in an
-// account's first week. The word filter (src/lib/tipFilter.js) holds a
-// flagged tip for the owner's review instead of refusing it.
+// account's first week. The word filter (src/lib/textFilter.js) refuses a
+// slur or threat outright, and holds any other flagged tip for the owner's
+// review instead of refusing it (an alert tells the owner, docs/moderation.md).
 //
 // Server-only collections behind it (no rule matches them, so clients are
 // denied): tip_post_log/{uid} (the hourly count, which deleting a tip does
@@ -49,6 +52,22 @@ const EXISTS_ERRORS = {
   withdrawn: [409, { error: 'Your earlier tip here is waiting for review. You can post again once it is reviewed.', code: 'withdrawn' }],
   default: [409, { error: 'You already shared a tip here. Delete it to write a new one.', code: 'exists' }],
 };
+
+// The word filter on a tip: a slur or threat is refused with a plain
+// message; anything else it flags is held (heldReasons as filterTipText
+// names them, for the Content page).
+function screenTip(clean) {
+  const verdict = screenText(clean, 'tip');
+  if (verdict.verdict === 'block') return { refused: [400, { error: verdict.message, code: 'blocked' }] };
+  const filtered = filterTipText(clean);
+  const held = verdict.verdict === 'hold' || filtered.flagged;
+  return { status: held ? 'held' : 'live', reasons: held ? (filtered.reasons.length ? filtered.reasons : verdict.reasons) : [] };
+}
+
+// The owner hears about a held tip so it is reviewed within a day. No user
+// text in the alert; the tip waits on the Content page.
+const heldTipAlert = () =>
+  sendAlert({ route: 'post-tip', kind: 'held', text: "The word filter held a tip. Review it on the admin dashboard's Content page within 24 hours." }).catch(() => false);
 
 async function postTip(db, account, body) {
   const { checkinId, text, tags = [], photoURL = null } = body;
@@ -81,8 +100,9 @@ async function postTip(db, account, body) {
   }
 
   const clean = cleanTipText(text);
-  const filtered = filterTipText(clean);
-  const status = filtered.flagged ? 'held' : 'live';
+  const screen = screenTip(clean);
+  if (screen.refused) return screen.refused;
+  const { status, reasons: heldReasons } = screen;
   // The place's current id (a renamed landmark keeps old check-ins under
   // its old id), so the tip shows on the page and stays one per place.
   const landmarkId = canonicalLandmarkId(checkin.landmarkId, checkin.region);
@@ -102,7 +122,7 @@ async function postTip(db, account, body) {
     photoURL: photoPath ? photoURL : null,
     photoPath,
     status,
-    heldReasons: filtered.reasons,
+    heldReasons,
     hidden: false,
     reportCount: 0,
     counts: { helpful: 0, saved: 0 },
@@ -131,6 +151,7 @@ async function postTip(db, account, body) {
   // People who follow the author hear about a live tip (Phase 5). Never
   // costs the post.
   if (status === 'live') await followTipAlerts(db, { tip: { ...tip, id: tipId }, nowMs }).catch((e) => console.error('follow tip alerts failed', e?.message || e));
+  else await heldTipAlert();
   return [200, { ok: true, tipId, status }];
 }
 
@@ -208,8 +229,9 @@ async function editTip(db, account, body) {
   const inputProblem = tipInputProblem({ text, tags }, { accountAgeMs: createdAtMs == null ? null : nowMs - createdAtMs });
   if (inputProblem) return [400, { error: inputProblem.message, code: inputProblem.code }];
   const clean = cleanTipText(text);
-  const filtered = filterTipText(clean);
-  const status = filtered.flagged ? 'held' : 'live';
+  const screen = screenTip(clean);
+  if (screen.refused) return screen.refused;
+  const { status, reasons: heldReasons } = screen;
   const ref = db.collection('tips').doc(tipIdFor(account.uid, canonicalLandmarkId(landmarkId, region)));
   const out = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -218,11 +240,12 @@ async function editTip(db, account, body) {
     if (canonicalRegionId(t.region) !== canonicalRegionId(region)) return 'missing';
     if (t.status === 'removed' || t.status === 'withdrawn' || t.hidden === true) return 'locked';
     if (t.text === clean && JSON.stringify(t.tags || []) === JSON.stringify(tags)) return 'same';
-    tx.update(ref, { text: clean, tags, status, heldReasons: filtered.reasons, editedAt: nowMs, updatedAt: FieldValue.serverTimestamp() });
+    tx.update(ref, { text: clean, tags, status, heldReasons, editedAt: nowMs, updatedAt: FieldValue.serverTimestamp() });
     return 'ok';
   });
   if (out === 'missing') return [404, { error: 'No tip of yours here.' }];
   if (out === 'locked') return [403, { error: 'This tip is waiting for review, so it cannot be edited.', code: 'locked' }];
+  if (out === 'ok' && status === 'held') await heldTipAlert();
   return [200, { ok: true, status: out === 'same' ? undefined : status, unchanged: out === 'same' }];
 }
 

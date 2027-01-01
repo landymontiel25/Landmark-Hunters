@@ -259,9 +259,22 @@ account provided. The Map tab shows picks near the user; if the reviewer is not
 at a landmark, use the Landmarks tab to search a city and rate places. Location
 'Always' is optional and only used for 'rate the place you just left' and habit
 suggestions; enable it in Settings > habit tracking. Account deletion is in
-Settings. Reports and blocking are in the friends panel and landmark pages. The
-AI assistant (Mapr) is powered by a third-party model; no content is generated
-for sale or advertising."
+Settings (Settings > Delete Account). Text other people see passes a word
+filter: slurs and threats are refused, and other flagged text is held for
+review before anyone else sees it. Report and Block: on a place's page, under
+someone else's comment (Report, Report photo, Block) and under a reply
+(Report, in Replies); on the Feed, under each tip (Report, Block); on a
+landmark someone added (Report this landmark) and on a place's shared picture
+(Report this place's photo), both under the check-in button; at the bottom of
+someone's profile (Report, Block); and on a shared trip link (Report this
+trip). Every report reaches a moderator, who acts within 24 hours. What you
+reported and who you blocked: Settings > Blocked & Reported. The AI assistant
+(Mapr) is powered by a third-party model; no content is generated for sale or
+advertising."
+
+The Report and Block part is kept in step with `docs/moderation.md` section 4
+(Where Report and Block are in the app); if they differ, that section is
+right, so update this paste text from it.
 
 ### 8.8 User-generated content (guideline 1.2)
 The app has comments, reviews, photos and friends. Apple requires: a way to

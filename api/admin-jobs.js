@@ -10,6 +10,7 @@ import { runDaily, runWeekly } from './_lib/maprNightly.js';
 import { ALL_LANDMARKS } from '../src/data/regions.js';
 import { moderateTip, tipsQueue } from './_lib/tipModeration.js';
 import { landmarksQueue, moderateLandmark } from './_lib/landmarkModeration.js';
+import { closeTipReports, decideReport, reportsQueue } from './_lib/moderationQueue.js';
 import { runPhotoBonusBackfill } from './_lib/photoBonusBackfill.js';
 import { runCityArrivals } from './_lib/cityArrivals.js';
 import { backfillPrivateProfiles } from './_lib/privateProfileBackfill.js';
@@ -30,6 +31,11 @@ import { backfillPrivateProfiles } from './_lib/privateProfileBackfill.js';
 //                                      back-pay (+10 per place for earlier photos)
 //   POST { action: 'tips-queue' }      tips waiting for the owner (Content page)
 //   POST { action: 'tip-moderate', tipId, decision: 'approve' | 'remove' | 'clear' }
+//   POST { action: 'reports-queue' }   the moderation queue (docs/moderation.md):
+//                                      open reports grouped by what they point
+//                                      at, and ratings or replies the word
+//                                      filter held
+//   POST { action: 'report-decide', kind, targetId, decision: 'remove' | 'dismiss' | 'eject' }
 //   POST { action: 'city-arrivals' }   tell people whose requested city has
 //                                      shipped (the nightly job does it too)
 //   POST { action: 'private-profile-backfill' }  one batch (up to 2000) of old
@@ -43,7 +49,7 @@ import { backfillPrivateProfiles } from './_lib/privateProfileBackfill.js';
 //                                      sign-in, plus an audit record
 //                                      (api/_lib/adminAccountDelete.js)
 // Returns summaries only (counts, statuses), never user data, except the
-// tips queue, which shows the owner the tips to review (text, author name,
+// tips and reports queues, which show the owner what to review (text, author,
 // report reasons; never who reported).
 
 export { secretOk };
@@ -137,6 +143,18 @@ export default async function handler(req, res) {
     if (body.action === 'tip-moderate') {
       // gen (string or null) is the post the owner reviewed; always sent.
       const out = await moderateTip(db, body.tipId, body.decision, typeof body.gen === 'string' || body.gen === null ? { gen: body.gen } : {});
+      // The same tip's reports in the moderation queue close with it.
+      if (out.status === 200) await closeTipReports(db, body.tipId, body.decision).catch((e) => console.error('closing tip reports failed', e?.message || e));
+      res.status(out.status).json(out.body);
+      return;
+    }
+    if (body.action === 'reports-queue') {
+      res.status(200).json(await reportsQueue(db));
+      return;
+    }
+    if (body.action === 'report-decide') {
+      const auth = body.decision === 'eject' ? await adminAuth() : null;
+      const out = await decideReport(db, { kind: body.kind, targetId: body.targetId, decision: body.decision }, { auth });
       res.status(out.status).json(out.body);
       return;
     }

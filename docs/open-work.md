@@ -3,6 +3,33 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
+
+- **What:** `docs/moderation.md`. One word filter (`src/lib/textFilter.js`)
+  on ratings, replies, tips, bios, names, @usernames, shared trip titles,
+  added landmarks and group trip / Mapr project names, with a generated
+  copy in `firestore.rules`. A flagged rating saves `held: true` (hidden);
+  a flagged reply waits in the queue. Reports from every surface (comment,
+  rating photos, reply, tip, added landmark, a place's shared picture,
+  profile, shared trip link) go to the server-only `reports` collection
+  (`api/safety.js`) with an alert (`api/_lib/alert.js`,
+  `ALERT_WEBHOOK_URL`), and the admin dashboard's Content page has a
+  Reports list with Dismiss / Remove content / Eject user
+  (`api/admin-jobs.js` `reports-queue`, `report-decide`). Blocks hide both
+  ways in comments, replies, a place's picture, friends lists and the
+  leaderboards (`GET /api/safety`). The Feed's tips got Report and Block.
+- **Decisions owed:** (1) who staffs the 24-hour queue, and the escalation
+  contact for threats (both `[OWNER TO SUPPLY]` in docs/moderation.md).
+  (2) Set `ALERT_WEBHOOK_URL` in the app's Vercel env (no alerts until
+  then). (3) A reporter's `reports` docs, and queue docs about a deleted
+  account's content, go with that account (ownedData.js), like
+  `tip_reports`. (4) Old text saved before the filter is not re-checked.
+- **Left to do:** check every new Report button and the held messages on an
+  iPhone in light and dark mode; check `firestore.rules` deploy (the rules
+  tests pass with the emulator). Mapr chat messages in a shared project are
+  not filtered. If `api/_lib/alert.js` lands from pl/ci-hardening, keep one
+  copy (this one is call-compatible: `sendAlert({ route, kind, text })`).
+
 ## Drinks is bars and clubs; empty cities filled from OpenStreetMap (2026-12-31, NOT verified on a phone)
 
 - **What:** Drinks (category id `local-life`) stays separate from Food and

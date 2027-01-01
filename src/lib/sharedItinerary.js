@@ -3,6 +3,7 @@ import { db } from './firebase';
 import { buildItineraryLink } from './deepLinks';
 import { haversineMeters as distanceMeters } from './haversine';
 import { CURRENT_LOCATION_LABEL } from './startSource';
+import { screenText, textRefused } from './textFilter';
 
 // A shared itinerary (item 8, 2026-12-15): a public, read-only copy of one
 // city's itinerary at the moment it was shared, at
@@ -80,6 +81,13 @@ export async function createShare({ ownerUid, title, regionId, stops, start, hom
   if (!ownerUid) throw new Error('Sign in to share a trip.');
   const data = shareDocFor({ ownerUid, title, regionId, stops, start, home, here });
   if (!data.stopIds.length) throw new Error('Add a stop before sharing this trip.');
+  // Anyone with the link reads the title and start: the word filter
+  // (textFilter.js; firestore.rules checks it too).
+  const titleCheck = screenText(data.title, 'itineraryTitle');
+  if (titleCheck.verdict !== 'ok') throw textRefused(titleCheck);
+  if (data.start && screenText(data.start.name, 'groupName').verdict === 'block') data.start = null;
+  // A stop name the filter blocks goes out as the place's id instead.
+  data.stopNames = data.stopNames.map((n, i) => (screenText(n, 'groupName').verdict === 'block' ? data.stopIds[i] : n));
   const ref = await addDoc(collection(db, SHARED_ITINERARIES), { ...data, createdAt: serverTimestamp() });
   return ref.id;
 }
@@ -97,6 +105,7 @@ export async function getShare(shareId) {
   return {
     id: snap.id,
     title: d.title || 'Shared trip',
+    ownerUid: d.ownerUid || null,
     regionId: d.regionId,
     stops: ids.map((id, i) => ({ id, name: names[i] || id })),
     start: isPoint(d.start) ? d.start : null,

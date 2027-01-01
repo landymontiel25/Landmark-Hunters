@@ -21,6 +21,8 @@ vi.mock('./_lib/firebaseAdmin.js', () => ({
   }),
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue }));
+const alertSpy = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('./_lib/alert.js', () => ({ sendAlert: (...a) => alertSpy(...a) }));
 vi.mock('../src/data/regions.js', () => ({ canonicalRegionId: (r) => r, canonicalLandmarkId: (id) => (id === 'old-bell' ? 'bell' : id) }));
 
 const { default: handler } = await import('./post-tip.js');
@@ -67,9 +69,23 @@ describe('api/post-tip: posting', () => {
     expect((await post({ checkinId: 'me_old-bell' })).body.tipId).toBe('me_bell');
     expect(db.docs['tips/me_bell'].landmarkId).toBe('bell');
   });
-  it('holds a tip the word filter flags', async () => {
+  it('holds a tip the word filter flags, and the owner is alerted (docs/moderation.md)', async () => {
+    alertSpy.mockClear();
     expect((await post({ text: 'the guards here are sh1t and rude' })).body.status).toBe('held');
     expect(db.docs['tips/me_bell']).toMatchObject({ status: 'held', heldReasons: ['profanity'] });
+    expect(alertSpy).toHaveBeenCalledOnce();
+    expect(alertSpy.mock.calls[0][0]).toMatchObject({ route: 'post-tip', kind: 'held' });
+    expect(alertSpy.mock.calls[0][0].text).not.toContain('sh1t');
+  });
+  it('refuses a slur or threat outright, with a plain message, and saves nothing', async () => {
+    alertSpy.mockClear();
+    for (const text of ['the guards here are n1ggers', 'I will kill you at the gate']) {
+      const out = await post({ text });
+      expect(out.code).toBe(400);
+      expect(out.body).toEqual({ error: "That has words we don't allow here. Change them and try again.", code: 'blocked' });
+    }
+    expect(db.docs['tips/me_bell']).toBeUndefined();
+    expect(alertSpy).not.toHaveBeenCalled();
   });
   it('needs a sign-in and a verified, recent check-in of your own, not a verified email', async () => {
     // No email-verification gate (owner, 2026-12-09).

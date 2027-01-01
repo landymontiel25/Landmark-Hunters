@@ -6,6 +6,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { withCors } from './_lib/cors.js';
 import { toMs } from './_lib/time.js';
 import { blockedBetween, blockedEitherWay, HOUR_MS, isFirestoreId, madeOnThisPost, send, tipForViewer } from './_lib/tipsServer.js';
+import { recordReport } from './_lib/moderationQueue.js';
 import { canonicalLandmarkId, canonicalRegionId } from '../src/data/regions.js';
 import { tipIsPublic, TIP_REPORT_HIDE } from '../src/lib/tips.js';
 import { TIP_SURFACE } from '../src/lib/maprConstants.js';
@@ -270,6 +271,11 @@ async function handler(req, res) {
     if (body.action === 'report') {
       if (isRateLimited(req, 'tips-report', { limit: 30, windowMs: HOUR_MS, id: account.uid })) return send(res, 429, { error: 'Too many reports. Try again later.' });
       const [code, out] = await reportTip(db, account.uid, body);
+      // Into the moderation queue, with an alert to the owner
+      // (docs/moderation.md). Never costs the report.
+      if (code === 200) {
+        await recordReport(db, { kind: 'tip', targetId: body.tipId, reporterUid: account.uid, reason: body.reason }).catch((e) => console.error('tip report queue failed', e?.message || e));
+      }
       return send(res, code, out);
     }
     return send(res, 400, { error: 'Unknown action.' });

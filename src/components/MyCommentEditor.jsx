@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { saveMyComment } from '../lib/reviews';
 import { COMMENT_MAX, TIERS } from '../lib/ratingFlow';
 import { friendlyError } from '../lib/friendlyError';
+import { HELD_MESSAGE, screenText } from '../lib/textFilter';
 
 // Your own comment on a place: shows it, and lets you add one or edit it any
 // time later. Used on the landmark page's Comments section and on each row of
@@ -17,6 +18,9 @@ export default function MyCommentEditor({ userId, userName, landmark, comment, t
   const [error, setError] = useState(null);
   // What you just saved shows right away, before the parent reloads.
   const [savedText, setSavedText] = useState(null);
+  // The word filter held what you just saved: only you see it until it's
+  // reviewed (docs/moderation.md).
+  const [held, setHeld] = useState(false);
   // Once the parent passes a newer comment (e.g. another row for the same
   // place was edited), that wins over what this editor saved earlier.
   const [prevComment, setPrevComment] = useState(comment);
@@ -44,6 +48,7 @@ export default function MyCommentEditor({ userId, userName, landmark, comment, t
     try {
       const saved = await saveMyComment({ userId, userName, landmark, comment: text, tier: tier || pickedTier });
       setSavedText(saved);
+      setHeld(screenText(saved, 'review').verdict === 'hold');
       setEditing(false);
       onSaved?.(saved);
     } catch (e) {
@@ -63,6 +68,11 @@ export default function MyCommentEditor({ userId, userName, landmark, comment, t
     return (
       <div className={`my-comment ${compact ? 'my-comment-compact' : ''}`}>
         {shown ? <p className="review-comment" style={{ margin: 0 }}>{shown}</p> : null}
+        {held && shown ? (
+          <p className="screen-subtitle" role="status" style={{ margin: '4px 0 0' }}>
+            {HELD_MESSAGE}
+          </p>
+        ) : null}
         <button
           type="button"
           className="btn btn-ghost btn-tight"
