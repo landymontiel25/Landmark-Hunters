@@ -1,4 +1,5 @@
 import { getRegion } from '../../src/data/regions.js';
+import { withGuideTitleFix } from '../../src/data/cityGuides.js';
 import { fenceAttr, GUIDE_TEXT_RULE, neutralizeGuideText } from './guideTextSafety.js';
 
 // Mapr's side of the guides published from the Test tab's PDF DROPPER
@@ -42,7 +43,8 @@ async function readLive(db) {
   for (const d of snap.docs || []) {
     const g = d.data() || {};
     if (g.status !== 'live' || typeof g.cityId !== 'string' || typeof g.title !== 'string' || typeof g.url !== 'string') continue;
-    list.push({ guideId: d.id, cityId: g.cityId, title: g.title, type: g.type || 'other', url: g.url, fileName: typeof g.fileName === 'string' ? g.fileName : '', createdAt: g.createdAt?.toMillis?.() || 0 });
+    // A title being corrected reads corrected (GUIDE_TITLE_FIXES).
+    list.push(withGuideTitleFix({ guideId: d.id, cityId: g.cityId, title: g.title, type: g.type || 'other', url: g.url, fileName: typeof g.fileName === 'string' ? g.fileName : '', createdAt: g.createdAt?.toMillis?.() || 0 }));
   }
   return list.sort((a, b) => a.createdAt - b.createdAt || a.title.localeCompare(b.title));
 }
