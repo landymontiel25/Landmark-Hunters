@@ -32,6 +32,7 @@ import { itineraryPhase, groupKey } from '../lib/itineraryStatus';
 import { getRegion } from '../data/regions';
 import { useListReveal } from '../lib/maskReveal';
 import { getCustomLandmarks } from '../lib/customLandmarks';
+import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { distanceMeters } from '../lib/geo';
 import { numberedStart } from '../lib/orderedStops';
 import { useItineraryOrder, numberItinerary } from '../lib/useItineraryOrder';
@@ -547,12 +548,17 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // The visit order, its stops and its start (lib/useItineraryOrder.js),
   // shared with the Map tab's My Itinerary chip so its numbers match.
   const { ratings } = useRatings();
-  const { selectedLandmarks, sortPref, setSortPref, sort, routeOrigin, geocoding, enteredStartFor, stopStart, route } = useItineraryOrder({
+  // Airplane mode: the saved copy fills stops that can't load
+  // (lib/tripSnapshot.js), with a note saying so.
+  const online = useOnlineStatus();
+  const { getFavorite } = useFavorites();
+  const { selectedLandmarks, offlineTripNote, sortPref, setSortPref, sort, routeOrigin, geocoding, enteredStartFor, stopStart, route } = useItineraryOrder({
     region,
     trip,
     coords,
     customLms,
     editing,
+    snapshot: { uid: user?.uid, online, notes: (id) => getFavorite?.(region?.id, id)?.note || null },
   });
 
   // Tapping Map from here frames every stop in this itinerary. Declared
@@ -580,7 +586,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           selectedLandmarks.filter((l) => !l.external).map((l) => l.id),
           trip.byRegion[region.id] || []
         ),
-        places: (trip.placesByRegion?.[region.id] || []).map(({ id: pid, name, address, lat, lng, url, fromRegion, landmarkId }) => ({
+        // Never your private places (My Places): every member reads a group trip.
+        places: (trip.placesByRegion?.[region.id] || []).filter((p) => !p.private).map(({ id: pid, name, address, lat, lng, url, fromRegion, landmarkId }) => ({
           id: pid,
           name,
           address: address || '',
@@ -598,7 +605,7 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       toast.show(`Invited ${member.name}. It's a group trip now; they join when they accept.`, { tone: 'success', durationMs: 4000 });
       navigate(`/group/${id}`);
       // The group itinerary's celebration and share card (item 20).
-      celebrateItinerary({ kind: 'group', regionId: region.id, cityName: region.name, stops: selectedLandmarks });
+      celebrateItinerary({ kind: 'group', regionId: region.id, cityName: region.name, stops: selectedLandmarks.filter((l) => !l.private) });
     } catch (e) {
       toast.show(friendlyError(e, `Couldn't invite ${member.name}. Try again.`), {
         actionLabel: 'Retry',
@@ -873,7 +880,8 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
       ownerUid: user.uid,
       title: itineraryName(region.id),
       regionId: region.id,
-      stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external })),
+      // A stop marked private stays out (sharedItinerary.js publicStops).
+      stops: displayRoute.map((s) => ({ id: s.id, name: s.name, external: !!s.external, private: !!s.private })),
       start: trip.startsByRegion?.[region.id] || null,
       // A start at your home or where you are now is left out (isPrivateStart).
       home: myProfile ? { homeCoords: myProfile.homeCoords || null, homeAddress: myProfile.homeAddress || null } : null,
@@ -885,7 +893,9 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   const shareItinerary = async () => {
     if (sharing) return;
     const title = itineraryName(region.id);
-    const text = itineraryShareText({ name: title, regionName: region.name, stops: displayRoute, mode: routeMode(displayRoute) });
+    // Your private places (My Places) stay off the shared list too.
+    const publicRoute = displayRoute.filter((s) => !s.private);
+    const text = itineraryShareText({ name: title, regionName: region.name, stops: publicRoute, mode: routeMode(publicRoute) });
     if (!canShareLink) {
       const res = await shareLink({ title, text, toast });
       if (!res.cancelled && res.method !== 'none') toast.show('Shared as a list. Sign in to share a link.', { tone: 'info' });
@@ -1325,6 +1335,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
         </p>
 
+        {offlineTripNote && (
+          <p className="itin-offline-note" role="status">
+            {offlineTripNote}
+          </p>
+        )}
         {maprNote && <MaprLine>{maprNote}</MaprLine>}
         <div className="nl-itin-tags" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
           <span className="tag">
@@ -1688,6 +1703,15 @@ export default function Itinerary() {
         {tabs}
         <p className="nl-label">Places you loved</p>
         <h1 className="screen-title">Favorites</h1>
+        {/* My Places: your own private places (privatePlaces.js). */}
+        <Link to="/my-places" className="card saved-row my-places-link" aria-label="My Places, places only you see">
+          <span>
+            <span aria-hidden="true">{'\u{1F512}'} </span>
+            <span className="saved-row-name">My Places</span>
+            <span className="mp-link-meta"> Your hotel, a restaurant, a hidden gem. Only you see them.</span>
+          </span>
+          <span aria-hidden="true">{'\u203A'}</span>
+        </Link>
         <FavoritesList />
       </div>
     );

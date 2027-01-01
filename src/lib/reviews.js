@@ -16,7 +16,8 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { sharedRead, invalidating } from './sharedRead';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, getDownloadURL } from 'firebase/storage';
+import { uploadCapped } from './uploadQuota';
 import { IMMUTABLE_CACHE } from './photoLimits';
 import { db, storage } from './firebase';
 import { settleWrite } from './offlineWrite';
@@ -27,9 +28,12 @@ import { pickMarkFields } from './pickMarks';
 import { scheduleTasteRecompute } from './tasteScoreStore';
 import { canonicalLandmarkId } from '../data/regions';
 import { sendInvite, ratingTagMessage } from './notifications';
-import { withRetries, logSaveError, enqueueRating, dequeueRating, flushRatingQueue } from './ratingQueue';
+import { withRetries, logSaveError, enqueueRating, dequeueRating, flushRatingQueue, newSaveId } from './ratingQueue';
 import { clearPersisted } from './usePersistentState';
 import { requestVerifiedVisitStamp } from './verifiedVisit';
+import { screenText, textRefused } from './textFilter';
+import { holdReply, reportHeldReview } from './safetyApi';
+import { learnedSinceReset } from './tasteFields';
 
 // An Error whose message was written for travelers, not developers --
 // friendlyError() shows `userMessage` as-is instead of a generic fallback.
@@ -43,9 +47,27 @@ function userError(message) {
 // Comments can be listed at all: Firestore refuses any list query it can't
 // prove safe, and it can't look up each author's privacy setting mid-query
 // (see the reviews list rule in firestore.rules). visibility mirrors the
-// author's users/{uid}.public; hidden is "reported by 2+ people".
+// author's users/{uid}.public; hidden is "reported by 2+ people, or held
+// by the word filter" (firestore.rules reviewHiddenOk).
 const visibilityFor = (userData) => (userData?.public ? 'public' : 'private');
-const hiddenFor = (reviewData) => (reviewData?.reportedBy?.length || 0) >= 2;
+const hiddenFor = (reviewData, held = reviewData?.held === true) => (reviewData?.reportedBy?.length || 0) >= 2 || held;
+
+// The word filter on text others will read (textFilter.js;
+// docs/moderation.md). A blocked comment is refused before anything is
+// written, with the plain message; true means it saves held (hidden from
+// everyone else until the owner approves it).
+function commentHeld(text, kind = 'review') {
+  const v = screenText(text, kind);
+  if (v.verdict === 'block') throw textRefused(v);
+  return v.verdict === 'hold';
+}
+// The name shown on a rating or reply: one the filter flags shows as
+// "Explorer" (firestore.rules userNameOk refuses it).
+const shownName = (name) => (name && screenText(String(name), 'displayName').verdict === 'ok' ? name : 'Explorer');
+
+// held for a save: an unchanged comment keeps the flag it had (the rules
+// let only the owner's review clear it); a new one takes the filter's.
+const heldAfter = (prevData, comment, newHeld) => ((prevData?.comment || '') === comment ? prevData?.held === true : !!newHeld);
 
 // localStorage key for a rating that's been started but not saved yet
 // (see RatingFlow's draftKey) -- per account AND landmark, so a shared
@@ -80,10 +102,14 @@ function legacyRatingOf(pd) {
 }
 
 function writeLearning(tx, { userRef, placeRef, userSnap, placeSnap, pd, landmark, next, nowMs }) {
+  const user = userSnap?.exists() ? userSnap.data() : {};
+  // A rating saved before "Reset what Mapr learned" had its effect wiped with
+  // the reset (tasteFields.js): nothing of it is taken back out again.
+  const beforeReset = pd && !learnedSinceReset(pd, user.tasteResetAt);
   const { userPatch, ledger } = planLearning({
-    user: userSnap?.exists() ? userSnap.data() : {},
+    user,
     prev: placeSnap?.exists() ? placeSnap.data() : null,
-    legacy: { rating: legacyRatingOf(pd) },
+    legacy: { rating: beforeReset ? null : legacyRatingOf(pd) },
     landmark,
     next,
     nowMs,
@@ -107,10 +133,15 @@ function writeLearning(tx, { userRef, placeRef, userSnap, placeSnap, pd, landmar
  * the delta rather than double-counting. Optional photos are uploaded to
  * Storage and their URLs saved on the review.
  */
-async function _submitReview({ userId, userName, landmark, rating, photoFiles, photoFile, disagreement }) {
+async function _submitReview({ userId, userName, landmark, rating, photoFiles, photoFile, disagreement, saveId }) {
   const landmarkId = landmark.id;
   if (!isValidTier(rating?.tier)) throw userError('Pick how it was first: I loved it, Ok, or I didn\'t like it.');
   const stars = tierStars(rating.tier);
+  // Before any upload or write: a blocked comment (or answer) goes nowhere.
+  const newCommentHeld = rating.comment === undefined ? null : commentHeld((rating.comment || '').slice(0, COMMENT_MAX));
+  if (disagreement?.comment) commentHeld(String(disagreement.comment), 'note');
+  let heldNow = false;
+  let heldChanged = false;
 
   // Up to 3 photos. Accepts an array (photoFiles) or a single file (photoFile).
   const files = (photoFiles && photoFiles.length ? photoFiles : photoFile ? [photoFile] : [])
@@ -143,7 +174,7 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
         // the uid and a timestamp.
         const path = `review_photos/${landmarkId}/${userId}_${Date.now()}${i}${crypto.getRandomValues(new Uint32Array(2)).join('')}.jpg`;
         const storageRef = ref(storage, path);
-        await withTimeout(uploadBytes(storageRef, files[i], { contentType: files[i].type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE }), 20000);
+        await withTimeout(uploadCapped(storageRef, files[i], { contentType: files[i].type || 'image/jpeg', cacheControl: IMMUTABLE_CACHE }), 20000);
         photoURLs.push(await withTimeout(getDownloadURL(storageRef), 10000));
       } catch {
         // A stalled/failed upload never blocks the rating from saving.
@@ -171,6 +202,11 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
       const pd = prev.exists() ? { ...prev.data() } : null;
       const placeData = placeSnap.exists() ? placeSnap.data() : null;
       const nowMs = Date.now();
+      // This exact save already landed (a queued rating sent twice, or a
+      // retry after the server took it but the answer never came back):
+      // nothing is written again, so the aggregate and what Mapr learned
+      // count it once (pre-launch, 2026-12-31).
+      if (saveId && pd?.saveId === saveId) return 'already';
 
       // Re-rating and "your answer changed a lot" (docs/rerating.md). The first
       // rating's time is kept forever (ratedAt); a re-rating to a different
@@ -203,6 +239,10 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
           disagreementDoc = { reason, comment: note, at: nowMs, source };
         }
       }
+      const finalComment = rating.comment === undefined && prev.exists() ? pd.comment || '' : (rating.comment || '').slice(0, COMMENT_MAX);
+      const held = heldAfter(pd, finalComment, newCommentHeld);
+      heldNow = held;
+      heldChanged = held && (pd?.comment || '') !== finalComment;
       const prevStars = prev.exists() ? prev.data().stars || 0 : 0;
       // A legacy doc that only holds a comment or love note has no stars and
       // was never counted in the aggregate, so rating it adds to the count.
@@ -221,7 +261,7 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
         reviewRef,
         {
           userId,
-          userName,
+          userName: shownName(userName),
           landmarkId,
           landmarkName: landmark.name,
           region: landmark.region,
@@ -247,18 +287,17 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
           ...(disagreementDoc ? { disagreement: disagreementDoc } : tierChanged ? { disagreement: null } : {}),
           // Only a comment the caller actually sent changes it: a form that
           // never loaded the saved one must not blank it.
-          comment:
-            rating.comment === undefined && prev.exists()
-              ? prev.data().comment || ''
-              : (rating.comment || '').slice(0, COMMENT_MAX),
+          comment: finalComment,
           // Denormalized (like landmarkName/region above) so the taste card
           // can tally categories without a read per review. A caller that
           // doesn't know them (a comment edit) keeps what's on file.
           categories: landmark.categories?.length ? landmark.categories : prev.exists() ? prev.data().categories || [] : [],
           ...(photoURLs.length ? { photoURLs: [...(prev.exists() ? prev.data().photoURLs || [] : []), ...photoURLs] } : {}),
           visibility: visibilityFor(userSnap.exists() ? userSnap.data() : null),
-          hidden: hiddenFor(prev.exists() ? prev.data() : null),
+          held,
+          hidden: hiddenFor(pd, held),
           ...pickMarks,
+          ...(saveId ? { saveId } : {}),
           updatedAt: serverTimestamp(),
         },
         { merge: true }
@@ -287,7 +326,11 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
       });
     });
 
-  await writeReview();
+  const outcome = await writeReview();
+  // A newly held comment goes in the owner's queue (api/safety.js). Best
+  // effort: the owner's queue also lists held ratings on its own.
+  if (heldChanged) reportHeldReview(`${userId}_${landmarkId}`).catch(() => {});
+  if (outcome === 'already') return { photoURLs, photoFailed: false, alreadySaved: true };
   // The taste score follows the newest answer (tasteScore.js).
   scheduleTasteRecompute(userId);
   // Friends tagged in the rating (TagFriendsPicker) hear about it.
@@ -296,9 +339,9 @@ async function _submitReview({ userId, userName, landmark, rating, photoFiles, p
 
   if (notUploaded.length) {
     const queued = await queueReviewPhotos({ userId, landmark, files: notUploaded }).catch(() => null);
-    if (queued) return { photoURLs, photoFailed: false, photoQueued: true };
+    if (queued) return { photoURLs, photoFailed: false, photoQueued: true, held: heldNow };
   }
-  return { photoURLs, photoFailed };
+  return { photoURLs, photoFailed, held: heldNow };
 }
 
 // One notification per tagged friend (firestore.rules: type 'rating_tag'
@@ -482,7 +525,7 @@ async function _reportReview({ reporterUid, review }) {
     if (reportedBy.includes(reporterUid)) return;
     const next = [...reportedBy, reporterUid];
     // `hidden` has to flip in the same write as the 2nd report (the rules check it).
-    tx.update(ref, { reportedBy: next, hidden: next.length >= 2 });
+    tx.update(ref, { reportedBy: next, hidden: hiddenFor({ ...cur.data(), reportedBy: next }) });
   });
 }
 
@@ -542,6 +585,8 @@ async function _deleteMyReview(userId, landmarkId) {
  */
 async function _saveMyComment({ userId, userName, landmark, comment, tier }) {
   const text = (comment || '').trim().slice(0, COMMENT_MAX);
+  const newHeld = commentHeld(text);
+  let heldChanged = false;
   const ref = doc(db, 'reviews', `${userId}_${landmark.id}`);
   const cur = await getDoc(ref).catch(() => null);
   const curData = cur?.exists() ? cur.data() : null;
@@ -577,22 +622,27 @@ async function _saveMyComment({ userId, userName, landmark, comment, tier }) {
       next: { comment: text },
       nowMs: Date.now(),
     });
+    const prevData = latest.exists() ? latest.data() : null;
+    const held = heldAfter(prevData, text, newHeld);
+    heldChanged = held && (prevData?.comment || '') !== text;
     tx.set(
       ref,
       {
         userId,
-        userName: username || (latest.exists() ? latest.data().userName : null) || 'Explorer',
+        userName: shownName(username || (latest.exists() ? latest.data().userName : null)),
         landmarkId: landmark.id,
         landmarkName: landmark.name,
         region: landmark.region ?? landmark.regionId,
         comment: text,
         visibility: visibilityFor(user.exists() ? user.data() : null),
-        hidden: hiddenFor(latest.exists() ? latest.data() : null),
+        held,
+        hidden: hiddenFor(prevData, held),
         updatedAt: serverTimestamp(),
       },
       { merge: true }
     );
   });
+  if (heldChanged) reportHeldReview(`${userId}_${landmark.id}`).catch(() => {});
   return text;
 }
 
@@ -609,6 +659,8 @@ async function _saveMyComment({ userId, userName, landmark, comment, tier }) {
 async function _appendLoveNote(userId, landmarkId, landmark, note) {
   const text = (note || '').trim().slice(0, 280);
   if (!db || !userId || !landmarkId || !text) return false;
+  // Kept on the rating others can read: the word filter's block tier.
+  commentHeld(text, 'note');
   const reviewRef = doc(db, 'reviews', `${userId}_${landmarkId}`);
   let saved = false;
   await runTransaction(db, async (tx) => {
@@ -651,14 +703,21 @@ export async function getReplies(reviewId) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
+// Returns the new reply's id, or null when the word filter held it: a held
+// reply goes to the owner's queue (api/safety.js) and is posted only once
+// approved. A blocked one throws the plain message.
 export async function addReply(reviewId, { uid, userName, text }) {
+  if (commentHeld(text.slice(0, 500), 'reply')) {
+    await holdReply({ reviewId, text: text.slice(0, 500), userName: shownName(userName) });
+    return null;
+  }
   // The id is minted locally so a reply written offline (queued on this
   // device) still has one, instead of waiting for an addDoc that never ends.
   const replyRef = doc(collection(db, 'reviews', reviewId, 'replies'));
   await settleWrite(
     setDoc(replyRef, {
       uid,
-      userName,
+      userName: shownName(userName),
       text: text.slice(0, 500),
       createdAt: serverTimestamp(),
     })
@@ -687,6 +746,9 @@ function _submitReviewSerial(args) {
 // no screen ever ends on "couldn't save". `source` names the screen in the log.
 async function saveRating(args, { queue = true, source = 'app' } = {}) {
   const { userId, landmark } = args;
+  // One id per save, kept through every retry and the queue on this device,
+  // so a replay of the same save is recognised and skipped (_submitReview).
+  if (!args.saveId) args = { ...args, saveId: newSaveId() };
   try {
     const res = await withRetries(
       () => _submitReviewSerial(args),

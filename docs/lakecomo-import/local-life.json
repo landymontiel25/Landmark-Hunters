@@ -1,0 +1,434 @@
+{
+ "category": "local-life",
+ "count": 31,
+ "commonsPhotos": 0,
+ "commonsPhotoPct": 0,
+ "withFacts": 9,
+ "withHours": 7,
+ "photoSkips": [],
+ "sample": [
+  {
+   "id": "osm-n5092332222",
+   "name": "Il Birratrovo",
+   "topic": "pub",
+   "lat": 45.807858,
+   "lng": 9.085531,
+   "photo": false,
+   "facts": [
+    "Il Birratrovo serves burgers.",
+    "Il Birratrovo is run by Benini Umberto & C.",
+    "Il Birratrovo has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/5092332222"
+  },
+  {
+   "id": "osm-w1558946561",
+   "name": "Birreria IL Pirata",
+   "topic": "pub",
+   "lat": 45.786002,
+   "lng": 9.042086,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/way/1558946561"
+  },
+  {
+   "id": "osm-n6388662663",
+   "name": "Stella Pub",
+   "topic": "pub",
+   "lat": 45.819419,
+   "lng": 9.309295,
+   "photo": false,
+   "facts": [
+    "Stella Pub serves pizza and burgers."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/6388662663"
+  },
+  {
+   "id": "osm-n1839768182",
+   "name": "Mc Nelly & Sons",
+   "topic": "pub",
+   "lat": 45.786035,
+   "lng": 9.043201,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/1839768182"
+  },
+  {
+   "id": "osm-n2392204980",
+   "name": "Crazy Donkey",
+   "topic": "pub",
+   "lat": 45.843035,
+   "lng": 9.046763,
+   "photo": false,
+   "facts": [
+    "Crazy Donkey serves pizza and burgers."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/2392204980"
+  },
+  {
+   "id": "osm-n3050861203",
+   "name": "B-Side",
+   "topic": "nightclub",
+   "lat": 45.83453,
+   "lng": 9.019082,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/3050861203"
+  },
+  {
+   "id": "osm-n2888577617",
+   "name": "Arnold' s",
+   "topic": "pub",
+   "lat": 45.815825,
+   "lng": 9.066148,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/2888577617"
+  },
+  {
+   "id": "osm-n7652853779",
+   "name": "Casa Stabile",
+   "topic": "pub",
+   "lat": 45.967119,
+   "lng": 9.079267,
+   "photo": false,
+   "facts": [
+    "Casa Stabile serves friture and pizza."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/7652853779"
+  },
+  {
+   "id": "osm-n3323888102",
+   "name": "Murrayfield Pub",
+   "topic": "pub",
+   "lat": 45.83134,
+   "lng": 9.029585,
+   "photo": false,
+   "facts": [
+    "Murrayfield Pub has outdoor seating."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/3323888102"
+  },
+  {
+   "id": "osm-n1481072323",
+   "name": "Civico XV",
+   "topic": "pub",
+   "lat": 45.798923,
+   "lng": 9.093934,
+   "photo": false,
+   "facts": [
+    "Civico XV is wheelchair accessible."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/node/1481072323"
+  },
+  {
+   "id": "osm-w305030831",
+   "name": "K-Klass",
+   "topic": "nightclub",
+   "lat": 45.795572,
+   "lng": 9.14789,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/way/305030831"
+  },
+  {
+   "id": "osm-n1340019582",
+   "name": "Pub Il Ritrovo",
+   "topic": "pub",
+   "lat": 45.800954,
+   "lng": 9.058551,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/1340019582"
+  },
+  {
+   "id": "osm-n1663264175",
+   "name": "Birimbo Pub & Pizza",
+   "topic": "pub",
+   "lat": 45.911138,
+   "lng": 9.13132,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/1663264175"
+  },
+  {
+   "id": "osm-n9945948026",
+   "name": "Bisbino",
+   "topic": "pub",
+   "lat": 45.986743,
+   "lng": 9.232743,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/9945948026"
+  },
+  {
+   "id": "osm-w186926990",
+   "name": "Rock Centrale",
+   "topic": "pub",
+   "lat": 45.801683,
+   "lng": 9.238728,
+   "photo": false,
+   "facts": [
+    "Rock Centrale hosts live music."
+   ],
+   "osmUrl": "https://www.openstreetmap.org/way/186926990"
+  },
+  {
+   "id": "osm-w97556760",
+   "name": "Pub 'Il Tiglio'",
+   "topic": "pub",
+   "lat": 45.971051,
+   "lng": 9.262157,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/way/97556760"
+  },
+  {
+   "id": "osm-w285881341",
+   "name": "Pegaso",
+   "topic": "pub",
+   "lat": 46.03373,
+   "lng": 9.128559,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/way/285881341"
+  },
+  {
+   "id": "osm-n3655353817",
+   "name": "Al Baci Lounge",
+   "topic": "bar",
+   "lat": 45.813909,
+   "lng": 9.084747,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/3655353817"
+  },
+  {
+   "id": "osm-n3840818982",
+   "name": "Geca",
+   "topic": "pub",
+   "lat": 45.800116,
+   "lng": 9.092928,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/3840818982"
+  },
+  {
+   "id": "osm-n2706007755",
+   "name": "A casa di Lori",
+   "topic": "pub",
+   "lat": 45.796848,
+   "lng": 9.165457,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/2706007755"
+  },
+  {
+   "id": "osm-n7631525109",
+   "name": "Club Modà",
+   "topic": "nightclub",
+   "lat": 45.798186,
+   "lng": 9.240067,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/7631525109"
+  },
+  {
+   "id": "osm-n3093120874",
+   "name": "Lido di Bellagio",
+   "topic": "nightclub",
+   "lat": 45.983025,
+   "lng": 9.2566,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/3093120874"
+  },
+  {
+   "id": "osm-n3863076192",
+   "name": "Il Birrivico",
+   "topic": "pub",
+   "lat": 45.810931,
+   "lng": 9.072496,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/3863076192"
+  },
+  {
+   "id": "osm-n8097257168",
+   "name": "Jamaica Pub",
+   "topic": "pub",
+   "lat": 45.795295,
+   "lng": 9.241948,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/8097257168"
+  },
+  {
+   "id": "osm-n6203812791",
+   "name": "Cornobobo wine bar",
+   "topic": "bar",
+   "lat": 45.814857,
+   "lng": 9.084724,
+   "photo": false,
+   "facts": [],
+   "osmUrl": "https://www.openstreetmap.org/node/6203812791"
+  }
+ ],
+ "points": [
+  [
+   45.796848,
+   9.165457,
+   0
+  ],
+  [
+   45.813909,
+   9.084747,
+   0
+  ],
+  [
+   45.799173,
+   9.239323,
+   0
+  ],
+  [
+   45.815825,
+   9.066148,
+   0
+  ],
+  [
+   45.83453,
+   9.019082,
+   0
+  ],
+  [
+   45.911138,
+   9.13132,
+   0
+  ],
+  [
+   45.786002,
+   9.042086,
+   0
+  ],
+  [
+   45.986743,
+   9.232743,
+   0
+  ],
+  [
+   45.967119,
+   9.079267,
+   0
+  ],
+  [
+   45.798923,
+   9.093934,
+   0
+  ],
+  [
+   45.798186,
+   9.240067,
+   0
+  ],
+  [
+   45.814857,
+   9.084724,
+   0
+  ],
+  [
+   45.843035,
+   9.046763,
+   0
+  ],
+  [
+   45.864065,
+   9.273803,
+   0
+  ],
+  [
+   45.800116,
+   9.092928,
+   0
+  ],
+  [
+   45.807858,
+   9.085531,
+   0
+  ],
+  [
+   45.810931,
+   9.072496,
+   0
+  ],
+  [
+   45.795295,
+   9.241948,
+   0
+  ],
+  [
+   45.795572,
+   9.14789,
+   0
+  ],
+  [
+   45.983025,
+   9.2566,
+   0
+  ],
+  [
+   45.786035,
+   9.043201,
+   0
+  ],
+  [
+   45.83134,
+   9.029585,
+   0
+  ],
+  [
+   45.993901,
+   9.03175,
+   0
+  ],
+  [
+   45.840241,
+   9.075388,
+   0
+  ],
+  [
+   46.03373,
+   9.128559,
+   0
+  ],
+  [
+   45.971051,
+   9.262157,
+   0
+  ],
+  [
+   45.800954,
+   9.058551,
+   0
+  ],
+  [
+   45.801683,
+   9.238728,
+   0
+  ],
+  [
+   45.819419,
+   9.309295,
+   0
+  ],
+  [
+   45.802781,
+   9.082161,
+   0
+  ],
+  [
+   45.810969,
+   9.081125,
+   0
+  ]
+ ]
+}

@@ -15,13 +15,15 @@ import {
   where,
   Timestamp,
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, getDownloadURL } from 'firebase/storage';
+import { uploadCapped } from './uploadQuota';
 import { db, storage, auth } from './firebase';
 import { isAdmin } from './admins';
 import { isApprovedLandmark, MODERATION_CUTOFF_MS } from './landmarkApproval';
 import { shrinkPhoto } from './shrinkPhoto';
 import { assertUploadable } from './photoLimits';
 import { settleWrite } from './offlineWrite';
+import { screenText, textRefused } from './textFilter';
 
 // Stable region for a custom landmark added farther than the attribution
 // radius from any curated city. Used end to end (URL, check-ins, reviews,
@@ -142,7 +144,7 @@ export async function uploadLandmarkPhoto(landmarkId, userId, file) {
   // can't be shrunk into a JPEG under it is refused with a plain message.
   // (A fixed name, rewritten on a new upload, so no long cache header.)
   const body = assertUploadable(await shrinkPhoto(file));
-  await withTimeout(uploadBytes(storageRef, body, { contentType: body.type || 'image/jpeg' }), 20000);
+  await withTimeout(uploadCapped(storageRef, body, { contentType: body.type || 'image/jpeg' }), 20000);
   return withTimeout(getDownloadURL(storageRef), 10000);
 }
 
@@ -167,6 +169,12 @@ async function _addCustomLandmark({
   hours = null,
   topic = null,
 }) {
+  // The word filter's block tier (textFilter.js; firestore.rules checks it
+  // too). Every submission waits for the owner's approval anyway.
+  for (const t of [name, summary, ...(Array.isArray(facts) ? facts : [])]) {
+    const v = screenText(String(t || ''), 'landmark');
+    if (v.verdict === 'block') throw textRefused(v);
+  }
   const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const data = {
     region: normalizeRegion(region),

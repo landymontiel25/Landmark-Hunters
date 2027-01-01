@@ -36,6 +36,7 @@ import { SettingsSection, SettingsGroup, LinkRow, ButtonRow, ValueRow, SwitchRow
 import { EDIT_PROFILE_PATH } from '../lib/routes';
 import { Capacitor } from '@capacitor/core';
 import { useHapticsSetting } from '../lib/haptics';
+import { setAiConsent, useAiConsent } from '../lib/aiConsent';
 import { exportMyData } from '../lib/exportData';
 import { cooldownRemaining } from '../lib/resendCooldown';
 import { useResendCooldown } from '../lib/useResendCooldown';
@@ -109,6 +110,8 @@ export default function Settings() {
   const { units, mode, setMode, autoCountry } = useUnits();
   // Only the iOS app can vibrate, so the switch shows only there.
   const [hapticsOn, setHapticsOn] = useHapticsSetting();
+  // Mapr AI on or off (src/lib/aiConsent.js); not asked yet reads as off.
+  const aiConsentAnswer = useAiConsent();
   const showHaptics = Capacitor.isNativePlatform();
   const { canUseAdminMode } = useAdminMode();
   const toast = useToast();
@@ -687,6 +690,17 @@ export default function Settings() {
             }
           >
             <SwitchRow title="Habit Tracking" checked={habitTrackingEnabled} onChange={toggleHabitTracking} />
+          </SettingsGroup>
+          <SettingsGroup
+            footer={
+              <p>
+                {aiConsentAnswer === 'granted'
+                  ? 'Mapr chat, trip plans, pick reasons, smart search and photo checks send what they need (your messages, location, taste, trips or photo) to Meta (Muse Spark) and Anthropic (Claude), which may also search the web. Turn this off and nothing is sent to them.'
+                  : 'Off: nothing is sent to an AI provider. Mapr chat, AI pick reasons, smart search and photo bonuses stay off; the map, check-ins, guides and your itinerary work the same.'}
+              </p>
+            }
+          >
+            <SwitchRow title="Mapr AI" checked={aiConsentAnswer === 'granted'} onChange={(on) => setAiConsent(on, { uid: user?.uid || null })} />
           </SettingsGroup>
           {ALWAYS_LOCATION_ON && (
             <SettingsGroup

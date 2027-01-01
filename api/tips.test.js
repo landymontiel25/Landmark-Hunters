@@ -8,6 +8,8 @@ vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdTo
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
 vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => db, adminBucket: async () => null }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: fakeFieldValue }));
+const alertSpy = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('./_lib/alert.js', () => ({ sendAlert: (...a) => alertSpy(...a) }));
 vi.mock('../src/data/regions.js', () => ({ canonicalRegionId: (r) => (r === 'coralgables' ? 'miami' : r), canonicalLandmarkId: (id) => (id === 'old-bell' ? 'bell' : id) }));
 
 const { default: handler, reportTip } = await import('./tips.js');
@@ -177,6 +179,14 @@ describe('api/tips: helpful, saved and reports', () => {
     caller = { uid: 'bob', emailVerified: true };
     expect((await list()).body.tips.map((t) => t.id)).not.toContain('ann_bell');
     expect((await report('ann_bell', 'because')).code).toBe(400);
+  });
+  it('a report also lands in the moderation queue and alerts the owner, once per person (docs/moderation.md)', async () => {
+    alertSpy.mockClear();
+    expect((await report()).code).toBe(200);
+    await report();
+    expect(db.docs['reports/tip_ann_bell_me']).toMatchObject({ kind: 'tip', targetId: 'ann_bell', reporterUid: 'me', ownerUid: 'ann', reason: 'offensive', status: 'open' });
+    expect(alertSpy).toHaveBeenCalledOnce();
+    expect(alertSpy.mock.calls[0][0]).toMatchObject({ route: 'safety', kind: 'report' });
   });
   it('a report never lands on a different post re-posted at the same id', async () => {
     const real = db.runTransaction;

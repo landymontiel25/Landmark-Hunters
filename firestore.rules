@@ -43,6 +43,44 @@ service cloud.firestore {
       return !s.matches('[\\s\\S]*<[a-zA-Z/!?][\\s\\S]*');
     }
 
+    // The word filter's floor (docs/moderation.md). Generated from
+    // src/lib/textFilter.js (RULES_PATTERNS), which the app runs first;
+    // textFilter.test.js fails if these drift from it. On the lowercased text:
+    //   blockedText  slurs and threats: never saved anywhere others see
+    //   heldText     profanity, spam, a phone number or email: refused in
+    //                profiles and replies, held (hidden) on reviews
+    //   heldPlaceText  heldText less the words in real place names
+    //   blockedName  slurs, "fuck" and "shit" anywhere in a handle or name
+    //                ("xfuckx"), a few more at the start of a word
+    function blockedText(s) {
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])((sand)?(n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[e3][._*-]?r|n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[a4@]|f[._*-]?[a4@][._*-]?[g69][._*-]?[g69][._*-]?[o0][._*-]?[t7]|[s5$][._*-]?h[._*-]?[e3][._*-]?m[._*-]?[a4@][._*-]?l[._*-]?[e3]|[t7][._*-]?[o0][._*-]?w[._*-]?[e3][._*-]?l[._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|r[._*-]?[a4@][._*-]?[g69][._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|w[._*-]?[e3][._*-]?[t7][._*-]?[b8][._*-]?[a4@][._*-]?c[._*-]?k|[t7][._*-]?r[._*-]?[a4@][._*-]?n[._*-]?n[._*-]?y)(s|z|es|as|az)?|k[i1!|]k[e3]|k[i1!|]k[e3][s5$]|[b8][e3][a4@]n[e3]r|[b8][e3][a4@]n[e3]r[s5$]|[g69][o0][o0]k|[g69][o0][o0]k[s5$]|kill (your ?self|urself)|kys|go die|i(.| wi)ll (hurt|kill|shoot) you)([^a-z0-9]|$))[\\s\\S]*');
+    }
+    function heldText(s) {
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])(fuck|fuck[i1!|]n[g69]|fuck[e3]r|m[o0][t7]h[e3]rfuck[e3]r|[s5$]h[i1!|][t7]|[s5$]h[i1!|][t7][t7]y|[b8]ull[s5$]h[i1!|][t7]|[b8][i1!|][t7]ch|[b8][i1!|][t7]ch[e3][s5$]|cun[t7]|c[o0]ck|d[i1!|]ckh[e3][a4@]d|pu[s5$][s5$]y|wh[o0]r[e3]|[s5$]lu[t7]|[b8][a4@][s5$][t7][a4@]rd|[a4@][s5$][s5$]h[o0]l[e3]|[t7]w[a4@][t7]|w[a4@]nk[e3]r|p[o0]rn|p[o0]rn[o0]|[b8]l[o0]wj[o0][b8]|h[a4@]ndj[o0][b8]|r[a4@]p[i1!|][s5$][t7]|j[i1!|]zz|f[a4@][g69]|f[a4@][g69][s5$]|[o0]nlyf[a4@]n[s5$]|r[e3][t7][a4@]rd|r[e3][t7][a4@]rd[s5$]|[s5$]p[i1!|]c|[s5$]p[i1!|]c[s5$]|p[a4@]k[i1!|]|p[a4@]k[i1!|][s5$]|dm me|promo code|coupon code|follow me on|send nudes)([^a-z0-9]|$)|[^ @]+@[^ @]+[.][a-z][a-z]+|[+][0-9][0-9 .-]{8,}[0-9]|[(]?[0-9]{3}([)][ .-]?|[ .-])[0-9]{3}[ .-][0-9]{4})[\\s\\S]*');
+    }
+    // heldText without the held words real places are named with ("Bastard
+    // Peak", the Cock Inn), for a shared trip's title.
+    function heldPlaceText(s) {
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])(fuck|fuck[i1!|]n[g69]|fuck[e3]r|m[o0][t7]h[e3]rfuck[e3]r|[s5$]h[i1!|][t7]|[s5$]h[i1!|][t7][t7]y|[b8]ull[s5$]h[i1!|][t7]|[b8][i1!|][t7]ch|[b8][i1!|][t7]ch[e3][s5$]|cun[t7]|d[i1!|]ckh[e3][a4@]d|pu[s5$][s5$]y|wh[o0]r[e3]|[s5$]lu[t7]|[a4@][s5$][s5$]h[o0]l[e3]|[t7]w[a4@][t7]|w[a4@]nk[e3]r|p[o0]rn|p[o0]rn[o0]|[b8]l[o0]wj[o0][b8]|h[a4@]ndj[o0][b8]|r[a4@]p[i1!|][s5$][t7]|j[i1!|]zz|f[a4@][g69]|f[a4@][g69][s5$]|[o0]nlyf[a4@]n[s5$]|r[e3][t7][a4@]rd|r[e3][t7][a4@]rd[s5$]|[s5$]p[i1!|]c|[s5$]p[i1!|]c[s5$]|p[a4@]k[i1!|]|p[a4@]k[i1!|][s5$]|dm me|promo code|coupon code|follow me on|send nudes)([^a-z0-9]|$)|[^ @]+@[^ @]+[.][a-z][a-z]+|[+][0-9][0-9 .-]{8,}[0-9]|[(]?[0-9]{3}([)][ .-]?|[ .-])[0-9]{3}[ .-][0-9]{4})[\\s\\S]*');
+    }
+    function blockedName(s) {
+      return s.lower().matches('[\\s\\S]*(n[._]*[i1!|][._]*[g69][._]*[g69][._]*[e3][._]*r|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[a4@]|f[._]*[a4@][._]*[g69][._]*[g69][._]*[o0][._]*[t7]|[t7][._]*[o0][._]*w[._]*[e3][._]*l[._]*h[._]*[e3][._]*[a4@][._]*d|r[._]*[a4@][._]*[g69][._]*h[._]*[e3][._]*[a4@][._]*d|w[._]*[e3][._]*[t7][._]*[b8][._]*[a4@][._]*c[._]*k|[s5$][._]*h[._]*[e3][._]*m[._]*[a4@][._]*l[._]*[e3]|[t7][._]*r[._]*[a4@][._]*n[._]*n[._]*y|f[._]*u[._]*c[._]*k|[s5$][._]*h[._]*[i1!|][._]*[t7]([^a4@]|$)|(^|[^a-z])(w[._]*h[._]*[o0][._]*r[._]*[e3]|[o0][._]*n[._]*l[._]*y[._]*f[._]*[a4@][._]*n[._]*[s5$]|[b8][._]*l[._]*[o0][._]*w[._]*j[._]*[o0][._]*[b8]|h[._]*[a4@][._]*n[._]*d[._]*j[._]*[o0][._]*[b8]|j[._]*[i1!|][._]*z[._]*z|k[._]*[i1!|][._]*l[._]*l[._]*y[._]*[o0][._]*u[._]*r[._]*[s5$][._]*[e3][._]*l[._]*f))[\\s\\S]*');
+    }
+    function flaggedText(s) {
+      return blockedText(s) || heldText(s);
+    }
+    // A name others see next to what someone wrote (a display name, the
+    // userName copied onto a rating or reply).
+    function nameFlagged(s) {
+      return flaggedText(s) || blockedName(s);
+    }
+    // A userName on a new doc, or a changed one on an edit, passes.
+    function userNameOk(d, before) {
+      return !('userName' in d) || !(d.userName is string)
+        || (before != null && d.userName == before.get('userName', null))
+        || !nameFlagged(d.userName);
+    }
+
     // A friend request from `fromUid` to `toUid` is waiting. Its id is
     // always "{from}_{to}" (see friend_requests below).
     function pendingRequest(fromUid, toUid) {
@@ -73,17 +111,37 @@ service cloud.firestore {
         // the same two filters the review's own get rule applies.
         && (review.data.get('reportedBy', []).size() < 2
             || (request.auth != null && (reviewId.split('_')[0] == request.auth.uid || isAdmin())))
+        // Held by the word filter: the same (author and admin only).
+        && (review.data.get('held', false) != true
+            || (request.auth != null && (reviewId.split('_')[0] == request.auth.uid || isAdmin())))
         && !(request.auth != null
           && (exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + review.data.userId))
               || exists(/databases/$(database)/documents/blocks/$(review.data.userId + '_' + request.auth.uid))));
     }
 
-    // A review's `hidden` flag must always equal "reported by 2+ people" --
-    // written by the author and by reporters alike, so neither side can
-    // hide or un-hide a review on their own. It exists so a list query can
-    // filter hidden reviews out (see the reviews list rule).
+    // A review's `hidden` flag must always equal "reported by 2+ people, or
+    // held by the word filter" -- written by the author and by reporters
+    // alike, so neither side can hide or un-hide a review on their own. It
+    // exists so a list query can filter hidden reviews out (see the reviews
+    // list rule).
     function reviewHiddenOk(data) {
-      return data.get('hidden', false) == (data.get('reportedBy', []).size() >= 2);
+      return data.get('hidden', false) == (data.get('reportedBy', []).size() >= 2 || data.get('held', false) == true);
+    }
+    // The word filter on a review's comment (docs/moderation.md). A new or
+    // changed comment is never blockedText, and carries held: true when it
+    // is heldText (the app may hold more than the rules catch). held hides
+    // the review like 2+ reports do until the owner approves it (the admin
+    // dashboard, through api/admin-jobs.js). An unchanged comment keeps its
+    // held flag, so an author can't approve their own.
+    function reviewCommentNewOk(d) {
+      return d.get('held', false) is bool
+        && !blockedText(d.get('comment', ''))
+        && (!heldText(d.get('comment', '')) || d.get('held', false) == true);
+    }
+    function reviewCommentEditOk(d) {
+      return d.get('comment', '') == resource.data.get('comment', '')
+        ? d.get('held', false) == resource.data.get('held', false)
+        : reviewCommentNewOk(d);
     }
 
     // The author's own copy of their profile privacy, for list queries.
@@ -208,6 +266,8 @@ service cloud.firestore {
         && request.resource.data.get('visitNumber', 1) >= 1
         && request.resource.data.get('userName', '') is string
         && request.resource.data.get('userName', '').size() <= 200
+        // A public name: the word filter (userNameOk).
+        && userNameOk(request.resource.data, null)
         && request.resource.data.createdAt == request.time;
       // Owner may also REMOVE distanceMeters / gpsAccuracyMeters (account
       // deletion scrubs the location-derived fields); never set or change them.
@@ -234,7 +294,9 @@ service cloud.firestore {
             && locationOnlyRemoved('gpsAccuracyMeters')
             // `presence` is server-written: the owner may only remove it
             // (account deletion), never set or change it.
-            && locationOnlyRemoved('presence'))
+            && locationOnlyRemoved('presence')
+            // A changed public name passes the word filter.
+            && userNameOk(request.resource.data, resource.data))
           || (isAdmin() && adminModeOn()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['createdAt']))
         );
@@ -262,6 +324,30 @@ service cloud.firestore {
     // Server only.
     match /presence_state/{uid} {
       allow read, write: if false;
+    }
+    // Photo upload allowance (D6, 2026-12-31; src/lib/uploadQuota.js): the
+    // Storage paths this account reserved in a window that starts at the
+    // server's time and lasts a day, at most 60 (UPLOADS_PER_DAY).
+    // storage.rules lets a check-in, rating, tip or landmark photo upload
+    // only when its path is on the current list. Inside a window the list
+    // only grows; a new window starts (with request.time, never the phone's
+    // clock) only once the old one is a day old. Nobody deletes it but the
+    // server (account deletion).
+    match /upload_quota/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['windowStart', 'paths'])
+        && request.resource.data.paths is list
+        && request.resource.data.paths.size() >= 1
+        && request.resource.data.paths.size() <= 60
+        && request.resource.data.windowStart is timestamp
+        && ((request.resource.data.windowStart == request.time
+              && (resource == null || request.time > resource.data.windowStart + duration.value(1, 'd')))
+            || (resource != null
+              && request.resource.data.windowStart == resource.data.windowStart
+              && request.time <= resource.data.windowStart + duration.value(1, 'd')
+              && request.resource.data.paths.hasAll(resource.data.paths)));
+      allow delete: if false;
     }
     match /onboarding_payouts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
@@ -440,7 +526,10 @@ service cloud.firestore {
     // also let it overwrite (erase) someone else's entry. Now: your own id
     // only, and points only ever go up, by at most one payout per write.
     match /leaderboard_entries/{entryId} {
-      allow read: if true;
+      // Signed-in readers only (D6, 2026-12-31): no product copy promises a
+      // public board, and signed out it let anyone scrape every name and
+      // score. A guest (signed in anonymously) still reads it.
+      allow read: if request.auth != null;
       // A guest is never on a board (owner, 2026-12-03).
       allow create: if request.auth != null
         && !isGuest()
@@ -459,7 +548,8 @@ service cloud.firestore {
         && request.resource.data.points <= maxPointsPerWrite()
         && leaderboardRiseOk(request.resource.data.points)
         && request.resource.data.get('userName', '') is string
-        && request.resource.data.get('userName', '').size() <= 200;
+        && request.resource.data.get('userName', '').size() <= 200
+        && userNameOk(request.resource.data, null);
       allow update: if request.auth != null
         && !isGuest()
         && resource.data.userId == request.auth.uid
@@ -470,7 +560,8 @@ service cloud.firestore {
         && request.resource.data.points <= resource.data.points + maxPointsPerWrite()
         && leaderboardRiseOk(request.resource.data.points - resource.data.points)
         && request.resource.data.get('userName', '') is string
-        && request.resource.data.get('userName', '').size() <= 200;
+        && request.resource.data.get('userName', '').size() <= 200
+        && userNameOk(request.resource.data, resource.data);
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
@@ -520,7 +611,12 @@ service cloud.firestore {
       return (!changed.hasAny(['displayName']) || !('displayName' in d)
             || (d.displayName is string && d.displayName.size() <= 100))
         && (!changed.hasAny(['bio']) || !('bio' in d)
-            || (d.bio is string && d.bio.size() <= 150 && plainText(d.bio)))
+            || (d.bio is string && d.bio.size() <= 150 && plainText(d.bio) && !flaggedText(d.bio)))
+        // A new or changed name passes the word filter (src/lib/textFilter.js),
+        // the first write included (the app puts "Explorer" in place of a
+        // sign-in name the filter flags; the filter leaves real surnames be).
+        && (!changed.hasAny(['displayName']) || !('displayName' in d)
+            || !nameFlagged(d.displayName))
         && (!changed.hasAny(['link']) || !('link' in d)
             || (d.link is string && d.link.size() <= 200 && d.link.matches('https://[^\\s<>"]+')))
         && (!changed.hasAny(['homeCity']) || !('homeCity' in d)
@@ -701,7 +797,7 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && docId == 'main'
-        && request.resource.data.keys().hasOnly(['email', 'homeAddress', 'homeCoords', 'lastKnownLocation', 'pushTokens', 'notificationPrefs', 'updatedAt', 'heardFrom', 'heardFromAt', 'heardFromOther', 'homeCity', 'monetizationOnboardingSeen', 'guideRecommended'])
+        && request.resource.data.keys().hasOnly(['email', 'homeAddress', 'homeCoords', 'lastKnownLocation', 'pushTokens', 'notificationPrefs', 'updatedAt', 'heardFrom', 'heardFromAt', 'heardFromOther', 'homeCity', 'monetizationOnboardingSeen', 'guideRecommended', 'aiConsent', 'aiConsentAt'])
         // "How did you hear about Landmark Hunters?" (src/lib/heardFrom.js), one of the known answers.
         && (!('heardFrom' in request.resource.data)
             || request.resource.data.heardFrom in ['tv', 'airline', 'airport', 'hotel', 'instagram', 'tiktok', 'facebook', 'youtube', 'tour-guide', 'friend-family', 'google', 'app-store', 'other']
@@ -720,6 +816,10 @@ service cloud.firestore {
                 && request.resource.data.get('heardFrom', '') == 'other'))
         // Hometown city: a region id like 'miami' or 'lake-como' (src/data/regions.js).
         && (!('homeCity' in request.resource.data) || (request.resource.data.homeCity is string && request.resource.data.homeCity.size() >= 1 && request.resource.data.homeCity.size() <= 40 && request.resource.data.homeCity.matches('^[a-z0-9-]+$')))
+        // Mapr AI on or off (src/lib/aiConsent.js); the AI routes refuse a
+        // false (api/_lib/aiConsent.js). aiConsentAt: when it was answered (ms).
+        && (!('aiConsent' in request.resource.data) || request.resource.data.aiConsent is bool)
+        && (!('aiConsentAt' in request.resource.data) || request.resource.data.aiConsentAt is int)
         // Mapr Pro screens shown once after onboarding (src/lib/monetizationOnboarding.js).
         && (!('monetizationOnboardingSeen' in request.resource.data) || request.resource.data.monetizationOnboardingSeen is bool)
         // Which cities' guides Mapr already offered (api/_lib/cityGuides.js):
@@ -796,6 +896,46 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 200;
     }
+    // My Places (src/lib/privatePlaces.js): places only this user sees (a
+    // hotel, a restaurant, a hidden gem). Owner-only in every direction, like
+    // favorites (a guest keeps its own too); never a landmark, never on
+    // anyone else's map or a leaderboard. Created whole; afterwards the name,
+    // kind, note, rating and private visits can change, never the point, the
+    // address it was found at, where it came from or who shared it.
+    function privatePlaceKind(k) {
+      return k in ['hotel', 'restaurant', 'bar', 'hidden-gem', 'other'];
+    }
+    function privatePlaceEditableOk(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 120 && plainText(d.name)
+        && privatePlaceKind(d.kind)
+        && d.note is string && d.note.size() <= 500 && plainText(d.note)
+        && (d.myRating == null || (d.myRating is int && d.myRating >= 1 && d.myRating <= 5))
+        && d.visits is list && d.visits.size() <= 200
+        && d.updatedAt == request.time;
+    }
+    match /users/{uid}/private_places/{placeId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && placeId.matches('^[A-Za-z0-9_-]{1,64}$')
+        && request.resource.data.keys().hasOnly(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'myRating', 'visits', 'sharedFrom', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'myRating', 'visits', 'createdAt', 'updatedAt'])
+        && privatePlaceEditableOk(request.resource.data)
+        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && request.resource.data.address is string && request.resource.data.address.size() <= 300 && plainText(request.resource.data.address)
+        && request.resource.data.source in ['gps', 'address', 'shared']
+        && (!('sharedFrom' in request.resource.data)
+            || (request.resource.data.source == 'shared'
+                && request.resource.data.sharedFrom is map
+                && request.resource.data.sharedFrom.keys().hasOnly(['uid', 'name'])
+                && request.resource.data.sharedFrom.uid is string && request.resource.data.sharedFrom.uid.size() <= 128
+                && request.resource.data.sharedFrom.name is string && request.resource.data.sharedFrom.name.size() <= 80
+                && plainText(request.resource.data.sharedFrom.name)))
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'myRating', 'visits', 'updatedAt'])
+        && privatePlaceEditableOk(request.resource.data);
+    }
     // What this user reported (src/lib/myReports.js), so Settings can list it.
     // Owner-only in every direction; create and delete only. Nothing here
     // reaches the person reported.
@@ -803,13 +943,21 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['kind', 'targetId', 'label', 'landmarkId', 'regionId', 'createdAt'])
-        && request.resource.data.kind in ['comment', 'tip', 'landmark']
+        && request.resource.data.kind in ['comment', 'tip', 'landmark', 'reply', 'profile', 'photo', 'place-photo', 'itinerary']
         && request.resource.data.targetId is string
         && request.resource.data.targetId.size() <= 200
         && request.resource.data.label is string
         && request.resource.data.label.size() <= 200
         && request.resource.data.createdAt == request.time;
       allow update: if false;
+    }
+    // The moderation queue (docs/moderation.md): one doc per report, and per
+    // reply the word filter held. Written only by the server (api/safety.js,
+    // api/tips.js) and read only by the admin dashboard through
+    // api/admin-jobs.js, both with the Admin SDK. No app user reads or writes
+    // it: reporters see their own list in users/{uid}/my_reports above.
+    match /reports/{id} {
+      allow read, write: if false;
     }
     // The taste score's history for one user (src/lib/tasteScore.js): a
     // snapshot per recompute, throttled client-side. Owner-only in every
@@ -1030,6 +1178,9 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         // Same shape as USERNAME_RE (src/lib/friends.js).
         && name.matches('[a-z0-9_.]{3,30}')
+        // The word filter (src/lib/textFilter.js): no slur, profanity or
+        // contact detail, spaced or squeezed into the handle.
+        && !flaggedText(name) && !blockedName(name)
         && request.resource.data.keys().hasOnly(['uid']);
       // The client re-writes its own username doc on save even when it
       // already exists (e.g. re-submitting the same name, or touching other
@@ -1200,6 +1351,11 @@ service cloud.firestore {
           || (request.auth != null
               && (reviewId.split('_')[0] == request.auth.uid || isAdmin()))
         )
+        && (
+          resource.data.get('held', false) != true
+          || (request.auth != null
+              && (reviewId.split('_')[0] == request.auth.uid || isAdmin()))
+        )
         && !(request.auth != null
           && (exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + resource.data.userId))
               || exists(/databases/$(database)/documents/blocks/$(resource.data.userId + '_' + request.auth.uid))));
@@ -1226,6 +1382,8 @@ service cloud.firestore {
         && reviewPhotosOk(request.resource.data)
         && !request.resource.data.keys().hasAny(['reportedBy', 'verifiedVisit', 'verifiedVisitAt'])
         && request.resource.data.get('comment', '').size() <= 500 && plainText(request.resource.data.get('comment', ''))
+        && reviewCommentNewOk(request.resource.data)
+        && userNameOk(request.resource.data, null)
         && reviewHiddenOk(request.resource.data)
         && reviewVisibilityOk(request.resource.data)
         && guestReviewPrivate(request.resource.data)
@@ -1251,6 +1409,8 @@ service cloud.firestore {
             // Only a new or changed comment is checked, so an old review that
             // already holds markup can still get its privacy copy synced.
             && (request.resource.data.get('comment', '') == resource.data.get('comment', '') || plainText(request.resource.data.get('comment', '')))
+            && reviewCommentEditOk(request.resource.data)
+            && userNameOk(request.resource.data, resource.data)
             && reviewHiddenOk(request.resource.data)
             && reviewVisibilityOk(request.resource.data)
             && guestReviewPrivate(request.resource.data)
@@ -1292,11 +1452,15 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'userName', 'text', 'createdAt'])
         && reviewVisible(reviewId)
-        && (!('userName' in request.resource.data) || (request.resource.data.userName is string && request.resource.data.userName.size() <= 60))
+        && (!('userName' in request.resource.data) || (request.resource.data.userName is string && request.resource.data.userName.size() <= 60
+            && !nameFlagged(request.resource.data.userName)))
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 500
-        && plainText(request.resource.data.text);
+        && plainText(request.resource.data.text)
+        // The word filter: a reply it would block or hold never goes here
+        // (a held one waits in the server's reports queue, api/safety.js).
+        && !flaggedText(request.resource.data.text);
       // The reply's own author, the review's author (moderating their own
       // thread), or an admin can remove a reply. No editing in v1.
       allow update: if false;
@@ -1694,6 +1858,9 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120 && plainText(request.resource.data.name)
         && request.resource.data.get('summary', '').size() <= 2000 && plainText(request.resource.data.get('summary', ''))
+        // Every submission already waits for the owner's approval; the word
+        // filter's block tier is refused outright (docs/moderation.md).
+        && !blockedText(request.resource.data.name) && !blockedText(request.resource.data.get('summary', ''))
         && request.resource.data.get('images', []).size() <= 10
         && request.resource.data.get('facts', []).size() <= 20
         && request.resource.data.get('categories', []).size() <= 10
@@ -1831,7 +1998,7 @@ service cloud.firestore {
       // already holds markup can still be left, joined and edited otherwise.
       // On create `resource` is null, so only plainText can pass the name.
       return d.name is string && d.name.size() > 0 && d.name.size() <= 80
-        && ((resource != null && d.name == resource.data.get('name', null)) || plainText(d.name))
+        && ((resource != null && d.name == resource.data.get('name', null)) || (plainText(d.name) && !blockedText(d.name)))
         && d.memberUids.size() <= 25
         && d.get('places', []).size() <= 60;
     }
@@ -1938,6 +2105,9 @@ service cloud.firestore {
         && d.keys().hasAll(['ownerUid', 'title', 'regionId', 'stopIds', 'stopNames', 'createdAt'])
         && d.ownerUid == request.auth.uid
         && d.title is string && d.title.size() > 0 && d.title.size() <= 80 && plainText(d.title)
+        // Anyone with the link reads it: the word filter, both tiers (less
+        // the held words real places are named with).
+        && !blockedText(d.title) && !heldPlaceText(d.title)
         && d.regionId is string && d.regionId.matches('[a-z0-9][a-z0-9-]{0,59}')
         && d.stopIds is list && d.stopIds.size() > 0 && d.stopIds.size() <= 50
         && d.stopNames is list && d.stopNames.size() == d.stopIds.size()
@@ -1950,11 +2120,14 @@ service cloud.firestore {
         && d.stopIds.join('|').split('[|]') == d.stopIds
         && d.stopNames.join('  ').split('  ') == d.stopNames
         && d.stopNames.join('|').size() <= 6100 && plainText(d.stopNames.join('|'))
+        // Place names: the block tier only (a real pub or street name may
+        // hold a word the hold tier would catch).
+        && !blockedText(d.stopNames.join(' , '))
         && (start == null
           || (start is map
             && start.keys().hasOnly(['name', 'lat', 'lng'])
             && start.keys().hasAll(['name', 'lat', 'lng'])
-            && start.name is string && start.name.size() > 0 && start.name.size() <= 200 && plainText(start.name)
+            && start.name is string && start.name.size() > 0 && start.name.size() <= 200 && plainText(start.name) && !blockedText(start.name)
             && start.lat is number && start.lat >= -90 && start.lat <= 90
             && start.lng is number && start.lng >= -180 && start.lng <= 180));
     }
@@ -2069,6 +2242,9 @@ service cloud.firestore {
         && d.ownerUid in d.memberUids
         && d.memberNames is map
         && d.name is string && d.name.size() <= 120
+        // Members see the name (and an invite quotes it): a new or changed
+        // one passes the word filter's block tier.
+        && ((resource != null && d.name == resource.data.get('name', null)) || !blockedText(d.name))
         && d.instructions is string && d.instructions.size() <= 4000;
     }
     function maprProjectAddOk(added) {
@@ -2160,7 +2336,9 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.get('fromUid', null) == request.auth.uid
         && d.uid != request.auth.uid
-        && d.keys().hasOnly(['uid', 'type', 'message', 'landmarkId', 'groupTripId', 'featureRequestId', 'bugReportId', 'maprProjectId', 'regionId', 'fromUid', 'read', 'createdAt'])
+        && d.keys().hasOnly(['uid', 'type', 'message', 'landmarkId', 'groupTripId', 'featureRequestId', 'bugReportId', 'maprProjectId', 'regionId', 'place', 'fromUid', 'read', 'createdAt'])
+        // Only a shared place carries a place (placeShareOk checks it).
+        && (!('place' in d) || d.type == 'place_share')
         && d.read == false
         && d.createdAt == request.time
         && d.message is string && d.message.size() <= 500
@@ -2304,6 +2482,18 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/blocks/$(d.uid + '_' + request.auth.uid))
         && legacyGroupInviteText(d.message, trip);
     }
+    // A shared place's copy: name, address, point, kind and note, nothing else.
+    function placeShareOk(p) {
+      return p is map
+        && p.keys().hasOnly(['name', 'address', 'lat', 'lng', 'kind', 'note'])
+        && p.keys().hasAll(['name', 'address', 'lat', 'lng', 'kind', 'note'])
+        && p.name is string && p.name.size() >= 1 && p.name.size() <= 120 && plainText(p.name)
+        && p.address is string && p.address.size() <= 300 && plainText(p.address)
+        && p.note is string && p.note.size() <= 500 && plainText(p.note)
+        && p.lat is number && p.lat >= -90 && p.lat <= 90
+        && p.lng is number && p.lng >= -180 && p.lng <= 180
+        && privatePlaceKind(p.kind);
+    }
     function crossUserNoticeTypeOk() {
       // LEGACY (2026-12-18; remove after the next App Store release): an
       // old build's notice, sent after its own invite write.
@@ -2334,6 +2524,21 @@ service cloud.firestore {
                 && request.resource.data.message ==
                    '@' + get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', '') + ' tagged you in their rating.'
                 && request.resource.data.read == false)
+            // A friend shared one of their private places with you
+            // (privatePlaces.js): only by the owner's own tap, only to a
+            // friend, never from a guest, never across a block (crossUserNoticeOk),
+            // counted in the day allowance like a tag (tagSent). The message
+            // is fixed; the place is a plain-text copy, run through the tip
+            // word filter on both phones before a friend sees it.
+            || (request.resource.data.type == 'place_share'
+                && request.resource.data.fromUid == request.auth.uid
+                && request.resource.data.uid != request.auth.uid
+                && tagSent(request.resource.data.uid)
+                && request.resource.data.message ==
+                   '@' + get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('username', '') + ' shared a place with you.'
+                && request.resource.data.get('landmarkId', null) == null
+                && request.resource.data.get('groupTripId', null) == null
+                && placeShareOk(request.resource.data.get('place', null)))
             // To the admin only, and only as the notice for a request/report
             // the writer really filed: it must point at their own doc and
             // its message must carry that doc's own name and title (so it

@@ -29,7 +29,8 @@ import { presenceLabel } from '../lib/presence';
 import MissionPanel from './MissionPanel';
 import MissionResult from './MissionResult';
 import { missionFor } from '../lib/missionAnswerQueue';
-import { OFFLINE_HINT, OFFLINE_SAVED_MESSAGE } from '../lib/offlineCheckins';
+import { OFFLINE_HINT, OFFLINE_SAVED_MESSAGE, OFFLINE_CANT_CHECKIN_MESSAGE, offlineCheckinBlocked } from '../lib/offlineCheckins';
+import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { success as hapticSuccess } from '../lib/haptics';
 import { usePulseOnChange } from '../lib/pulse';
 import { getRegion } from '../data/regions';
@@ -41,6 +42,7 @@ import { createAchievementCard } from '../lib/achievementCard';
 import { SHARE_TITLE, shareText } from '../lib/achievementCopy';
 import { serverTotalPoints } from '../lib/achievements';
 import { referralLink } from '../lib/referrals';
+import { HELD_MESSAGE } from '../lib/textFilter';
 
 // Pops up the moment "Check In" is tapped -- nothing is claimed yet. Tapping
 // Post is what actually registers the check-in (via commitCheckIn) and awards
@@ -90,6 +92,10 @@ export default function CheckInReview() {
   const [posting, setPosting] = useState(false);
   const postingLabel = useStagedLabel(saving && posting, postingStages({ ratingOnly, offline: isOffline() }));
   const [offlineSaved, setOfflineSaved] = useState(false);
+  // Offline with today's offline check-ins used up: Post would need a
+  // connection, so the sheet says so and waits (offlineCheckins.js).
+  const online = useOnlineStatus();
+  const offlineBlocked = !ratingOnly && offlineCheckinBlocked(user?.uid, { online });
   // 'offer' | 'open' | 'done': the "Share a tip for others?" step after a verified visit.
   const [tipState, setTipState] = useState('offer');
   const [hasTipHere, setHasTipHere] = useState(null);
@@ -395,6 +401,8 @@ export default function CheckInReview() {
           clearPersisted(draftKey);
           unmarkDraftSubmitting(draftKey, draftMark);
           await Promise.all([reloadRatings(), reloadMyPhotos()]).catch(() => {});
+          // The word filter held the comment: only you see it until it's reviewed.
+          if (res?.held && !res?.photoQueued && !res?.photoFailed) setBgMsg(HELD_MESSAGE);
           if (res?.photoQueued) setBgMsg(PHOTO_QUEUED_MESSAGE);
           else if (res?.photoFailed) setBgMsg(photosFailedMessage(res.failedPhotos.length), () => retryPhotos(thisCheckIn, res.failedPhotos));
           else if (photoFiles.length && !ratingOnly) askPhotoBonus(justCheckedIn.id);
@@ -672,10 +680,17 @@ export default function CheckInReview() {
                   {msg}
                 </p>
               ))}
-            {!ratingOnly && isOffline() && (
-              <p className="screen-subtitle offline-checkin-hint" role="note" style={{ marginTop: 8, marginBottom: 0 }}>
-                {OFFLINE_HINT}
+            {offlineBlocked ? (
+              <p className="screen-subtitle offline-checkin-blocked" role="status" style={{ marginTop: 8, marginBottom: 0 }}>
+                {OFFLINE_CANT_CHECKIN_MESSAGE}
               </p>
+            ) : (
+              !ratingOnly &&
+              isOffline() && (
+                <p className="screen-subtitle offline-checkin-hint" role="note" style={{ marginTop: 8, marginBottom: 0 }}>
+                  {OFFLINE_HINT}
+                </p>
+              )
             )}
             {postError && (
               <ErrorNotice
@@ -688,7 +703,7 @@ export default function CheckInReview() {
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
               <button
                 className="btn btn-primary btn-block"
-                disabled={saving || (rateable && !rating) || (rateable && requireComment && !rating?.comment?.trim())}
+                disabled={saving || offlineBlocked || (rateable && !rating) || (rateable && requireComment && !rating?.comment?.trim())}
                 aria-busy={saving}
                 onClick={submit}
               >

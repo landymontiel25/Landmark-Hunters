@@ -3,9 +3,12 @@
 // public/guides/Park-City-Winter-2026-27-City-Guide.pdf in the guide's own
 // words; the same text sits next to the PDF as
 // Park-City-Winter-2026-27-City-Guide.txt. It covers the town: Main Street,
-// food, shops, history, getting around and the holiday calendar. Its hours,
-// prices, parking, transit times, event dates and "new this winter" items are
-// Winter 2026-27 values (see parkCityRules in ./parkCityGuideAsk.js).
+// food, shops, history and getting around. Its hours, prices, parking,
+// transit times, event dates and "new this winter" items are Winter 2026-27
+// values (see parkCityRules in ./parkCityGuideAsk.js). One-off event dates,
+// one day's lift status and the holiday calendar's dated rows were taken out
+// of the PDF and this text on 2026-12-31; the calendar keeps its annual rows,
+// undated (docs/guides.md "Temporary content audit").
 export const PARK_CITY_TOWN_GUIDE_EDITION = 'Winter 2026-27'
 
 export const PARK_CITY_TOWN_GUIDE_PDF = 'https://landmarkhunters.com/guides/Park-City-Winter-2026-27-City-Guide.pdf'
@@ -31,7 +34,7 @@ PARK CITY MOUNTAIN · MOUNTAIN VILLAGE · CANYONS VILLAGE · HISTORIC MAIN STREE
 This photo shows Park City at sunset. The town sits at the bottom of the valley. The lit ski runs start right at the edge of town. You can walk from a coffee shop to the ski lift.
 Photo: Park City overview.jpg · PeteysHead · CC BY-SA 4.0 · Wikimedia Commons
 
-Inside: 7 stops in each ski village · 25 places to eat · 8 hidden gems · 5 details most people walk right past · tap "+ Add to my itinerary" to add any place to your Landmark Hunters itinerary
+Inside: 7 stops in each ski village · 25 places to eat · 7 hidden gems · 5 details most people walk right past · tap "+ Add to my itinerary" to add any place to your Landmark Hunters itinerary
 
 --- Page 2 ---
 
@@ -101,7 +104,7 @@ Check: Check which lifts are open before you choose. The resort is open 9:00 am-
 
 How the two villages connect
 The Quicksilver Gondola links the two villages on the mountain. The ride takes about 8½ minutes. It opened on December 18, 2015, and turned two ski areas into one. It starts at Miners Camp, on the Mountain Village side.
-Check: This winter it was not on the list of open lifts on opening day (November 25). Check the live lift page before you plan on it. If it is closed, you cannot ski between the villages. Pick one village for the day, or take the free bus between them.
+Check: Check the live lift page before you plan on it. If it is closed, you cannot ski between the villages. Pick one village for the day, or take the free bus between them.
 
 How to pick your village
 - Town day: choose Mountain Village for ski school, rentals and easy access to Main Street.
@@ -112,11 +115,11 @@ How to pick your village
 --- Page 5 ---
 
 About Deer Valley
-Deer Valley is a separate ski resort. It has its own tickets and lodges, and only a set number of tickets are sold each day. It is for skiers only - no snowboards. Its Snow Park base is a short free bus ride from the Old Town Transit Center. Make sure your ticket is for the right resort. Deer Valley has a torchlight parade (skiers carrying lights down the slope) at sunset on December 30.
+Deer Valley is a separate ski resort. It has its own tickets and lodges, and only a set number of tickets are sold each day. It is for skiers only - no snowboards. Its Snow Park base is a short free bus ride from the Old Town Transit Center. Make sure your ticket is for the right resort.
 
 Getting around
 Table (Ride | What to know):
-Park City Transit and High Valley Transit buses | Free. Winter schedules started December 6. Routes 101 and 10X connect the old town, Mountain Village and Canyons Village. Check live bus times - snow and traffic make buses slow.
+Park City Transit and High Valley Transit buses | Free. Winter schedules run all ski season. Routes 101 and 10X connect the old town, Mountain Village and Canyons Village. Check live bus times - snow and traffic make buses slow.
 Town Lift (825 Main Street) | A chairlift from the bottom of Main Street up the mountain. Usually 9 am-4 pm in winter. Early in the season it can be closed.
 Canyons Village Skyway | A free gondola with 10-person cabins, from the new parking garage to the village. 7 am-6 pm.
 Main Street Trolley | Free. Comes about every 15 minutes, about 10:50 am-7:50 pm. Ride it up Main Street, then walk down.
@@ -134,7 +137,7 @@ Town Lift at night. Photo: Richardmouser · CC BY-SA 4.0 · Wikimedia Commons
 
 --- Page 6 ---
 
-2. Legacy Lodge. A big lodge with stone, wood and a fireplace. Eat at Legends Bar & Grill or get coffee at Jupiter Java (8 am-5 pm). Look for the colorful new mountain mural on the wall. Tip: From December 18, Legends closes at 6 pm Sunday-Thursday and 7:30 pm Friday-Saturday.
+2. Legacy Lodge. A big lodge with stone, wood and a fireplace. Eat at Legends Bar & Grill or get coffee at Jupiter Java (8 am-5 pm). Look for the colorful new mountain mural on the wall.
 
 3. PayDay Express & First Time. PayDay is the main chairlift from the base. First Time Park is where beginners learn. The dinner sleighs leave from the bottom of PayDay. (kids) Good for first-timers.
 
@@ -190,7 +193,7 @@ SOURCE - Unofficial Networks, "Park City Mountain Debuts New 10-Person Canyons V
 LANDMARK HUNTERS · PARK CITY · RESTAURANTS & APRÈS-SKI
 Restaurants & Après-Ski
 
-Three areas to eat: Mountain Village, Canyons Village and Main Street. "Après-ski" means food and drinks after skiing. Book dinners early from December 26 to January 2 - it is the busiest week of the year. Resort restaurants do not take cash. Check: Hours change with snow and holidays, so check before you go.
+Three areas to eat: Mountain Village, Canyons Village and Main Street. "Après-ski" means food and drinks after skiing. Book dinners early over Christmas and New Year's - it is the busiest week of the year. Resort restaurants do not take cash. Check: Hours change with snow and holidays, so check before you go.
 
 Mountain Village
 Table (Spot | What to order · What it is like | Where):
@@ -276,8 +279,6 @@ Places most tourists miss - the spots locals show their friends.
 
 7. Le Depot. This French restaurant was the town's old train station. The train let miners' families move here, and the camp grew into a town.
 
-8. The Snowglobe Stroll. Giant snow globes made by Utah artists light up Main Street until early January. Tip: Go after dark.
-
 The Olympic ski jumps at Utah Olympic Park. Photo: Utah olympic park ski jumping stands.jpg · Mangoman88 · public domain · Wikimedia Commons
 
 --- Page 13 ---
@@ -291,7 +292,7 @@ Before you leave the house. Check this list every morning before you go to the m
 [ ] Plan the free bus: routes 101 and 10X connect the old town, Mountain Village and Canyons Village. Check live bus times.
 [ ] Dress warm in layers: hat, gloves, face cover and goggles. Days are often below freezing, and the wind makes it feel even colder. Check the weather each morning.
 [ ] Bring a card or your phone. Resort restaurants do not take cash. Bring ID for places that are 21+.
-[ ] Book dinners early for December 26-January 2.
+[ ] Book dinners early for the week between Christmas and New Year's.
 [ ] Choose a meeting point by name: "the Eagle Statue," "the Forum," "Town Lift Plaza."
 [ ] Going to Deer Valley? It needs its own ticket, it is for skiers only, and tickets can sell out.
 
@@ -313,7 +314,7 @@ Stand on the other side of the street from 328 Main Street. Look at the big sign
 --- Page 14 ---
 
 What to look for
-The front wall has Egyptian designs: lotus flowers, scarab beetles and hieroglyphs (old Egyptian picture writing). They were chosen after the famous tomb of King Tut was found in 1922. The theatre opened on Christmas Day 1926, so it turns 100 years old on December 25, 2026. On the north side, look for a rat wearing 3D glasses. It is a real Banksy, called "Dirty Rat," painted in 2010. It is kept behind bulletproof glass.
+The front wall has Egyptian designs: lotus flowers, scarab beetles and hieroglyphs (old Egyptian picture writing). They were chosen after the famous tomb of King Tut was found in 1922. The theatre opened on Christmas Day 1926. On the north side, look for a rat wearing 3D glasses. It is a real Banksy, called "Dirty Rat," painted in 2010. It is kept behind bulletproof glass.
 Source: Park City Egyptian Theatre history page; Wikipedia, Egyptian Theatre, Park City; Utah Stories, "Banksy in Park City!" (April 18, 2024).
 The Egyptian Theatre on Main Street. Photo: Egyptian Theatre in Park City.jpg · Egyptian Theatre · CC BY-SA 4.0 · Wikimedia Commons
 
@@ -376,12 +377,10 @@ Holiday-Week Calendar
 
 The week between Christmas and New Year's is the busiest of the winter. Check: Check each event on the day.
 Table (When | What | Where):
-Dec 24 · 3-7 pm | 60th Christmas Eve Torchlight Parade - skiers carry lights down the slope at sunset | Canyons Village
-Dec 25 | The Egyptian Theatre turns 100 (opened Christmas Day 1926). Park City Museum is closed | Main Street
-Until about Jan 3-4 | Snowglobe Stroll: giant snow globes by Utah artists | Historic Main Street
+Christmas Eve | Christmas Eve Torchlight Parade - skiers carry lights down the slope at sunset | Canyons Village
+Christmas Day | Park City Museum is closed | Main Street
+New Year's Eve | New Year's Eve parties and fireworks - check the resort calendar for times | Canyons Village and around town
 Some evenings | Silver Sky Nights: live music, hot chocolate and fireworks | Canyons Village Forum
-Dec 30 · sunset | Deer Valley Torchlight Parade with hot cider and cookies | Deer Valley, Snow Park
-Dec 31 | New Year's Eve parties and fireworks - check the resort calendar for times | Canyons Village and around town
 
 LANDMARK HUNTERS · PARK CITY · PICK YOUR DAY
 Pick Your Day

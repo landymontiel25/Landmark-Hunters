@@ -6,12 +6,21 @@ import { useToast, runOptimistic } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
 import { SkeletonText } from './Skeleton';
 import ErrorNotice from './ErrorNotice';
+import { useConfirm } from './ConfirmSheet';
+import { loadHiddenPeople, reportContent, withoutHidden } from '../lib/safetyApi';
+import { logMyReport } from '../lib/myReports';
+import { HELD_MESSAGE } from '../lib/textFilter';
 
 // One reply level under a review -- lazily loaded (only fetched once
 // expanded) since most reviews on a landmark page will never be opened.
+// Replies from anyone on the other side of a block are left out; a reply
+// the word filter holds waits for review instead of posting; anyone else's
+// reply can be reported (docs/moderation.md).
 export default function ReviewReplies({ reviewId, currentUser, reviewAuthorUid }) {
   const { myUsername } = useFriends();
   const toast = useToast();
+  const { confirm, node: confirmNode } = useConfirm();
+  const [reported, setReported] = useState(() => new Set());
   // A half-written reply survives closing the app (per account + review).
   const draftKey = currentUser ? `reply.${currentUser.uid}.${reviewId}` : null;
   const [draft, setDraft, clearDraft] = usePersistentState(draftKey, '');
@@ -29,7 +38,8 @@ export default function ReviewReplies({ reviewId, currentUser, reviewAuthorUid }
       setLoadError(null);
     }
     try {
-      setReplies(await getReplies(reviewId));
+      const [list, hidden] = await Promise.all([getReplies(reviewId), currentUser ? loadHiddenPeople() : new Set()]);
+      setReplies(withoutHidden(list, (r) => r.uid, hidden));
     } catch (e) {
       // "Couldn't load" must not look like "No replies yet".
       if (!quiet) setLoadError(e);
@@ -62,6 +72,12 @@ export default function ReviewReplies({ reviewId, currentUser, reviewAuthorUid }
       },
       commit: async () => {
         const realId = await addReply(reviewId, { uid: currentUser.uid, userName, text });
+        // Held by the word filter: it waits for review, so it leaves the list.
+        if (realId === null) {
+          setReplies((cur) => (cur || []).filter((r) => r.id !== tempId));
+          toast.show(HELD_MESSAGE, { tone: 'info' });
+          return;
+        }
         // Settle the placeholder right away (real id, no longer faded) so it
         // can be deleted even if the refresh below fails (e.g. goes offline).
         if (realId) setReplies((cur) => (cur || []).map((r) => (r.id === tempId ? { ...r, id: realId, pending: false } : r)));
@@ -73,11 +89,43 @@ export default function ReviewReplies({ reviewId, currentUser, reviewAuthorUid }
         setDraft((cur) => cur || text);
       },
       toast,
-      errorMessage: "Your reply didn't post. It's back in the box.",
+      errorMessage: (e) => (e?.code === 'text-refused' || e?.code === 'blocked' ? `${e.userMessage} It's back in the box.` : "Your reply didn't post. It's back in the box."),
       retry: () => {
         setDraft('');
         handleAdd(text);
       },
+    });
+  };
+
+  const handleReport = async (r, confirmed = false) => {
+    if (
+      !confirmed &&
+      !(await confirm({
+        title: `Report ${r.userName ? `${r.userName}'s` : 'this'} reply?`,
+        body: [
+          'Only report replies that are spam or abusive. A moderator looks at every report within a day.',
+          "They won't be told who reported it. You can see what you've reported in Settings, under Blocked & Reported.",
+        ],
+        confirmLabel: 'Report',
+      }))
+    )
+      return;
+    const targetId = `${reviewId}/${r.id}`;
+    runOptimistic({
+      apply: () => setReported((s) => new Set(s).add(r.id)),
+      commit: async () => {
+        await reportContent({ kind: 'reply', targetId, reason: 'offensive' });
+        logMyReport(currentUser.uid, { kind: 'reply', targetId, label: `A reply from ${r.userName || 'someone'}` });
+      },
+      rollback: () =>
+        setReported((s) => {
+          const next = new Set(s);
+          next.delete(r.id);
+          return next;
+        }),
+      toast,
+      errorMessage: "Couldn't send that report. Nothing was changed.",
+      retry: () => handleReport(r, true),
     });
   };
 
@@ -95,6 +143,7 @@ export default function ReviewReplies({ reviewId, currentUser, reviewAuthorUid }
 
   return (
     <div style={{ marginTop: 6 }}>
+      {confirmNode}
       <button type="button" className="btn btn-ghost btn-tight" onClick={toggle} aria-expanded={open}>
         {open ? 'Hide replies' : `Replies${replies?.length ? ` (${replies.length})` : ''}`}
       </button>
@@ -128,6 +177,22 @@ export default function ReviewReplies({ reviewId, currentUser, reviewAuthorUid }
                   Delete
                 </button>
               )}
+              {!r.pending && currentUser && r.uid !== currentUser.uid &&
+                (reported.has(r.id) ? (
+                  <span className="review-reported" style={{ fontSize: '0.7rem' }}>
+                    Reported ✓
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-tight"
+                    style={{ fontSize: '0.7rem' }}
+                    aria-label={`Report ${r.userName || 'this'}'s reply`}
+                    onClick={() => handleReport(r)}
+                  >
+                    Report
+                  </button>
+                ))}
             </div>
           ))}
           {replies?.length === 0 && !loading && (

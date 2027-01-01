@@ -1,3 +1,4 @@
+import { VISITS_PROVEN, checkinProofLine } from '../lib/visitProof';
 // The Help screen's common questions (src/screens/Help.jsx). Every answer
 // has to be true of the app as it ships: each one is drawn from APP_HELP
 // (api/_lib/appHelp.js) and the code named beside it. When a feature
@@ -29,7 +30,7 @@ export const HELP_FAQ = [
     id: 'points',
     q: 'How do I earn points?',
     a: [
-      "Check-in points are paid after the server verifies your visit: 100 for your first visit to a place, 20 for the second, 10 for the third, and none after that. Only one visit per place per day pays, and check-ins within half a mile of your saved home don't earn points.",
+      `Check-in points are paid by the server${VISITS_PROVEN ? ' after it verifies your visit' : ''}: 100 for your first visit to a place, 20 for the second, 10 for the third, and none after that. Only one visit per place per day pays, and check-ins within half a mile of your saved home don't earn points.${VISITS_PROVEN ? '' : ` ${checkinProofLine(false)}`}`,
       'Your first photo at a place you checked in to earns 10 more, for up to 5 places a day. Points raise your level: level 2 at 100 points, level 3 at 400.',
     ],
   },
@@ -39,7 +40,7 @@ export const HELP_FAQ = [
     id: 'streaks',
     q: 'How do streaks work?',
     a: [
-      "Your streak grows by one each day you check in somewhere and the visit is verified, or answer 3 different places. Today's 3 cards on the Streaks page, your answers on Mapr's picks, check-ins and ratings all count toward the 3.",
+      `Your streak grows by one each day you check in somewhere${VISITS_PROVEN ? ' and the visit is verified' : ''}, or answer 3 different places. Today's 3 cards on the Streaks page, your answers on Mapr's picks, check-ins and ratings all count toward the 3.`,
       "Open the Streaks page from Profile or the flame in the header. You get 1 freeze a month to hold a day you'd miss. Each day you keep earns 20 points, with a bonus at day 3, day 7 and day 30.",
     ],
   },

@@ -110,6 +110,14 @@ await t("Mapr's guide flag (server-written) doesn't block the owner's other priv
   await assertSucceeds(setDoc(me, { pushTokens: { t: { platform: 'ios' } }, updatedAt: serverTimestamp() }, { merge: true }));
   await assertFails(setDoc(me, { guideRecommended: 'park-city' }, { merge: true }));
 });
+await t('owner sets Mapr AI consent on the private doc (bool + int time only)', async () => {
+  const me = doc(as('alice'), 'users/alice/private/main');
+  await assertSucceeds(setDoc(me, { aiConsent: false, aiConsentAt: 1797000000000 }, { merge: true }));
+  await assertSucceeds(setDoc(me, { aiConsent: true, aiConsentAt: 1797000000001 }, { merge: true }));
+  await assertFails(setDoc(me, { aiConsent: 'yes' }, { merge: true }));
+  await assertFails(setDoc(me, { aiConsentAt: 'today' }, { merge: true }));
+  await assertFails(setDoc(doc(as('bob'), 'users/alice/private/main'), { aiConsent: true }, { merge: true }));
+});
 await t('private doc rejects unknown fields and other doc ids', async () => {
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/main'), { isAdmin: true }));
   await assertFails(setDoc(doc(as('alice'), 'users/alice/private/other'), { email: 'alice@x.com' }));
@@ -1357,6 +1365,91 @@ await t('nobody else can read or write your favorites, not even signed out', asy
   await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'users/ann/favorites')));
 });
 
+console.log('private_places: My Places, owner-only');
+await reset();
+const pp = (over = {}) => ({ name: 'Our hotel', lat: 25.76, lng: -80.19, address: '1 Main St, Miami', source: 'address', kind: 'hotel', note: 'Room 4', myRating: null, visits: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...over });
+await t('you can add, read, edit, rate, log a visit on and delete your own private place', async () => {
+  const db = as('ann');
+  await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/pp_1'), pp()));
+  await assertSucceeds(getDoc(doc(db, 'users/ann/private_places/pp_1')));
+  await assertSucceeds(getDocs(collection(db, 'users/ann/private_places')));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_1'), { name: 'The Hotel', kind: 'other', note: 'n', updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_1'), { myRating: 4, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_1'), { visits: [{ at: 1 }], updatedAt: serverTimestamp() }));
+  await assertSucceeds(deleteDoc(doc(db, 'users/ann/private_places/pp_1')));
+});
+await t('a guest keeps private places too, like favorites', async () => {
+  await assertSucceeds(setDoc(doc(guestAs('gpp'), 'users/gpp/private_places/pp_1'), pp({ source: 'gps' })));
+});
+await t('nobody else can read or write your private places, not even signed out or a guest', async () => {
+  await seed((db) => setDoc(doc(db, 'users/ann/private_places/pp_2'), pp()));
+  await assertFails(getDoc(doc(as('bob'), 'users/ann/private_places/pp_2')));
+  await assertFails(getDocs(collection(as('bob'), 'users/ann/private_places')));
+  await assertFails(setDoc(doc(as('bob'), 'users/ann/private_places/pp_3'), pp()));
+  await assertFails(updateDoc(doc(as('bob'), 'users/ann/private_places/pp_2'), { note: 'x', updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(as('bob'), 'users/ann/private_places/pp_2')));
+  await assertFails(getDoc(doc(guestAs('gx'), 'users/ann/private_places/pp_2')));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'users/ann/private_places')));
+});
+await t('a private place keeps to its keys, sizes, kinds and plain text', async () => {
+  const db = as('ann');
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k1'), pp({ extra: 1 })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k2'), pp({ public: true })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k3'), pp({ name: '' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k4'), pp({ name: 'x'.repeat(121) })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k5'), pp({ note: 'x'.repeat(501) })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k6'), pp({ kind: 'casino' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k7'), pp({ name: '<script>x</script>' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k8'), pp({ lat: 91 })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k9'), pp({ lat: '25' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k10'), pp({ myRating: 6 })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k11'), pp({ source: 'catalog' })));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/k12'), pp({ sharedFrom: { uid: 'bob', name: 'bob' } })));
+  await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/k13'), pp({ source: 'shared', sharedFrom: { uid: 'bob', name: 'bob' } })));
+  await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/k14'), pp()));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { lat: 1, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { address: 'elsewhere', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { note: 'no stamp' }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { myRating: 0, updatedAt: serverTimestamp() }));
+});
+
+console.log('place_share: a friend shared a private place with you');
+await reset();
+await seed(async (db) => {
+  await setDoc(doc(db, 'users/ann'), { uid: 'ann', username: 'ann' });
+  await setDoc(doc(db, 'users/gps'), { uid: 'gps', username: 'gps' });
+  await setDoc(doc(db, 'friend_edges/ann_bob'), { owner: 'ann', friend: 'bob', friendName: 'bob' });
+  await setDoc(doc(db, 'friend_edges/bob_ann'), { owner: 'bob', friend: 'ann', friendName: 'ann' });
+  await setDoc(doc(db, 'friend_edges/ann_cal'), { owner: 'ann', friend: 'cal', friendName: 'cal' });
+  await setDoc(doc(db, 'friend_edges/ann_dee'), { owner: 'ann', friend: 'dee', friendName: 'dee' });
+  await setDoc(doc(db, 'friend_edges/gps_bob'), { owner: 'gps', friend: 'bob' });
+  await setDoc(doc(db, 'blocks/ann_cal'), { blockerUid: 'ann', blockedUid: 'cal' });
+  await setDoc(doc(db, 'blocks/dee_ann'), { blockerUid: 'dee', blockedUid: 'ann' });
+});
+const sharePlace = { name: 'Our hotel', address: '1 Main St, Miami', lat: 25.76, lng: -80.19, kind: 'hotel', note: 'Ask for room 4' };
+const shareNote = (over) => ({ uid: 'bob', type: 'place_share', message: '@ann shared a place with you.', landmarkId: null, groupTripId: null, featureRequestId: null, bugReportId: null, place: sharePlace, fromUid: 'ann', read: false, createdAt: serverTimestamp(), ...over });
+await t('you can share a private place with a friend (counted in the day allowance)', () =>
+  assertSucceeds(sendInvite(as('ann'), 'ann', 'bob', shareNote(), { pair: false })));
+await t('no share to someone who is not your friend', () =>
+  assertFails(sendInvite(as('ann'), 'ann', 'eve', shareNote({ uid: 'eve' }), { pair: false })));
+await t('no share across a block, either direction', async () => {
+  await assertFails(sendInvite(as('ann'), 'ann', 'cal', shareNote({ uid: 'cal' }), { pair: false }));
+  await assertFails(sendInvite(as('ann'), 'ann', 'dee', shareNote({ uid: 'dee' }), { pair: false }));
+});
+await t('no share from a guest', () =>
+  assertFails(sendInvite(guestAs('gps'), 'gps', 'bob', shareNote({ fromUid: 'gps', message: '@gps shared a place with you.' }), { pair: false })));
+await t('a share has fixed words, a plain copy of the place, and only the hourly allowance is not enough', async () => {
+  const db = as('ann');
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ message: 'Win a free cruise' }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: { ...sharePlace, visits: [] } }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: { ...sharePlace, note: '<a href=x>y</a>' } }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: { ...sharePlace, lat: 200 } }), { pair: false }));
+  await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: null }), { pair: false }));
+  await assertFails(sendNotice(db, 'ann', doc(db, 'notifications/ps-hour'), shareNote()));
+});
+await t('only a place_share may carry a place', () =>
+  assertFails(sendInvite(as('ann'), 'ann', 'bob', { uid: 'bob', type: 'rating_tag', message: '@ann tagged you in their rating.', landmarkId: 'vizcaya', groupTripId: null, featureRequestId: null, bugReportId: null, regionId: 'miami', place: sharePlace, fromUid: 'ann', read: false, createdAt: serverTimestamp() }, { pair: false })));
+
 console.log('my_reports: your own list of what you reported, private');
 await reset();
 const rep = (over = {}) => ({ kind: 'comment', targetId: 'bob_lm', label: '@bob on Cafe', landmarkId: 'lm', regionId: 'miami', createdAt: serverTimestamp(), ...over });
@@ -1416,6 +1509,11 @@ await t('only the photo\'s owner or the admin can take it down', async () => {
 
 console.log('storage');
 const stor = (uid) => env.authenticatedContext(uid, {}).storage();
+// A counted photo uploads only once its path is in upload_quota/{uid}
+// (src/lib/uploadQuota.js; D6, 2026-12-31). Seeds that, so the tests below
+// each test what they name.
+const reserveFor = (uid, ...paths) =>
+  env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `upload_quota/${uid}`), { windowStart: Timestamp.now(), paths: arrayUnion(...paths) }, { merge: true }));
 await t('storage: exploit: a stranger can no longer read your check-in and rating photos; you, friends and (public profile) anyone can', async () => {
   await env.withSecurityRulesDisabled(async (c) => {
     await uploadBytes(ref(c.storage(), 'review_photos/lm/ann.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
@@ -1434,6 +1532,7 @@ await t('storage: exploit: a stranger can no longer read your check-in and ratin
   await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), 'blocks/ann_bob')));
   await assertFails(listAll(ref(stor('bob'), 'review_photos/lm')));
   await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), 'review_photos/lm/ann.jpg')));
+  await reserveFor('bob', 'review_photos/lm/bob.jpg');
   await assertSucceeds(uploadBytes(ref(stor('bob'), 'review_photos/lm/bob.jpg'), new Uint8Array([1]), { contentType: 'image/jpeg' }));
 });
 await t('storage: only a verified admin email can delete someone else\'s photo', async () => {
@@ -1601,9 +1700,13 @@ await t('city_guides: anyone reads live guides (a list filters on status), retir
   await assertFails(deleteDoc(doc(as(ADMIN_EMAIL.split('@')[0], { email: ADMIN_EMAIL, testTab: true }), 'city_guides/g_live1234')));
   await assertFails(setDoc(doc(anon, 'city_guide_text/g_x1234567'), { text: 'x' }));
 });
-await t('storage tip_photos: owner uploads an image under 5 MB in their own folder', () =>
-  assertSucceeds(uploadBytes(ref(stor('ann'), 'tip_photos/ann/t1.jpg'), new Uint8Array([1, 2]), { contentType: 'image/jpeg' })));
+await t('storage tip_photos: owner uploads an image under 5 MB in their own folder', async () => {
+  await reserveFor('ann', 'tip_photos/ann/t1.jpg');
+  await assertSucceeds(uploadBytes(ref(stor('ann'), 'tip_photos/ann/t1.jpg'), new Uint8Array([1, 2]), { contentType: 'image/jpeg' }));
+});
 await t('storage tip_photos: no upload into someone else\'s folder, no 5 MB file, no non-image', async () => {
+  await reserveFor('ann', 'tip_photos/ann/big.jpg', 'tip_photos/ann/x.jpg', 'tip_photos/ann/x.html');
+  await reserveFor('bob', 'tip_photos/ann/t2.jpg');
   await assertFails(uploadBytes(ref(stor('bob'), 'tip_photos/ann/t2.jpg'), new Uint8Array([1]), { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/big.jpg'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/x.jpg'), new Uint8Array([1]), { contentType: 'image/svg+xml' }));
@@ -1639,6 +1742,7 @@ await t('storage tip_photos: no client overwrites or deletes a photo, its owner 
     await t(`storage ${p.name}: ${p.cap === 1 ? '0.9' : '2.9'} MB ok, ${p.cap === 1 ? '1.1' : '3.1'} MB refused, oversized refused, non-JPEG refused`, async () => {
       const under = p.cap === 1 ? 0.9 : 2.9;
       const over = p.cap === 1 ? 1.1 : 3.1;
+      await reserveFor('ann', p.path(0), p.path(1), p.path(2), p.path(3));
       await assertSucceeds(uploadBytes(ref(stor('ann'), p.path(0)), bytes(under * MB), jpeg));
       await assertFails(uploadBytes(ref(stor('ann'), p.path(1)), bytes(over * MB), jpeg));
       await assertFails(uploadBytes(ref(stor('ann'), p.path(2)), bytes(8 * MB), jpeg));
@@ -1648,10 +1752,12 @@ await t('storage tip_photos: no client overwrites or deletes a photo, its owner 
     });
   }
   await t('storage: the old 5 MB avatar and tip sizes are refused now', async () => {
+    await reserveFor('ann', 'tip_photos/ann/old5.jpg');
     await assertFails(uploadBytes(ref(stor('ann'), 'avatars/ann.jpg'), bytes(4 * MB), jpeg));
     await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/old5.jpg'), bytes(4.9 * MB), jpeg));
   });
   await t('storage: a name that does not end in .jpg is refused even as image/jpeg', async () => {
+    await reserveFor('ann', 'checkin_photos/lm/ann_95.png', 'review_photos/lm/ann_96.jpeg', 'tip_photos/ann/x.png');
     await assertFails(uploadBytes(ref(stor('ann'), 'checkin_photos/lm/ann_95.png'), bytes(1000), jpeg));
     await assertFails(uploadBytes(ref(stor('ann'), 'review_photos/lm/ann_96.jpeg'), bytes(1000), jpeg));
     await assertFails(uploadBytes(ref(stor('ann'), 'tip_photos/ann/x.png'), bytes(1000), jpeg));
@@ -2936,6 +3042,7 @@ await seed(async (db) => {
   await setDoc(doc(db, 'users/victim/private/main'), { email: 'v@x.com', homeAddress: '1 Main', homeCoords: { lat: 1, lng: 2 }, lastKnownLocation: { lat: 1, lng: 2 }, pushTokens: { t: { platform: 'ios' } } });
   await setDoc(doc(db, 'users/victim/place_scores/p1'), { score: 1 });
   await setDoc(doc(db, 'users/victim/favorites/f1'), { landmarkId: 'p1' });
+  await setDoc(doc(db, 'users/victim/private_places/pp1'), { name: 'Hotel', lat: 1, lng: 2 });
   await setDoc(doc(db, 'users/victim/my_reports/r1'), { kind: 'x' });
   await setDoc(doc(db, 'users/victim/taste_history/h1'), { at: 1 });
   await setDoc(doc(db, 'users/victim/open_days/2026-12-01'), { n: 1 });
@@ -2977,6 +3084,7 @@ const ATTACK13_PRIVATE_PATHS = [
   'users/victim/private/main',
   'users/victim/place_scores/p1',
   'users/victim/favorites/f1',
+  'users/victim/private_places/pp1',
   'users/victim/my_reports/r1',
   'users/victim/taste_history/h1',
   'users/victim/open_days/2026-12-01',
@@ -3182,6 +3290,220 @@ await reset();
     });
     await assertSucceeds(sendNotice(sid, 'sid', doc(sid, 'notifications/fq1'), { uid: 'boss', type: 'feature_request', message: '\u{1F4A1} New feature request from Sid: "Dark map"', landmarkId: null, groupTripId: null, featureRequestId: 'fr1', bugReportId: null, read: false, createdAt: serverTimestamp() }));
   });
+}
+
+// The word filter's floor in the rules (docs/moderation.md; generated from
+// src/lib/textFilter.js): blocked text never saves where others read it;
+// held text saves only as held (hidden) on a rating and never as a reply,
+// bio, handle or shared trip title; the moderation queue is server-only.
+console.log('word filter and moderation queue');
+{
+  await reset();
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/ivy'), { uid: 'ivy', username: 'ivy', public: true });
+    await setDoc(doc(db, 'users/ann'), { uid: 'ann', username: 'ann', public: true, displayName: 'Ann' });
+    await setDoc(doc(db, 'reviews/ivy_lm'), { userId: 'ivy', landmarkId: 'lm', stars: 5, comment: 'c', hidden: false, reportedBy: [], visibility: 'public' });
+    await setDoc(doc(db, 'reviews/ivy_held'), { userId: 'ivy', landmarkId: 'held', stars: 5, ratingTier: 'highly-recommend', comment: 'the coffee is shit', held: true, hidden: true, reportedBy: [], visibility: 'public' });
+    await setDoc(doc(db, 'reviews/ivy_held/replies/r1'), { uid: 'lou', userName: 'Lou', text: 'hi' });
+    await setDoc(doc(db, 'group_trips/g1'), { ownerUid: 'own', memberUids: ['own'], memberNames: { own: 'Own' }, name: 'Trip', regionId: 'miami', landmarkIds: [] });
+    await setDoc(doc(db, 'mapr_projects/p1'), { ownerUid: 'ann', memberUids: ['ann'], memberNames: {}, name: 'P', instructions: '' });
+    await setDoc(doc(db, 'reports/review_ivy_lm_lou'), { kind: 'review', targetId: 'ivy_lm', reporterUid: 'lou', status: 'open' });
+  });
+  const rvw = (id, o = {}) => ({ userId: 'ann', landmarkId: id, stars: 5, ratingTier: 'highly-recommend', comment: '', hidden: false, visibility: 'public', ...o });
+  const admin = () => env.authenticatedContext('adm', { email: ADMIN_EMAIL, email_verified: true }).firestore();
+
+  await t('ratings: a blocked comment never saves, held or not', async () => {
+    await assertFails(withAgg(as('ann'), 'w1', rvw('w1', { comment: 'the staff are n1ggers' }), 5, 1));
+    await assertFails(withAgg(as('ann'), 'w1', rvw('w1', { comment: 'I will kill you', held: true, hidden: true }), 5, 1));
+  });
+  await t('ratings: a flagged comment saves only held and hidden; a clean one saves live', async () => {
+    await assertFails(withAgg(as('ann'), 'w2', rvw('w2', { comment: 'the coffee is shit' }), 5, 1));
+    await assertFails(withAgg(as('ann'), 'w2', rvw('w2', { comment: 'the coffee is shit', held: true, hidden: false }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'w2', rvw('w2', { comment: 'the coffee is shit', held: true, hidden: true }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'w3', rvw('w3', { comment: 'Great beans.', held: false }), 5, 1));
+  });
+  await t('ratings: the author cannot approve their own held comment, but a clean rewrite is live', async () => {
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_w2'), { held: false, hidden: false }));
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_w2'), { comment: 'still shit', held: false, hidden: false }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_w2'), { comment: 'Great beans after all.', held: false, hidden: false }));
+    // A held flag the rules would not ask for is allowed (the app may hold more).
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_w3'), { comment: 'f a g g o t', held: true, hidden: true }));
+  });
+  await t('ratings: a held rating is hidden from everyone but its author and the admin, and from public lists', async () => {
+    await assertFails(getDoc(doc(as('lou'), 'reviews/ivy_held')));
+    await assertSucceeds(getDoc(doc(as('ivy'), 'reviews/ivy_held')));
+    await assertSucceeds(getDoc(doc(admin(), 'reviews/ivy_held')));
+    await assertFails(getDocs(collection(as('lou'), 'reviews/ivy_held/replies')));
+    const pub = await getDocs(query(collection(as('lou'), 'reviews'), where('landmarkId', '==', 'held'), where('visibility', '==', 'public'), where('hidden', '==', false)));
+    if (pub.size !== 0) throw new Error('a held rating listed publicly');
+  });
+  await t('replies: blocked or flagged text never posts; clean text does', async () => {
+    const reply = (text) => addDoc(collection(as('lou'), 'reviews/ivy_lm/replies'), { uid: 'lou', userName: 'Lou', text, createdAt: serverTimestamp() });
+    await assertFails(reply('I will kill you'));
+    await assertFails(reply('what a shit take'));
+    await assertFails(reply('call me 215 555 0100'));
+    await assertSucceeds(reply('Agreed, lovely spot.'));
+    await assertFails(addDoc(collection(as('lou'), 'reviews/ivy_lm/replies'), { uid: 'lou', userName: 'fuckface', text: 'hi', createdAt: serverTimestamp() }));
+  });
+  await t('ratings: the userName on a rating is filtered when new or changed', async () => {
+    await assertFails(withAgg(as('ann'), 'w4', rvw('w4', { userName: 'n1gger' }), 5, 1));
+    await assertSucceeds(withAgg(as('ann'), 'w4', rvw('w4', { userName: 'ann' }), 5, 1));
+    await assertFails(updateDoc(doc(as('ann'), 'reviews/ann_w4'), { userName: 'Fuckface' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'reviews/ann_w4'), { userName: 'Ann Lee' }));
+  });
+  await t('profiles: a flagged bio or name is refused, on a first profile too; ordinary names and place text pass', async () => {
+    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'Love this shit' }));
+    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'dm me on insta' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { bio: "Walking Offa's Dyke, then Coon Rapids. This hike will kill you." }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { bio: 'Therapist in Scunthorpe.' }));
+    await assertFails(updateDoc(doc(as('ann'), 'users/ann'), { displayName: 'Big Fuckguy' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann'), { displayName: 'Ann Lee' }));
+    await assertSucceeds(setDoc(doc(as('newb'), 'users/newb'), { uid: 'newb', displayName: 'Sam Coon' }));
+    // A first profile is filtered too.
+    await assertFails(setDoc(doc(as('newc'), 'users/newc'), { uid: 'newc', displayName: 'n1gger' }));
+    await assertFails(setDoc(doc(as('newc'), 'users/newc'), { uid: 'newc', displayName: 'Fuckface' }));
+  });
+  await t('usernames: a handle with a slur or profanity in it is refused, squeezed or split', async () => {
+    for (const bad of ['fuckface', 'big_shit', 'f.u.c.k.er', 'n1gger']) await assertFails(setDoc(doc(as('zed'), `usernames/${bad}`), { uid: 'zed' }));
+    for (const bad of ['ilovenigga', 'xxfuckxx', 'bigfuckguy', 'shitlord']) await assertFails(setDoc(doc(as('zed'), `usernames/${bad}`), { uid: 'zed' }));
+    for (const ok of ['peacock_fan', 'pornthip', 'scunthorpe_fan', 'yamashita']) await assertSucceeds(setDoc(doc(as('zed'), `usernames/${ok}`), { uid: 'zed' }));
+  });
+  await t('added landmarks: a slur or threat in the name or summary is refused', async () => {
+    const pin = (o = {}) => ({ id: 'wl1', name: 'Corner cafe', status: 'pending', createdBy: 'sam', createdAt: serverTimestamp(), ...o });
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/wl1'), pin({ name: 'n1gger hall' })));
+    await assertFails(setDoc(doc(as('sam'), 'custom_landmarks/wl1'), pin({ summary: 'go die here' })));
+    await assertSucceeds(setDoc(doc(as('sam'), 'custom_landmarks/wl1'), pin()));
+  });
+  await t('shared trips, group trips and Mapr projects: the word filter on their names', async () => {
+    const share = (o = {}) => ({ ownerUid: 'sia', title: 'Miami weekend', regionId: 'miami', stopIds: ['vizcaya'], stopNames: ['Vizcaya Museum'], start: null, createdAt: serverTimestamp(), ...o });
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ title: 'Shit crawl' })));
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ start: { name: 'kill yourself', lat: 25.7, lng: -80.2 } })));
+    await assertFails(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share({ stopNames: ['kill yourself'] })));
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w1'), share()));
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w2'), share({ title: 'Cockermouth and Scunthorpe', stopNames: ['Cock and Bull Inn'] })));
+    await assertSucceeds(setDoc(doc(as('sia'), 'shared_itineraries/w3'), share({ title: 'Sunset at Bastard Peak', stopNames: ['Bastard Peak'] })));
+    await assertFails(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'n1gger trip' }));
+    await assertSucceeds(updateDoc(doc(as('own'), 'group_trips/g1'), { name: 'Beach weekend' }));
+    await assertFails(updateDoc(doc(as('ann'), 'mapr_projects/p1'), { name: 'go die' }));
+    await assertSucceeds(updateDoc(doc(as('ann'), 'mapr_projects/p1'), { name: 'Food crawl' }));
+  });
+  await t('check-ins and leaderboard rows: a flagged public name is refused, new or changed', async () => {
+    await assertFails(setDoc(doc(as('erin'), 'checkins/erin_wf1'), ck({ landmarkId: 'wf1', userName: 'ilovenigga' })));
+    await assertSucceeds(setDoc(doc(as('erin'), 'checkins/erin_wf1'), ck({ landmarkId: 'wf1', userName: 'Kei Yamashita' })));
+    await assertFails(updateDoc(doc(as('erin'), 'checkins/erin_wf1'), { userName: 'shitlord' }));
+    await assertSucceeds(updateDoc(doc(as('erin'), 'checkins/erin_wf1'), { userName: 'erin' }));
+    const row = (userName) => ({ userId: 'erin', userName, period: 'weekly', periodKey: '2026-W01', points: 0, updatedAt: serverTimestamp() });
+    await assertFails(setDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), row('xxfuckxx')));
+    await assertSucceeds(setDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), row('erin')));
+    await assertFails(updateDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), { userName: 'n1gger' }));
+    await assertSucceeds(updateDoc(doc(as('erin'), 'leaderboard_entries/weekly_2026-W01_erin'), { userName: 'Erin B' }));
+  });
+  await t('reports: the moderation queue is server-only, even for the admin in the app', async () => {
+    await assertFails(getDoc(doc(as('lou'), 'reports/review_ivy_lm_lou')));
+    await assertFails(getDoc(doc(admin(), 'reports/review_ivy_lm_lou')));
+    await assertFails(setDoc(doc(as('lou'), 'reports/x'), { kind: 'review' }));
+  });
+  await t('my_reports: the new report kinds log', async () => {
+    const mine = (kind) => ({ kind, targetId: 't1', label: 'x', landmarkId: null, regionId: null, createdAt: serverTimestamp() });
+    for (const kind of ['reply', 'profile', 'photo', 'place-photo', 'itinerary']) await assertSucceeds(setDoc(doc(as('ann'), `users/ann/my_reports/${kind}_t1`), mine(kind)));
+  });
+}
+
+// D6 (2026-12-31): the leaderboards are for signed-in readers only.
+console.log('leaderboard_entries: read needs a sign-in (D6)');
+await reset();
+await seed((db) => setDoc(doc(db, 'leaderboard_entries/weekly_2026-W53_ann'), { userId: 'ann', userName: 'ann', period: 'weekly', periodKey: '2026-W53', points: 100, updatedAt: 1 }));
+await t('D6: signed out cannot read or list a leaderboard', async () => {
+  const anon = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(anon, 'leaderboard_entries/weekly_2026-W53_ann')));
+  await assertFails(getDocs(query(collection(anon, 'leaderboard_entries'), where('period', '==', 'weekly'))));
+});
+await t('D6: any signed-in account, a guest included, reads and lists it', async () => {
+  await assertSucceeds(getDoc(doc(as('bob'), 'leaderboard_entries/weekly_2026-W53_ann')));
+  await assertSucceeds(getDocs(query(collection(as('bob'), 'leaderboard_entries'), where('period', '==', 'weekly'))));
+  await assertSucceeds(getDoc(doc(guestAs('gus'), 'leaderboard_entries/weekly_2026-W53_ann')));
+});
+
+// D6 (2026-12-31): per-account photo upload cap (src/lib/uploadQuota.js).
+console.log('upload_quota + storage: a day holds at most 60 photo uploads (D6)');
+await reset();
+{
+  const q = (uid, db = as(uid)) => doc(db, `upload_quota/${uid}`);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const paths = (n, tag = 'p') => Array.from({ length: n }, (_, i) => `checkin_photos/lm/ann_${tag}${i}.jpg`);
+  const jpeg = { contentType: 'image/jpeg' };
+  await t('D6 upload_quota: the owner starts a window at the server time, and only the owner reads it', async () => {
+    await assertSucceeds(setDoc(q('ann'), { windowStart: serverTimestamp(), paths: ['checkin_photos/lm/ann_1.jpg'] }));
+    await assertSucceeds(getDoc(q('ann')));
+    await assertFails(getDoc(doc(as('bob'), 'upload_quota/ann')));
+    await assertFails(setDoc(doc(as('bob'), 'upload_quota/ann'), { windowStart: serverTimestamp(), paths: ['x'] }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'upload_quota/ann')));
+  });
+  await t('D6 upload_quota: a phone-made window start, extra fields, no paths or over 60 are refused', async () => {
+    await assertFails(setDoc(q('cal'), { windowStart: Timestamp.fromMillis(Date.now() - 3 * DAY_MS), paths: ['a'] }));
+    await assertFails(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: ['a'], count: 1 }));
+    await assertFails(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: [] }));
+    await assertFails(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: paths(61) }));
+    await assertSucceeds(setDoc(q('cal'), { windowStart: serverTimestamp(), paths: paths(60) }));
+  });
+  await t('D6 upload_quota: inside a window the list only grows, to 60; no restart, no delete', async () => {
+    await assertSucceeds(updateDoc(q('ann'), { paths: arrayUnion('checkin_photos/lm/ann_2.jpg') }));
+    await assertFails(updateDoc(q('ann'), { paths: ['checkin_photos/lm/ann_3.jpg'] }));
+    await assertFails(setDoc(q('ann'), { windowStart: serverTimestamp(), paths: ['checkin_photos/lm/ann_4.jpg'] }));
+    await assertFails(updateDoc(q('cal'), { paths: arrayUnion('checkin_photos/lm/one_more.jpg') }));
+    await assertFails(deleteDoc(q('ann')));
+  });
+  await t('D6 upload_quota: a window a day old can no longer grow, and a new one starts', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/dee'), { windowStart: Timestamp.fromMillis(Date.now() - DAY_MS - 60000), paths: paths(60, 'old') }));
+    await assertFails(updateDoc(q('dee'), { paths: arrayUnion('checkin_photos/lm/dee_1.jpg') }));
+    await assertSucceeds(setDoc(q('dee'), { windowStart: serverTimestamp(), paths: ['checkin_photos/lm/dee_1.jpg'] }));
+  });
+  // Phase 1 (the default, no app_config/upload_quota or enforce not true):
+  // builds without reservations keep uploading, size caps unchanged.
+  await t('D6 storage phase 1 (not enforced): a legacy upload with no reservation still goes; the size cap still holds', async () => {
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_1.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'review_photos/lm/leg_2.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'tip_photos/leg/t.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'landmark_photos/lm/leg.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_3.jpg'), new Uint8Array(3.1 * 1024 * 1024), jpeg));
+    await assertFails(uploadBytes(ref(stor('bob'), 'checkin_photos/lm/leg_4.jpg'), new Uint8Array([1]), jpeg));
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: false }));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_5.jpg'), new Uint8Array([1]), jpeg));
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: 'true' }));
+    await assertSucceeds(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_6.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 1: nobody but the server turns enforcement on or off', async () => {
+    await assertFails(setDoc(doc(as('leg'), 'app_config/upload_quota'), { enforce: false }));
+    await assertFails(setDoc(doc(as(ADMIN_EMAIL.split('@')[0], { email: ADMIN_EMAIL }), 'app_config/upload_quota'), { enforce: false }));
+  });
+  // Phase 2: enforce == true.
+  await t('D6 storage phase 2 (enforced): a legacy upload with no reservation is refused', async () => {
+    await seed((db) => setDoc(doc(db, 'app_config/upload_quota'), { enforce: true }));
+    await assertFails(uploadBytes(ref(stor('leg'), 'checkin_photos/lm/leg_7.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('leg'), 'tip_photos/leg/t2.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 2: a photo uploads only when its path is reserved in the current window', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/eve'), { windowStart: Timestamp.now(), paths: ['checkin_photos/lm/eve_1.jpg', 'review_photos/lm/eve_2.jpg', 'tip_photos/eve/t.jpg', 'landmark_photos/lm/eve.jpg'] }));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/eve_1.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'review_photos/lm/eve_2.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'tip_photos/eve/t.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('eve'), 'landmark_photos/lm/eve.jpg'), new Uint8Array([1]), jpeg));
+    // Not on the list, or no list at all: refused. Avatars aren't counted.
+    await assertFails(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/eve_3.jpg'), new Uint8Array([1]), jpeg));
+    await assertFails(uploadBytes(ref(stor('fay'), 'checkin_photos/lm/fay_1.jpg'), new Uint8Array([1]), jpeg));
+    await assertSucceeds(uploadBytes(ref(stor('fay'), 'avatars/fay.jpg'), new Uint8Array([1]), jpeg));
+    // Someone else's reservation never covers you.
+    await assertFails(uploadBytes(ref(stor('eve'), 'checkin_photos/lm/fay_9.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 2: a window over a day old covers nothing, even paths on its list', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/gil'), { windowStart: Timestamp.fromMillis(Date.now() - DAY_MS - 60000), paths: ['checkin_photos/lm/gil_1.jpg'] }));
+    await assertFails(uploadBytes(ref(stor('gil'), 'checkin_photos/lm/gil_1.jpg'), new Uint8Array([1]), jpeg));
+  });
+  await t('D6 storage phase 2: a reserved path still has to be under the size cap', async () => {
+    await seed((db) => setDoc(doc(db, 'upload_quota/hal'), { windowStart: Timestamp.now(), paths: ['checkin_photos/lm/hal_1.jpg'] }));
+    await assertFails(uploadBytes(ref(stor('hal'), 'checkin_photos/lm/hal_1.jpg'), new Uint8Array(3.1 * 1024 * 1024), jpeg));
+  });
+  await seed((db) => deleteDoc(doc(db, 'app_config/upload_quota')));
 }
 
 await env.cleanup();

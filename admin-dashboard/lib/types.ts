@@ -299,6 +299,25 @@ export interface PresenceMetric {
 }
 
 // A user-added landmark waiting for approval (api/_lib/landmarkModeration.js).
+// One reported or held thing in the moderation queue (api/admin-jobs.js
+// reports-queue; the app's docs/moderation.md).
+export interface ReportQueueRow {
+  key: string;
+  kind: 'review' | 'photo' | 'place-photo' | 'reply' | 'reply-held' | 'tip' | 'landmark' | 'profile' | 'itinerary';
+  targetId: string;
+  ownerUid: string | null;
+  text: string;
+  photoURLs: string[];
+  label: string | null;
+  landmarkId: string | null;
+  region: string | null;
+  held: boolean;
+  reasons: string[];
+  reportCount: number;
+  firstAt: number | null;
+  lastAt: number | null;
+}
+
 export interface LandmarkQueueRow {
   id: string;
   name: string;
@@ -310,4 +329,6 @@ export interface LandmarkQueueRow {
   image: string | null;
   createdBy: string | null;
   createdAt: number | null;
+  // What the word filter flagged in its name or summary (empty when clean).
+  flags?: string[];
 }

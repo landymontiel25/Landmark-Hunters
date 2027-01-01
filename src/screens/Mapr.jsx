@@ -1,3 +1,4 @@
+import { reviewsSinceReset } from '../lib/tasteFields';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import LandmarkThumb from '../components/LandmarkThumb';
@@ -51,7 +52,9 @@ import { useTopRatings } from '../lib/useTopRatings';
 import { RATINGS_FLAGS } from '../lib/ratingSources';
 import { usePickVotes } from '../lib/usePickVotes';
 import { authHeaders } from '../lib/apiAuth';
-import { fetchJson, friendlyError } from '../lib/friendlyError';
+import { friendlyError } from '../lib/friendlyError';
+import { aiAllowed, aiConsent, aiFetchJson, setAiConsent, useAiConsent } from '../lib/aiConsent';
+import MaprAiConsentSheet from '../components/MaprAiConsentSheet';
 import ComposerLimit, { MAPR_MESSAGE_MAX, TOO_LONG_REPLY } from '../components/ComposerLimit';
 import {
   runMaprActions,
@@ -563,6 +566,11 @@ export default function Mapr() {
   // Asking from the home while an older chat is open starts a new chat; the
   // question waits here and goes out once the new chat is up.
   const homeAskRef = useRef(null);
+  // Mapr AI consent (src/lib/aiConsent.js): asked the first time Mapr opens,
+  // and again whenever someone with it off asks Mapr something.
+  const aiConsentAnswer = useAiConsent();
+  const [consentOpen, setConsentOpen] = useState(() => aiConsent() === null);
+  const pendingAiSendRef = useRef(null);
   useEffect(() => {
     const ask = homeAskRef.current;
     if (!ask || hasConversation || busy) return;
@@ -679,7 +687,8 @@ export default function Mapr() {
       // Same rating history Mapr Picks reads (myReviews/savedInterests) --
       // this chat should never have to say "I don't have any record of
       // your interests" when Profile clearly does.
-      const reviews = Object.values(myReviews)
+      // Nothing from before "Reset what Mapr learned" (tasteFields.js).
+      const reviews = Object.values(reviewsSinceReset(myReviews, myProfile?.tasteResetAt))
         .filter((r) => r.ratingTier)
         .map((r) => ({
           name: r.landmarkName,
@@ -750,7 +759,7 @@ export default function Mapr() {
       const startedAt = performance.now();
       // Mapr answers inside its own ~45 s budget (api/_lib/maprBudget.js);
       // the app gives up at MAPR_ABORT_MS, still under the server's 60 s.
-      const data = await fetchJson(`${API_BASE}/api/plan-ai`, {
+      const data = await aiFetchJson(`${API_BASE}/api/plan-ai`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
@@ -773,6 +782,7 @@ export default function Mapr() {
             insiderMode,
             tagScoreSummary,
             swipeAnswers: myProfile?.swipeAnswers,
+            tasteRemovedKinds: myProfile?.tasteRemovedKinds,
           }),
           // Mapr Phase 1 exploration on the server: account age and how often
           // each place has been shown to this user (device history).
@@ -870,7 +880,9 @@ export default function Mapr() {
       // download buttons under it; this device remembers the city too.
       const guide = data.guide?.city && Array.isArray(data.guide.items) && data.guide.items.length ? data.guide : null;
       if (guide) markGuideShown(guide.city);
-      const reply = { id: msgId, role: 'assistant', text: data.reply, stops, raw, quickReplies: data.quickReplies || [], actionResults, rate: data.rate || null, setId, requestFor, ...(guide ? { guide } : {}) };
+      // The app guides Mapr answered from (api/plan-ai.js), named under the reply.
+      const guideSources = Array.isArray(data.guideSources) ? data.guideSources.filter((g) => g && typeof g.title === 'string').slice(0, 6) : [];
+      const reply = { id: msgId, role: 'assistant', text: data.reply, stops, raw, quickReplies: data.quickReplies || [], actionResults, rate: data.rate || null, setId, requestFor, ...(guide ? { guide } : {}), ...(guideSources.length ? { guideSources } : {}) };
       let logMeta = null;
       if (onReply) {
         try {
@@ -923,8 +935,44 @@ export default function Mapr() {
   // passes the answer in as opts.requestFor.
   const send = (e, overrideText, opts = {}) => {
     e?.preventDefault();
+    // Mapr AI not allowed yet (aiConsent.js): nothing is sent; the question
+    // waits for the permission sheet's Allow.
+    if (!aiAllowed()) {
+      pendingAiSendRef.current = { overrideText, opts };
+      setConsentOpen(true);
+      return undefined;
+    }
     return doSend(null, overrideText, opts);
   };
+
+  // The Mapr AI permission sheet's answers. Allow sends whatever was waiting.
+  const allowAi = () => {
+    setAiConsent(true, { uid: user?.uid || null });
+    setConsentOpen(false);
+    const waiting = pendingAiSendRef.current;
+    pendingAiSendRef.current = null;
+    if (waiting) doSend(null, waiting.overrideText, waiting.opts);
+  };
+  const declineAi = () => {
+    pendingAiSendRef.current = null;
+    setConsentOpen(false);
+    if (aiConsent() !== 'declined') setAiConsent(false, { uid: user?.uid || null });
+  };
+  const leaveConsent = () => {
+    pendingAiSendRef.current = null;
+    setConsentOpen(false);
+  };
+  const consentSheet = consentOpen ? <MaprAiConsentSheet onAllow={allowAi} onDecline={declineAi} onLeave={leaveConsent} /> : null;
+  // Mapr AI turned off: one quiet line saying so, with a way back on.
+  const aiOffNote =
+    aiConsentAnswer === 'declined' ? (
+      <div className="mapr-ai-off" role="status">
+        <p style={{ margin: 0 }}>Mapr AI is off, so I can&apos;t answer here. Nothing you do is sent to an AI provider. The map, check-ins, guides and your itinerary still work.</p>
+        <button type="button" className="btn btn-ghost btn-block" onClick={() => setConsentOpen(true)}>
+          Turn on Mapr AI
+        </button>
+      </div>
+    ) : null;
 
   // Editing an earlier message discards it and everything that followed
   // (the old reply, and any turns after that), then sends the edited text
@@ -980,6 +1028,8 @@ export default function Mapr() {
     return (
       <div className="mapr-home">
         <OnboardingBanner />
+        {aiOffNote}
+        {consentSheet}
         {showTasteNudge && <TasteNudgeCard onDone={dismissNudge} onDismiss={dismissNudge} />}
         <MaprHome
           avatarURL={myProfile?.avatarURL || null}
@@ -1050,10 +1100,14 @@ export default function Mapr() {
   return (
     <div className="chatlab">
       <OnboardingBanner />
+      {aiOffNote}
+      {consentSheet}
       <div className="chatlab-header">
         <button type="button" className="chatlab-orb chatlab-orb-home" aria-label="Back to Mapr home" title="Mapr home" onClick={() => setHomeOpen(true)} />
         <div className="chatlab-header-text">
-          <h1 className="chatlab-title">Mapr</h1>
+          <h1 className="chatlab-title">
+            Mapr <span className="mapr-ai-tag">AI</span>
+          </h1>
           <p className="chatlab-tagline">Live trip planning</p>
         </div>
         <div className="chatlab-header-right">
@@ -1149,6 +1203,13 @@ export default function Mapr() {
           <div className={`chatlab-msg ${m.role}`}>
             {m.role === 'assistant' && <div className="chatlab-avatar" />}
             <div className={`chatlab-bubble ${m.error ? 'error' : ''}`}>
+              {/* Mapr's own replies are labeled as AI (not the app's local
+                  lines or error notes). */}
+              {m.role === 'assistant' && m.setId && !m.error && (
+                <span className="mapr-ai-byline">
+                  Mapr <span className="mapr-ai-tag">AI</span>
+                </span>
+              )}
               {m.role === 'user' && editingIndex === i ? (
                 <form
                   className="chatlab-edit-form"
@@ -1381,6 +1442,11 @@ export default function Mapr() {
                 );
               })()}
               {m.rate && <MaprRateCard place={m.rate} />}
+              {m.role === 'assistant' && m.guideSources?.length > 0 && (
+                <p className="mapr-guide-source">
+                  Guides I read for this: {m.guideSources.map((g) => (g.city ? `${g.title} (${g.city})` : g.title)).join(', ')}
+                </p>
+              )}
               {m.role === 'assistant' && m.guide && <MaprGuideDownloads guide={m.guide} />}
               {m.error && m.retryText && i === messages.length - 1 && !busy && (
                 <div className="chatlab-error-actions">

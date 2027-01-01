@@ -2,7 +2,10 @@ import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firest
 import { db } from './firebase';
 import { authHeaders } from './apiAuth';
 import { API_BASE } from './apiBase';
+import { aiAllowed, aiFetch } from './aiConsent';
 import { PHOTO_IN_PROGRESS_MESSAGE } from './photoCheckMessages';
+import { hiddenPeopleNow } from './safetyApi';
+import { UNVERIFIED_POINTS_MESSAGE } from './visitProof';
 
 // A place with no picture of its own, and none Google can match, takes its
 // public picture from the first user who agrees to share one (owner,
@@ -17,8 +20,16 @@ const cache = new Map(); // docId -> { value, expires } | { promise }
 
 export const communityPhotoId = (region, id) => (region && id ? `${region}__${id}` : null);
 
-/** The public photo { url, photoUid } for a place, or null. Never rejects. */
+/**
+ * The public photo { url, photoUid } for a place, or null. Never rejects.
+ * A photo from someone on the other side of a block from you reads as none
+ * (safetyApi.js hiddenPeopleNow).
+ */
 export function getCommunityPhoto(region, id) {
+  return readCommunityPhoto(region, id).then((v) => (v?.photoUid && hiddenPeopleNow().has(v.photoUid) ? null : v));
+}
+
+function readCommunityPhoto(region, id) {
   const key = communityPhotoId(region, id);
   if (!key || !db) return Promise.resolve(null);
   const hit = cache.get(key);
@@ -111,16 +122,21 @@ export const COMMUNITY_PHOTO_BONUS = 10;
 export function communityBonusToast(bonus, name) {
   if (bonus?.awarded > 0) return `Thanks! +${bonus.awarded} points. Your photo is now the picture of ${name}.`;
   const base = `Thanks! Your photo is now the picture of ${name}.`;
+  if (bonus?.reason === 'unverified') return `${base} ${UNVERIFIED_POINTS_MESSAGE}`;
   return bonus?.reason === 'in-progress' ? `${base} ${PHOTO_IN_PROGRESS_MESSAGE}` : base;
 }
 export async function claimCommunityPhotoBonus({ region, id, url }) {
+  // The check is a Claude call: with Mapr AI off nothing is sent (aiConsent.js).
+  if (!aiAllowed()) return { awarded: 0, reason: 'ai-off' };
   try {
-    const r = await fetch(`${API_BASE}/api/community-photo-bonus`, {
+    const r = await aiFetch(`${API_BASE}/api/community-photo-bonus`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       body: JSON.stringify({ regionId: region, landmarkId: id, photoUrl: url }),
     });
     const data = await r.json().catch(() => null);
+    // No points for an account whose email isn't verified (api/_lib/verifyAuth.js).
+    if (data?.code === 'unverified') return { awarded: 0, reason: 'unverified' };
     if (!r.ok || !data) return { awarded: 0, reason: 'check-failed' };
     return { awarded: Number(data.awarded) || 0, reason: data.reason || null, why: data.why || null };
   } catch {

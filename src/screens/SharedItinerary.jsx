@@ -13,6 +13,11 @@ import { success as hapticSuccess } from '../lib/haptics';
 import { usePulseOnChange } from '../lib/pulse';
 import { ensurePlacePacks, isPlacePackId, usePlacePacksVersion } from '../lib/placePacks';
 import { getLandmark, getRegion } from '../data/regions';
+import { useAuth } from '../lib/AuthContext';
+import { useConfirm } from '../components/ConfirmSheet';
+import { reportContent } from '../lib/safetyApi';
+import { logMyReport } from '../lib/myReports';
+import { friendlyError } from '../lib/friendlyError';
 import './SharedItinerary.css';
 
 // A shared itinerary (https://landmarkhunters.com/i/<shareId>, item 8,
@@ -22,13 +27,17 @@ import './SharedItinerary.css';
 // itinerary for that city the same way the trip planner saves a trip
 // (saveTripToItinerary: a city that already has a list keeps it and gets the
 // new stops on the end). The itinerary lives on the device, so a signed-out
-// visitor can add it too, and it stays theirs when they sign in.
+// visitor can add it too, and it stays theirs when they sign in. A signed-in
+// visitor who isn't its owner can report it (docs/moderation.md).
 export default function SharedItinerary() {
   const { shareId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const tripActions = useTrip();
   const toast = useToast();
+  const { user } = useAuth() || {};
+  const { confirm, node: confirmNode } = useConfirm();
+  const [reported, setReported] = useState(false);
   const [state, setState] = useState({ status: 'loading', share: null, error: null });
   const [attempt, setAttempt] = useState(0);
   const [added, setAdded] = useState(false);
@@ -98,6 +107,26 @@ export default function SharedItinerary() {
     toast?.show(`Added to your ${region.name} trip.`, { tone: 'success' });
   };
 
+  const onReport = async () => {
+    if (
+      !(await confirm({
+        title: 'Report this trip?',
+        body: ['Only report a trip whose title or start is offensive or spam. A moderator looks at every report within a day.', "The person who shared it won't be told who reported it."],
+        confirmLabel: 'Report',
+      }))
+    )
+      return;
+    setReported(true);
+    try {
+      await reportContent({ kind: 'itinerary', targetId: share.id, reason: 'offensive' });
+      logMyReport(user.uid, { kind: 'itinerary', targetId: share.id, label: share.title });
+      toast?.show('Reported. Thanks for telling us.', { tone: 'info' });
+    } catch (e) {
+      setReported(false);
+      toast?.show(friendlyError(e, "Couldn't send that report."));
+    }
+  };
+
   return (
     <div className="shi nav-clear">
       <button type="button" className="shi-back" onClick={() => goBack(navigate, location, '/itinerary')}>
@@ -149,6 +178,19 @@ export default function SharedItinerary() {
           </li>
         ))}
       </ol>
+
+      {user && !user.isAnonymous && share.ownerUid !== user.uid && (
+        <p className="shi-report">
+          {reported ? (
+            <span className="review-reported">Reported ✓</span>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-tight" onClick={onReport}>
+              Report this trip
+            </button>
+          )}
+        </p>
+      )}
+      {confirmNode}
     </div>
   );
 }

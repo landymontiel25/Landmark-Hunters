@@ -4,6 +4,7 @@ import { FirebaseGate, useFirebaseGate } from '@/lib/FirebaseGate';
 import { Sidebar } from '@/components/Sidebar';
 import { AlertBanner } from '@/components/AlertBanner';
 import { AutoRefresh } from '@/components/AutoRefresh';
+import { FallbackBanner } from '@/components/FallbackBanner';
 
 function GateNotice() {
   const { error } = useFirebaseGate();
@@ -16,6 +17,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <div className="md:flex">
         <Sidebar />
         <main className="flex-1 min-w-0 p-4 md:p-8 space-y-4">
+          <FallbackBanner />
           <GateNotice />
           <AutoRefresh />
           {children}

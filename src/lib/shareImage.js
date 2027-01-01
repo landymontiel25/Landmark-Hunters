@@ -35,7 +35,9 @@ const CREDIT_LINE = 36;
 const TEXT_WIDTH = STORY_WIDTH - SIDE * 2;
 const PHOTO_TIMEOUT_MS = 8000;
 
-const KICKER = { trip: 'Trip', checkin: 'Checked in', profile: 'Explorer' };
+// hunt: a place's own page shares it as the next one to go find (the hunt
+// card), before anyone has checked in there.
+const KICKER = { trip: 'Trip', checkin: 'Checked in', profile: 'Explorer', hunt: 'Next hunt' };
 
 /** "Photo: <author>, <license>" for a stored photo's credit (as CommonsCredit words it), or null. */
 export function photoCreditText(credit) {
@@ -57,6 +59,7 @@ export function formatStoryDate(date) {
  * The lines under the title, per variant, from real values only:
  *   trip:    { visited, stops?, points? }   "3 of 5 stops visited", "+250 points"
  *   checkin: { points?, city? }             "+100 points", "Miami"
+ *   hunt:    { city? }                      "Miami"
  *   profile: { level?, rank?, points?, cities? }   "Level 4 · Adventurer", "1,250 points", "3 cities"
  *            (no rank name: "Level 4 · 1,250 points")
  */
@@ -68,6 +71,8 @@ export function storyStatLines(variant, data = {}) {
     if (isCount(data.points) && data.points > 0) lines.push(`+${plural(data.points, 'point')}`);
   } else if (variant === 'checkin') {
     if (isCount(data.points) && data.points > 0) lines.push(`+${plural(data.points, 'point')}`);
+    if (data.city) lines.push(String(data.city));
+  } else if (variant === 'hunt') {
     if (data.city) lines.push(String(data.city));
   } else if (variant === 'profile') {
     const parts = [];
@@ -115,7 +120,7 @@ export function wrapLines(text, maxWidth, measure, maxLines = 3) {
 /**
  * Where everything goes, before anything is drawn (kept apart from the
  * canvas so it can be tested). `data`:
- *   { variant: 'trip' | 'checkin' | 'profile', title, photo?, date?, ...stats }
+ *   { variant: 'trip' | 'checkin' | 'profile' | 'hunt', title, photo?, date?, ...stats }
  * photo: { urls, credit } from storedPhoto(); its credit is laid out under
  * the text. Plan again without it when the photo isn't drawn.
  * `measure(font, text)` returns a width in px.

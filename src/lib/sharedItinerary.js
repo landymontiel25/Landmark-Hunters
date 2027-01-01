@@ -3,6 +3,7 @@ import { db } from './firebase';
 import { buildItineraryLink } from './deepLinks';
 import { haversineMeters as distanceMeters } from './haversine';
 import { CURRENT_LOCATION_LABEL } from './startSource';
+import { screenText, textRefused } from './textFilter';
 
 // A shared itinerary (item 8, 2026-12-15): a public, read-only copy of one
 // city's itinerary at the moment it was shared, at
@@ -52,12 +53,17 @@ export function isPrivateStart(start, { home = null, here = null } = {}) {
   return false;
 }
 
+// The stops that may go out in a share: every stop but one marked private.
+export const publicStops = (stops = []) => (Array.isArray(stops) ? stops : []).filter((s) => s && s.private !== true);
+
 // What gets written for an itinerary. `stops`: its stops in visit order
-// ({ id, name, external? }); a place Mapr found on the web (external) has no
-// page anyone else can open, so it stays out. `start`: { name, lat, lng }
+// ({ id, name, external?, private? }); a place Mapr found on the web
+// (external) has no page anyone else can open, so it stays out, and so does
+// a stop marked private (private: true, like one of your My Places): it
+// never leaves the phone in a shared copy. `start`: { name, lat, lng }
 // or null. `home` and `here`: see isPrivateStart; such a start is dropped.
 export function shareDocFor({ ownerUid, title, regionId, stops = [], start = null, home = null, here = null }) {
-  const kept = stops.filter((s) => s && !s.external && typeof s.id === 'string' && s.id).slice(0, MAX_SHARED_STOPS);
+  const kept = publicStops(stops).filter((s) => !s.external && !s.private && typeof s.id === 'string' && s.id).slice(0, MAX_SHARED_STOPS);
   return {
     ownerUid,
     title: cleanText(title, MAX_TITLE) || 'Shared trip',
@@ -75,6 +81,13 @@ export async function createShare({ ownerUid, title, regionId, stops, start, hom
   if (!ownerUid) throw new Error('Sign in to share a trip.');
   const data = shareDocFor({ ownerUid, title, regionId, stops, start, home, here });
   if (!data.stopIds.length) throw new Error('Add a stop before sharing this trip.');
+  // Anyone with the link reads the title and start: the word filter
+  // (textFilter.js; firestore.rules checks it too).
+  const titleCheck = screenText(data.title, 'itineraryTitle');
+  if (titleCheck.verdict !== 'ok') throw textRefused(titleCheck);
+  if (data.start && screenText(data.start.name, 'groupName').verdict === 'block') data.start = null;
+  // A stop name the filter blocks goes out as the place's id instead.
+  data.stopNames = data.stopNames.map((n, i) => (screenText(n, 'groupName').verdict === 'block' ? data.stopIds[i] : n));
   const ref = await addDoc(collection(db, SHARED_ITINERARIES), { ...data, createdAt: serverTimestamp() });
   return ref.id;
 }
@@ -92,6 +105,7 @@ export async function getShare(shareId) {
   return {
     id: snap.id,
     title: d.title || 'Shared trip',
+    ownerUid: d.ownerUid || null,
     regionId: d.regionId,
     stops: ids.map((id, i) => ({ id, name: names[i] || id })),
     start: isPoint(d.start) ? d.start : null,

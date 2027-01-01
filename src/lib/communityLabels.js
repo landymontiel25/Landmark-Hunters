@@ -1,3 +1,5 @@
+import { visitPhrase } from './visitProof.js';
+
 // The words a community pick shows (Phase 3): who found it and what they
 // are to you. Never a weight, ramp or score.
 // Why this finder counts for you, in words (Mapr chat uses the same).
@@ -15,7 +17,7 @@ export function foundByLine(pick) {
   const f = c?.likeYou ? c.finder : null;
   if (!f?.name) return null;
   const why = finderWhy(f);
-  return `Found by ${f.name} · verified visit${why ? ` · ${why}` : ''}`;
+  return `Found by ${f.name} · ${visitPhrase()}${why ? ` · ${why}` : ''}`;
 }
 
 // Is this place a find by someone like you? One predicate for every surface.

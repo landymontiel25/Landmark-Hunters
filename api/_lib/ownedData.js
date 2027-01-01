@@ -9,7 +9,8 @@
 // NOT_OWNED, at the end, says why every other collection is left alone.
 
 // Docs whose id is the uid.
-export const BY_ID = ['mapr_neighbors', 'mapr_user_models', 'admin_settings', 'alert_log', 'checkin_payouts', 'follow_log', 'notify_gates', 'onboarding_payouts', 'first_itinerary_bonuses', 'presence_state', 'referral_stats', 'reputation', 'reputation_scores', 'tip_post_log', 'referrals', 'entitlements', 'mapr_taste', 'city_requests'];
+export const BY_ID = ['mapr_neighbors', 'mapr_user_models', 'admin_settings', 'alert_log', 'checkin_payouts', 'follow_log', 'notify_gates', 'onboarding_payouts', 'first_itinerary_bonuses', 'presence_state', 'referral_stats', 'reputation', 'reputation_scores', 'tip_post_log', 'referrals', 'entitlements', 'mapr_taste', 'city_requests', 'upload_quota'];
+// upload_quota/{uid}: today's photo upload allowance (src/lib/uploadQuota.js).
 // [collection, field holding the uid].
 export const BY_FIELD = [
   ['leaderboard_entries', 'userId'],
@@ -44,6 +45,14 @@ export const BY_FIELD = [
   // Tips you reported on other people's posts (api/tips.js reportTip).
   // The tip keeps its reportCount, so a tip your report hid stays hidden.
   ['tip_reports', 'uid'],
+  // The moderation queue (api/_lib/moderationQueue.js, docs/moderation.md).
+  // Reports you filed go, like tip_reports: the content keeps its own
+  // reportedBy or reportCount, so what your report hid stays hidden until
+  // the owner decides. Queue docs about your content (ownerUid) go too:
+  // they hold copies of your text (a held reply, a reported comment), which
+  // leave with your account.
+  ['reports', 'reporterUid'],
+  ['reports', 'ownerUid'],
   // Reputation events (api/_lib/reputationJob.js): your marks and visits
   // on other people's tips, and theirs on yours. The nightly job drops
   // events naming a deleted account too; this doesn't wait for it.
@@ -80,6 +89,7 @@ export const EXPORT_SKIP = {
   follow_alerted: "a server log of follow alerts, keyed by the other person's uid",
   'friend_edges.friend': "the other person's copy of a friendship (yours is friend_edges.owner)",
   'blocks.blockedUid': 'would show who blocked you',
+  'reports.ownerUid': 'would show who reported you (each queue doc names its reporter)',
   'invite_pairs.to': "the other person's one-a-day invite stamp, not your data",
   reputation_scores: 'server-only points the app never shows (firestore.rules, reputation_scores)',
   'store_transactions.uid': 'a server-only map from an App Store purchase id to your account; what it grants is in entitlements',

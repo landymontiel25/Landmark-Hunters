@@ -57,9 +57,22 @@ const fakeDb = {
   runTransaction: async (fn) => fn({ get: (r) => r.get(), update: (r, u) => r.update(u), set: (r, d) => r.set?.(d), create: (r, d) => r.create(d) }),
 };
 
-vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => ({ uid: 'me' }) }));
+// The caller (a real account unless a test says otherwise) and which
+// other accounts' Auth records are real (D6: only those are paid).
+let caller;
+let unrealUids = new Set();
+let lookupFails = false;
+vi.mock('./_lib/verifyAuth.js', async (orig) => ({ ...(await orig()), verifyIdToken: async () => caller }));
 vi.mock('./_lib/rateLimit.js', () => ({ isRateLimited: () => false }));
-vi.mock('./_lib/firebaseAdmin.js', () => ({ adminDb: () => fakeDb }));
+vi.mock('./_lib/firebaseAdmin.js', () => ({
+  adminDb: () => fakeDb,
+  adminAuth: async () => ({
+    getUsers: async (ids) => {
+      if (lookupFails) throw new Error('lookup down');
+      return { users: ids.map(({ uid }) => ({ uid, isAnonymous: false, realAccount: !unrealUids.has(uid) })) };
+    },
+  }),
+}));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'ts', delete: () => 'del', increment: (inc) => ({ inc }) } }));
 vi.mock('../src/lib/sharedDeck.js', () => ({ pickDailyCardIds: () => ['a', 'b', 'c'] }));
 vi.mock('./_lib/push.js', () => ({ sendPushToUser: partnerPush }));
@@ -95,6 +108,9 @@ const nowMs = () => Date.now();
 const verifiedVisitNow = () => ({ landmarkId: 'v', visited: true, ratingOnly: false, presence: { verified: true }, createdAt: { toMillis: () => nowMs() } });
 
 beforeEach(() => {
+  caller = { uid: 'me', isAnonymous: false, realAccount: true };
+  unrealUids = new Set();
+  lookupFails = false;
   award.mockClear();
   checkinDocs = [];
   pickDocs = [];
@@ -552,5 +568,70 @@ describe('a streak day pays once, even after a reset or a leave (security pass 8
     expect(award).not.toHaveBeenCalled();
     expect(dayDocs['users/me']).toBeUndefined();
     expect(streakDoc.count).toBe(0);
+  });
+});
+
+// D6 (2026-12-31): a scripted account (an email nobody verified) keeps its
+// streak but earns nothing; a real partner is still paid.
+describe('streak days pay real accounts only', () => {
+  const BOT = { uid: 'me', isAnonymous: false, emailVerified: false, realAccount: false };
+  const pair = () => ({ mode: 'dual', memberIds: ['me', 'you'], cityId: 'x', count: 5, best: 9, lastCompletedDay: utcYesterday(), frozenDays: [], tz: { ...UTC } });
+  const bothRated = () => ({
+    me: { ratings: { a: 'yes', b: 'no', c: 'unsure' }, guesses: { a: 'yes', b: 'yes', c: 'yes' } },
+    you: { ratings: { a: 'yes', b: 'yes', c: 'no' }, guesses: { a: 'yes', b: 'no', c: 'unsure' } },
+  });
+
+  it('solo: an unverified account closes the day and earns 0, with no payout writes', async () => {
+    const { default: handler } = await import('./close-solo-streak-day.js');
+    caller = BOT;
+    streakDoc = { ...streakDoc, count: 2, best: 2 };
+    const out = await call(handler, { dayId: utcToday() });
+    expect(out).toMatchObject({ closed: true, count: 3, pointsAwarded: 0, milestoneAwarded: null, noPoints: 'unverified' });
+    expect(award).not.toHaveBeenCalled();
+    expect(dayDocs['users/me']).toBeUndefined();
+    // The day still can't be closed (or paid) twice.
+    caller = { ...BOT, realAccount: true };
+    expect((await call(handler, { dayId: utcToday() })).already).toBe(true);
+    expect(award).not.toHaveBeenCalled();
+  });
+
+  it('dual: the unverified caller earns 0 and the real partner is paid', async () => {
+    const { default: handler, DUAL_DAY_POINTS } = await import('./close-streak-day.js');
+    caller = BOT;
+    streakDoc = pair();
+    dualEntries = bothRated();
+    checkinDocs = [verifiedVisitNow()];
+    expect(await call(handler, { pairId: 'me' })).toMatchObject({ closed: true, count: 6 });
+    expect(award.mock.calls.map((c) => [c[1], c[3]])).toEqual([['you', DUAL_DAY_POINTS]]);
+    expect(dayDocs['users/me']).toBeUndefined();
+  });
+
+  it('dual: an unverified partner earns 0 and the real caller is paid', async () => {
+    const { default: handler, DUAL_DAY_POINTS } = await import('./close-streak-day.js');
+    unrealUids = new Set(['you']);
+    streakDoc = pair();
+    dualEntries = bothRated();
+    checkinDocs = [verifiedVisitNow()];
+    await call(handler, { pairId: 'me' });
+    expect(award.mock.calls.map((c) => [c[1], c[3]])).toEqual([['me', DUAL_DAY_POINTS]]);
+    expect(dayDocs['users/you']).toBeUndefined();
+  });
+
+  it("dual: when the partner's account can't be looked up, the day still closes, pays nobody, and is logged", async () => {
+    const { default: handler } = await import('./close-streak-day.js');
+    lookupFails = true;
+    streakDoc = pair();
+    dualEntries = bothRated();
+    checkinDocs = [verifiedVisitNow()];
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await call(handler, { pairId: 'me' })).toMatchObject({ closed: true, count: 6 });
+    expect(streakDoc.count).toBe(6);
+    expect(award).not.toHaveBeenCalled();
+    expect(dayDocs['users/me']).toBeUndefined();
+    expect(dayDocs['users/you']).toBeUndefined();
+    expect(err).toHaveBeenCalledWith(expect.stringContaining('closing the day unpaid'), expect.objectContaining({ pairId: 'me' }));
+    // The payout ledger is written, so a retry can't pay the day later.
+    expect(payoutDocs[`streak_day_payouts/me_you_${utcToday()}`] || Object.values(payoutDocs)[0]).toBeTruthy();
+    err.mockRestore();
   });
 });

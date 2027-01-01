@@ -63,6 +63,9 @@ import DirectionsButton from '../components/DirectionsButton';
 import { success as hapticSuccess } from '../lib/haptics';
 import { usePulseOnChange } from '../lib/pulse';
 import ShareLandmarkButton from '../components/ShareLandmarkButton';
+import ShareHuntCardButton from '../components/ShareHuntCardButton';
+import PlaceGlance from '../components/PlaceGlance';
+import { addRecentlyViewed } from '../lib/recentlyViewed';
 import LandmarkQuizButton from '../components/LandmarkQuizButton';
 import SaveLandmarkButton, { ItinerarySheet } from '../components/SaveLandmarkButton';
 import { useReopenKey } from '../lib/glassMotion';
@@ -70,8 +73,10 @@ import PhotoOfferCard from '../components/PhotoOfferCard';
 import FavoriteNoteCard from '../components/FavoriteNoteCard';
 import { useConfirm } from '../components/ConfirmSheet';
 import { logMyReport } from '../lib/myReports';
+import { loadHiddenPeople, reportContent } from '../lib/safetyApi';
+import { HELD_MESSAGE } from '../lib/textFilter';
 import { missionOf } from '../lib/missions';
-import { isSharablePhotoUrl, photoOfferDeclined, removeCommunityPhotoIfMine } from '../lib/communityPhotos';
+import { communityPhotoId, getCommunityPhoto, isSharablePhotoUrl, photoOfferDeclined, removeCommunityPhotoIfMine } from '../lib/communityPhotos';
 import { forgetPlacePhoto, loadPlacePhoto } from '../lib/placePhoto';
 import AdmissionTag from '../components/AdmissionTag';
 import { isPermanentlyClosed } from '../lib/closedPlace';
@@ -521,9 +526,12 @@ function LandmarkDetailBody() {
       try {
         const list = await getLandmarkReviews(landmark.id, { uid: user?.uid, friendUids });
         // Lists can't check blocks server-side (see firestore.rules), so
-        // people you've blocked are dropped here.
-        const blocked = user ? await listBlockedUsers(user.uid).catch(() => []) : [];
-        const blockedIds = new Set(blocked.map((b) => b.blockedUid));
+        // anyone on the other side of a block, either way, is dropped here:
+        // your own blocks, and the server's list of both directions.
+        const [blocked, hidden] = user
+          ? await Promise.all([listBlockedUsers(user.uid).catch(() => []), loadHiddenPeople()])
+          : [[], new Set()];
+        const blockedIds = new Set([...blocked.map((b) => b.blockedUid), ...hidden]);
         // Reviews from a verified visit first, the rest in the order they came.
         setReviews(sortReviewsVerifiedFirst(list.filter((r) => !blockedIds.has(r.userId))));
         setReviewsStatus('ready');
@@ -593,6 +601,29 @@ function LandmarkDetailBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebaseEnabled, user?.uid, landmark?.id, noOwnImage, regionId, !!sharable, photoRev]);
   const offerUrl = placeHasNoPhoto && !offerDismissed ? sharable : null;
+
+  // The place's shared picture, when someone's photo is it: it can be
+  // reported like any other photo (docs/moderation.md).
+  const [communityPhoto, setCommunityPhoto] = useState(null);
+  useEffect(() => {
+    const id = communityPhotoId(regionId, landmark?.id);
+    if (!firebaseEnabled || !user || !id || landmark?.images?.length) {
+      setCommunityPhoto(null);
+      return undefined;
+    }
+    let cancelled = false;
+    getCommunityPhoto(regionId, landmark.id).then((c) => !cancelled && setCommunityPhoto(c ? { ...c, id } : null));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseEnabled, user?.uid, landmark?.id, regionId, photoRev]);
+  // Recently viewed (recentlyViewed.js): this place goes to the top of the
+  // list for this account on this device.
+  useEffect(() => {
+    if (!landmark?.id || !landmark?.name || !regionId) return;
+    addRecentlyViewed(user?.uid, { regionId, id: landmark.id, name: landmark.name });
+  }, [landmark?.id, landmark?.name, regionId, user?.uid]);
 
   if (!landmark && customLoading) {
     return <LandmarkDetailSkeleton />;
@@ -718,7 +749,7 @@ function LandmarkDetailBody() {
     hapticSuccess();
     // A photo that didn't upload waits on this phone and goes up on its own
     // (photoQueue.js): nothing to try again.
-    setSaveMsg(res?.photoQueued ? RATING_PHOTO_QUEUED_MESSAGE : res?.photoFailed ? "Rating saved, but your photo couldn't upload. Photos must be under 3 MB." : null);
+    setSaveMsg(res?.photoQueued ? RATING_PHOTO_QUEUED_MESSAGE : res?.photoFailed ? "Rating saved, but your photo couldn't upload. Photos must be under 3 MB." : res?.held ? HELD_MESSAGE : null);
     // Paid only if you really checked in here (the server checks).
     if (photoFiles.length && !res?.photoFailed) {
       claimPhotoBonusAndTell(landmark.id, toast, { uid: user?.uid, landmark, onRetake: retakeBonusPhoto }).then(markPhotoBonusPaid);
@@ -919,6 +950,9 @@ function LandmarkDetailBody() {
       apply: () => setReportedNow((s) => new Set(s).add(rv.id)),
       commit: async () => {
         await reportReview({ reporterUid: user.uid, review: rv });
+        // The owner's moderation queue and alert (api/safety.js). The
+        // reportedBy write above is what hides it; this never fails it.
+        reportContent({ kind: 'review', targetId: rv.id, reason: 'offensive' }).catch(() => {});
         logMyReport(user.uid, {
           kind: 'comment',
           targetId: rv.id,
@@ -937,6 +971,40 @@ function LandmarkDetailBody() {
       toast,
       errorMessage: "Couldn't send that report. Nothing was changed.",
       retry: () => handleReport(rv, true),
+    });
+  };
+
+  // A rating's photos, or the place's shared picture (communityPhotos.js):
+  // the report goes straight to the owner's queue (api/safety.js), which
+  // can take the photos down.
+  const handleReportPhoto = async (target, confirmed = false) => {
+    if (
+      !confirmed &&
+      !(await confirm({
+        title: 'Report this photo?',
+        body: [
+          'Only report photos that are offensive, private or not of this place. A moderator looks at every report within a day.',
+          "They won't be told who reported it. You can see what you've reported in Settings, under Blocked & Reported.",
+        ],
+        confirmLabel: 'Report',
+      }))
+    )
+      return;
+    runOptimistic({
+      apply: () => setReportedNow((s) => new Set(s).add(`photo:${target.targetId}`)),
+      commit: async () => {
+        await reportContent({ kind: target.kind, targetId: target.targetId, reason: 'offensive' });
+        logMyReport(user.uid, { kind: target.kind === 'place-photo' ? 'place-photo' : 'photo', targetId: target.targetId, label: `A photo on ${landmark.name}`, landmarkId: landmark.id, regionId });
+      },
+      rollback: () =>
+        setReportedNow((s) => {
+          const next = new Set(s);
+          next.delete(`photo:${target.targetId}`);
+          return next;
+        }),
+      toast,
+      errorMessage: "Couldn't send that report. Nothing was changed.",
+      retry: () => handleReportPhoto(target, true),
     });
   };
 
@@ -992,6 +1060,7 @@ function LandmarkDetailBody() {
       apply: () => setLandmarkReported(true),
       commit: async () => {
         await reportCustomLandmark(user.uid, customLandmark.docId);
+        reportContent({ kind: 'landmark', targetId: customLandmark.docId }).catch(() => {});
         logMyReport(user.uid, { kind: 'landmark', targetId: customLandmark.docId, label: customLandmark.name, landmarkId: landmark.id, regionId });
       },
       rollback: () => setLandmarkReported(false),
@@ -1077,7 +1146,6 @@ function LandmarkDetailBody() {
           </div>
         )}
         <div className="detail-topbar-right">
-          <SaveLandmarkButton landmark={landmark} regionId={regionId} />
           <ShareLandmarkButton icon landmark={landmark} regionId={regionId} />
           <LandmarkQuizButton landmark={landmark} regionId={regionId} />
         </div>
@@ -1103,8 +1171,9 @@ function LandmarkDetailBody() {
         {landmark.name}
       </h1>
 
-      <FavoriteNoteCard regionId={regionId} landmarkId={landmark.id} />
-
+      <div className="center" style={{ marginBottom: 12 }} data-section="rating">
+        <HeaderRating outside={outside} agg={agg} />
+      </div>
       <div className="center" style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
         {landmark.categories.map((c) => (
           <span key={c} className="tag">
@@ -1115,8 +1184,12 @@ function LandmarkDetailBody() {
         <span className="tag">{'~' + landmark.typicalMinutes + ' min'}</span>
         {customLandmark && <span className="tag">{'\u{2728}'} Community-submitted</span>}
       </div>
-      {/* Check In sits right under the tags, one tap from the top (owner, 2026-10-18). */}
-      <div style={{ marginTop: -6, marginBottom: 18 }}>
+      {/* How far it is and what checking in pays and needs (there are no
+          opening hours in the app's data, so no open or closed line). */}
+      <PlaceGlance landmark={landmark} user={user} />
+      {/* Check In sits right under the tags and what it pays, one tap from
+          the top (owner, 2026-10-18). */}
+      <div style={{ marginBottom: 18 }}>
         <CheckInButton
           landmark={landmark}
           user={user}
@@ -1127,8 +1200,44 @@ function LandmarkDetailBody() {
           className="btn-block"
         />
       </div>
+      {landmark.source === 'osm' && (
+        <p className="screen-subtitle osm-credit" style={{ fontSize: '0.8rem', margin: '0 0 12px', textAlign: 'center' }}>
+          Place data ©{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            OpenStreetMap contributors
+          </a>
+          {landmark.osmUrl && (
+            <>
+              {' · '}
+              <a href={safeHref(landmark.osmUrl)} target="_blank" rel="noreferrer">
+                View on OpenStreetMap
+              </a>
+            </>
+          )}
+          {landmark.wikidata && ' · Facts include Wikidata (CC0)'}
+          {landmark.factSources && Object.keys(landmark.factSources).length > 0 && ' · Linked facts come from the pages shown beside them'}
+        </p>
+      )}
+      {/* Save, share, directions, report, Ask Mapr: in that order, right
+          under what the place is and what checking in pays (owner,
+          2026-12-31). */}
+      <div className="place-actions" role="group" aria-label="Place actions">
+        <SaveLandmarkButton landmark={landmark} regionId={regionId} className="btn btn-ghost place-action" withLabel />
+        <ShareHuntCardButton landmark={landmark} regionId={regionId} className="btn btn-ghost place-action" />
+      </div>
+      <FavoriteNoteCard regionId={regionId} landmarkId={landmark.id} />
+      <DirectionsButton
+        place={{ ...landmark, regionId }}
+        name={landmark.name}
+        lat={landmark.lat}
+        lng={landmark.lng}
+        className="btn btn-ghost btn-block place-actions-directions"
+        style={{ marginBottom: 12 }}
+      >
+        {'\u{1F9ED}'} Directions in Apple Maps or Google Maps
+      </DirectionsButton>
       {customLandmark && user && customLandmark.createdBy !== user.uid && (
-        <p className="center" style={{ marginTop: -10, marginBottom: 18 }}>
+        <p className="center" style={{ marginTop: 0, marginBottom: 12 }}>
           {landmarkReported ? (
             <span className="review-reported">Reported ✓</span>
           ) : (
@@ -1138,9 +1247,78 @@ function LandmarkDetailBody() {
           )}
         </p>
       )}
+      {/* Any other place: a problem with it goes in as a bug report, its
+          title filled in (ReportBug's prefill). Signed in only, as that form is. */}
+      {!customLandmark && user && (
+        <p className="center" style={{ marginTop: 0, marginBottom: 12 }}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-tight"
+            onClick={() => navigate('/report-bug', { state: { reportTitle: `Problem with ${landmark.name}` } })}
+          >
+            Report a problem with this place
+          </button>
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn btn-primary btn-block"
+        style={{ marginBottom: aiOpen ? 10 : 12 }}
+        onClick={() => setAiOpen((o) => !o)}
+      >
+        {'✨'} Ask Mapr about {landmark.name}
+      </button>
+
+      {aiOpen && (
+        <div className="card section ai-box" style={{ marginBottom: 12 }}>
+          <p className="screen-subtitle" style={{ marginTop: 0 }}>
+            Ask anything: history, tips, what to see or eat, best time to go. Mapr answers in its chat.
+          </p>
+          <div className="ai-chips">
+            {['Give me a quick overview', 'Best time to visit?', 'What should I not miss?', 'Where should I eat nearby?'].map(
+              (chip) => (
+                <button key={chip} type="button" className="tag ai-chip" onClick={(e) => askAI(e, chip)}>
+                  {chip}
+                </button>
+              )
+            )}
+          </div>
+          <form onSubmit={askAI} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <input
+              type="text"
+              name="question"
+              aria-label={`Ask about ${landmark.name}`}
+              autoComplete="off"
+              enterKeyHint="send"
+              placeholder={`Ask about ${landmark.name}…`}
+              value={aiQuestion}
+              maxLength={500}
+              onChange={(e) => setAiQuestion(e.target.value)}
+              style={{ flex: 1 }}
+            />
+            <button className="btn btn-primary btn-sm" type="submit" disabled={!aiQuestion.trim()}>
+              Ask Mapr
+            </button>
+          </form>
+
+          <p className="ai-disclaimer">AI can be wrong, so double-check hours &amp; prices before you go.</p>
+        </div>
+      )}
+
+      {communityPhoto && user && communityPhoto.photoUid && communityPhoto.photoUid !== user.uid && (
+        <p className="center" style={{ marginTop: -10, marginBottom: 18 }}>
+          {reportedNow.has(`photo:${communityPhoto.id}`) ? (
+            <span className="review-reported">Photo reported ✓</span>
+          ) : (
+            <button className="btn btn-ghost btn-tight" onClick={() => handleReportPhoto({ kind: 'place-photo', targetId: communityPhoto.id })}>
+              Report this place's photo
+            </button>
+          )}
+        </p>
+      )}
 
       {customLandmark && user && customLandmark.createdBy === user.uid && (
-        <p className="center" style={{ marginTop: -10, marginBottom: 18 }}>
+        <p className="center" style={{ marginTop: 0, marginBottom: 18 }}>
           <button className="btn btn-ghost btn-tight" onClick={handleDeleteCustom} disabled={deletingCustom}>
             {deletingCustom ? 'Deleting…' : '\u{1F5D1} Delete this landmark'}
           </button>
@@ -1158,10 +1336,6 @@ function LandmarkDetailBody() {
       {staticLandmark && adminMode && isAdmin(user?.email) && (
         <AdminEditBuiltInPanel landmark={landmark} onSaved={reloadLandmarkEdits} />
       )}
-
-      <div className="center" style={{ marginBottom: 18 }}>
-        <HeaderRating outside={outside} agg={agg} />
-      </div>
 
       <div className="card section">
         {isPermanentlyClosed(landmark) && (
@@ -1259,24 +1433,6 @@ function LandmarkDetailBody() {
         </div>
       )}
 
-      {landmark.source === 'osm' && (
-        <p className="screen-subtitle osm-credit" style={{ fontSize: '0.8rem', margin: '0 0 12px' }}>
-          Place data ©{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            OpenStreetMap contributors
-          </a>
-          {landmark.osmUrl && (
-            <>
-              {' · '}
-              <a href={safeHref(landmark.osmUrl)} target="_blank" rel="noreferrer">
-                View on OpenStreetMap
-              </a>
-            </>
-          )}
-          {landmark.wikidata && ' · Facts include Wikidata (CC0)'}
-          {landmark.factSources && Object.keys(landmark.factSources).length > 0 && ' · Linked facts come from the pages shown beside them'}
-        </p>
-      )}
 
       {SHOW_TIPS_SECTION && firebaseEnabled && user && <TipsSection key={`${landmark.regionId || landmark.region}/${landmark.id}`} landmark={landmark} user={user} toast={toast} refreshKey={presenceResult?.landmarkId === landmark.id ? `${presenceResult.checkinId}:${presenceResult.verified}` : ''} visited={checkedInHere || legacyLandmarkIds(landmark.id, regionId).some((id) => claimedMap?.[id])} />}
 
@@ -1368,16 +1524,6 @@ function LandmarkDetailBody() {
         </div>
       )}
 
-      <DirectionsButton
-        place={{ ...landmark, regionId }}
-        name={landmark.name}
-        lat={landmark.lat}
-        lng={landmark.lng}
-        className="btn btn-ghost btn-block"
-        style={{ marginBottom: 12 }}
-      >
-        {'\u{1F9ED}'} Directions
-      </DirectionsButton>
 
       <button
         type="button"
@@ -1393,50 +1539,7 @@ function LandmarkDetailBody() {
         {'\u{1F5FA}\u{FE0F}'} See it on the Map
       </button>
 
-      <button
-        type="button"
-        className="btn btn-primary btn-block"
-        style={{ marginBottom: aiOpen ? 10 : 12 }}
-        onClick={() => setAiOpen((o) => !o)}
-      >
-        {'✨'} Ask Mapr about {landmark.name}
-      </button>
 
-      {aiOpen && (
-        <div className="card section ai-box" style={{ marginBottom: 12 }}>
-          <p className="screen-subtitle" style={{ marginTop: 0 }}>
-            Ask anything — history, tips, what to see or eat, best time to go. Mapr answers in its chat.
-          </p>
-          <div className="ai-chips">
-            {['Give me a quick overview', 'Best time to visit?', 'What should I not miss?', 'Where should I eat nearby?'].map(
-              (chip) => (
-                <button key={chip} type="button" className="tag ai-chip" onClick={(e) => askAI(e, chip)}>
-                  {chip}
-                </button>
-              )
-            )}
-          </div>
-          <form onSubmit={askAI} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <input
-              type="text"
-              name="question"
-              aria-label={`Ask about ${landmark.name}`}
-              autoComplete="off"
-              enterKeyHint="send"
-              placeholder={`Ask about ${landmark.name}…`}
-              value={aiQuestion}
-              maxLength={500}
-              onChange={(e) => setAiQuestion(e.target.value)}
-              style={{ flex: 1 }}
-            />
-            <button className="btn btn-primary btn-sm" type="submit" disabled={!aiQuestion.trim()}>
-              Ask Mapr
-            </button>
-          </form>
-
-          <p className="ai-disclaimer">AI can be wrong — double-check hours &amp; prices before you go.</p>
-        </div>
-      )}
 
       {/* Any itinerary you have takes it, this city's or another's. */}
       <button
@@ -1709,6 +1812,14 @@ function LandmarkDetailBody() {
                             Report
                           </button>
                         )}
+                        {(r.photoURLs?.length || r.photoURL) &&
+                          (reportedNow.has(`photo:${r.id}`) ? (
+                            <span className="review-reported">Photo reported ✓</span>
+                          ) : (
+                            <button className="btn btn-ghost btn-tight" aria-label={`Report ${r.userName || 'this'}'s photos`} onClick={() => handleReportPhoto({ kind: 'photo', targetId: r.id })}>
+                              Report photo
+                            </button>
+                          ))}
                         <button className="btn btn-ghost btn-tight" onClick={() => handleBlock(r)}>
                           Block
                         </button>

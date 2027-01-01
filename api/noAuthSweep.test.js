@@ -67,14 +67,20 @@ const ACCOUNT = [
   // to the app's Guides, but cost neither money nor points.
   'guide-publish',
   'guide-remove',
+  // The preflight before a phone code text (it only counts; Firebase sends).
+  'phone-send-check',
   'post-tip',
   'push-test',
   'regional-leaderboard',
   'reputation-board',
+  // Reports, held replies and the hidden list (docs/moderation.md).
+  'safety',
   'sign-out-everywhere',
   // App Store purchases (docs/storekit-server.md): grants Pro only for a
   // transaction Apple signed.
   'store-verify',
+  // What Mapr learned reset (pre-launch, 2026-12-31): clears only the caller's own taste.
+  'taste-reset',
   'test-access',
   'tips',
 ];

@@ -1,5 +1,6 @@
 import { API_BASE } from './apiBase';
 import { authHeaders } from './apiAuth';
+import { aiAllowed, aiFetch } from './aiConsent';
 
 // "Why you need to go" lines for itinerary stops (api/why-go.js). The first
 // "Show more" opened on a trip asks for every stop on it in one call; the
@@ -89,17 +90,18 @@ export async function loadWhyGo(stops, { timeoutMs = WHY_TIMEOUT_MS, fetchImpl =
 }
 
 async function fetchBatch(stops, { timeoutMs, fetchImpl }) {
+  if (!aiAllowed()) return {}; // Mapr AI off: the fallback lines
   const headers = await authHeaders();
   if (!headers.Authorization) return {}; // signed out: the fallback lines
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = setTimeout(() => controller?.abort(), timeoutMs);
   try {
-    const r = await fetchImpl(`${API_BASE}/api/why-go`, {
+    const r = await aiFetch(`${API_BASE}/api/why-go`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({ stops: stops.map((s) => ({ region: s.regionId ?? s.region, id: s.id })) }),
       signal: controller?.signal,
-    });
+    }, { fetchImpl });
     if (!r.ok) return {};
     const body = await r.json().catch(() => ({}));
     const valid = new Set(stops.map(whyKey));

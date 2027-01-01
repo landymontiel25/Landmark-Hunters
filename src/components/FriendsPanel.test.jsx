@@ -29,6 +29,11 @@ vi.mock('../lib/friends', () => ({
   requestKey: (r) => r.id,
 }));
 vi.mock('../lib/blocks', () => ({ listBlockedUsers: vi.fn(async () => []), unblockUser: vi.fn() }));
+const hiddenPeople = vi.hoisted(() => ({ set: new Set() }));
+vi.mock('../lib/safetyApi', () => ({
+  loadHiddenPeople: async () => hiddenPeople.set,
+  withoutHidden: (items, uidOf, set) => items.filter((x) => !set.has(uidOf(x))),
+}));
 
 import FriendsPanel from './FriendsPanel';
 import { findUserByUsername, sendFriendRequest, acceptRequest, listFriends } from '../lib/friends';
@@ -130,6 +135,17 @@ describe('FriendsPanel success haptic and pulse', () => {
     expect(row.classList.contains('friend-row')).toBe(true);
     expect(row.textContent).toContain('@ana');
     expect(keyframes[1].scale).toBe('1.03');
+    listFriends.mockResolvedValue([]);
+  });
+
+  it('lists no friend on the other side of a block, either way (docs/moderation.md)', async () => {
+    hiddenPeople.set = new Set(['blocker']);
+    listFriends.mockResolvedValue([{ friend: 'ana', friendName: 'ana' }, { friend: 'blocker', friendName: 'blocker' }]);
+    await mount();
+    await act(async () => {});
+    expect(container.textContent).toContain('@ana');
+    expect(container.textContent).not.toContain('blocker');
+    hiddenPeople.set = new Set();
     listFriends.mockResolvedValue([]);
   });
 
