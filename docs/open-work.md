@@ -29,8 +29,9 @@ the PR that finishes it.
   Apple) with 403 `code: 'unverified'` before any work
   (`verifyAuth.js refuseUnverified`). City trivia and streak days play and
   count but pay 0 (`paysPoints`); a dual streak pays only its real members
-  (partner looked up with `adminAuth`; a failed lookup answers 503 and
-  closes nothing). Check-ins and itinerary bonuses keep their hold and
+  (partner looked up with `adminAuth`; if that lookup fails the day still
+  closes and the count advances, nobody is paid for that day, and the
+  server logs "account lookup failed; closing the day unpaid"). Check-ins and itinerary bonuses keep their hold and
   release. Not held, so points refused while unverified never come back.
   **Behavior change Landy must confirm:** email verification at sign-up
   has been off since 2026-12-09, so most email sign-ups are unverified and
@@ -57,8 +58,10 @@ the PR that finishes it.
   - **Phase 1 (now, the default):** `storage.rules` takes an upload with a
     reservation OR a legacy one without, because `app_config/upload_quota`
     doesn't exist (or `enforce` isn't `true`). Builds people are testing
-    now (TestFlight, the owner's dad) keep uploading. New builds already
-    reserve, and stop themselves at 60.
+    now (TestFlight, the owner's dad) keep uploading. New builds reserve
+    first and fail open: if the reservation can't be made (rules not
+    deployed, a timeout, no signal) the photo uploads anyway; only a
+    quota doc showing 60 paths in a window under a day old stops it.
   - **Phase 2, owner step (NOT done):** once a build with reservations is
     on TestFlight AND the App Store and testers have updated, set
     `app_config/upload_quota` to `{ enforce: true }` in the Firebase

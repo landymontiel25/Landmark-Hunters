@@ -398,7 +398,9 @@ export function AuthProvider({ children }) {
   // start, with no sign-out or reload.
   const needsVerifyCheck = !!user && !user.isAnonymous && !!user.email && !user.emailVerified;
   const refreshRef = useRef(refreshUser);
-  refreshRef.current = refreshUser;
+  useEffect(() => {
+    refreshRef.current = refreshUser;
+  });
   useEffect(() => {
     if (!needsVerifyCheck) return undefined;
     const onVisible = () => {

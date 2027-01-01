@@ -217,15 +217,14 @@ async function handler(req, res) {
     // Which members the day pays: real accounts only (verifyAuth.js
     // paysPoints; D6, 2026-12-31). An unverified member keeps the streak
     // and earns 0. The caller's own record came with the token; a partner's
-    // is looked up. If that lookup fails, nothing closes: try again later,
-    // rather than close the day and skip a real partner's points.
+    // is looked up. If that lookup fails, the day still closes (the count
+    // never loses a day to an outage) and pays nobody; the log says so.
     let payees;
     try {
       payees = await realMembers(account, streak.memberIds || []);
     } catch (e) {
-      console.error('[close-streak-day] account lookup failed', e?.message || e);
-      res.status(503).json({ error: 'Could not close that day. Try again in a moment.' });
-      return;
+      console.error('[close-streak-day] account lookup failed; closing the day unpaid', { pairId, dayId, error: e?.message || String(e) });
+      payees = new Set();
     }
     const outcome = await db.runTransaction(async (t) => {
       const fresh = (await t.get(streakRef)).data() || streak;

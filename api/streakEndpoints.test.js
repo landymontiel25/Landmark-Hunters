@@ -617,17 +617,21 @@ describe('streak days pay real accounts only', () => {
     expect(dayDocs['users/you']).toBeUndefined();
   });
 
-  it("dual: when the partner's account can't be looked up, nothing closes (try again), nothing pays", async () => {
+  it("dual: when the partner's account can't be looked up, the day still closes, pays nobody, and is logged", async () => {
     const { default: handler } = await import('./close-streak-day.js');
     lookupFails = true;
     streakDoc = pair();
     dualEntries = bothRated();
     checkinDocs = [verifiedVisitNow()];
-    const res = { status: vi.fn(() => res), json: vi.fn(() => res) };
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await handler({ method: 'POST', headers: {}, body: { pairId: 'me' } }, res);
-    expect(res.status).toHaveBeenCalledWith(503);
-    expect(streakDoc.count).toBe(5);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await call(handler, { pairId: 'me' })).toMatchObject({ closed: true, count: 6 });
+    expect(streakDoc.count).toBe(6);
     expect(award).not.toHaveBeenCalled();
+    expect(dayDocs['users/me']).toBeUndefined();
+    expect(dayDocs['users/you']).toBeUndefined();
+    expect(err).toHaveBeenCalledWith(expect.stringContaining('closing the day unpaid'), expect.objectContaining({ pairId: 'me' }));
+    // The payout ledger is written, so a retry can't pay the day later.
+    expect(payoutDocs[`streak_day_payouts/me_you_${utcToday()}`] || Object.values(payoutDocs)[0]).toBeTruthy();
+    err.mockRestore();
   });
 });
