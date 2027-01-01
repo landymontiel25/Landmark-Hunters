@@ -77,6 +77,8 @@ const ACCOUNT = [
   // App Store purchases (docs/storekit-server.md): grants Pro only for a
   // transaction Apple signed.
   'store-verify',
+  // What Mapr learned reset (pre-launch, 2026-12-31): clears only the caller's own taste.
+  'taste-reset',
   'test-access',
   'tips',
 ];

@@ -22,6 +22,8 @@ export async function fetchPickReasons(picks, { timeoutMs = REASONS_TIMEOUT_MS, 
           id: p.id,
           pickType: p.pickType || 'usual',
           chainFrom: p.chain?.from || null,
+          // The category the traveler's taste matched (nearbyPicks.matchedCategory).
+          matched: p.matchedCategory || null,
         })),
       }),
       signal: controller?.signal,

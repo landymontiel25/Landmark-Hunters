@@ -45,6 +45,7 @@ import ProfileMemories from '../components/ProfileMemories';
 import ProfileList from '../components/ProfileList';
 import TasteProfileCard from '../components/TasteProfileCard';
 import ExplorerProfilePanel from '../components/ExplorerProfilePanel';
+import MaprLearnedCard from '../components/MaprLearnedCard';
 import { CountsRow, RankBar, ProfileBio, ProfileTabs } from '../components/profile/ProfileParts';
 import BadgesGrid from '../components/profile/BadgesGrid';
 import CheckinsLifelog from '../components/profile/CheckinsLifelog';
@@ -616,6 +617,8 @@ export default function Profile() {
       <>
         <TasteProfileCard />
         <ExplorerProfilePanel />
+        {/* Edit, correct and reset what Mapr learned (pre-launch, 2026-12-31). */}
+        <MaprLearnedCard />
         {/* Your story-format image (item 20), as on Profile. */}
         <ShareProfileImageButton myUsername={myUsername} displayName={myProfile?.displayName || user?.displayName} stats={stats} className="pfx-btn pfx-btn-block" />
       </>

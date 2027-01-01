@@ -214,9 +214,12 @@ describe('clearLocalAccountStorage', () => {
     localStorage.setItem('landmarkhunters.profile.v1', JSON.stringify({ uid: 'u1', username: 'a' }));
     localStorage.setItem('homeAddress.u1', '1 Main');
     localStorage.setItem('landmarkhunters.onboarded.u1', '1');
+    localStorage.setItem('lh.tripSnapshot.v1.u1', '{}');
     localStorage.setItem('homeAddress.u2', 'keep');
     localStorage.setItem('unrelated', 'keep');
     clearLocalAccountStorage('u1');
+    // The saved trip copy (favorite notes) goes with the account.
+    expect(localStorage.getItem('lh.tripSnapshot.v1.u1')).toBeNull();
     expect(localStorage.getItem('landmarkhunters.profile.v1')).toBeNull();
     expect(localStorage.getItem('homeAddress.u1')).toBeNull();
     expect(localStorage.getItem('landmarkhunters.onboarded.u1')).toBeNull();
@@ -241,7 +244,12 @@ describe('clearSensitiveLocalStorage (sign-out)', () => {
     localStorage.setItem('lh-pick-feedback-pending:u1', '[1]');
     localStorage.setItem('homeAddress.u2', 'keep');
     localStorage.setItem('lh-theme', 'dark');
+    localStorage.setItem('lh.tripSnapshot.v1.u1', '{}');
+    localStorage.setItem('lh.tripSnapshot.v1.u2', 'keep');
     clearSensitiveLocalStorage('u1');
+    // The saved trip copy holds favorite notes: it never outlives the sign-in.
+    expect(localStorage.getItem('lh.tripSnapshot.v1.u1')).toBeNull();
+    expect(localStorage.getItem('lh.tripSnapshot.v1.u2')).toBe('keep');
     expect(localStorage.getItem('landmarkhunters.profile.v1')).toBeNull();
     expect(localStorage.getItem('homeAddress.u1')).toBeNull();
     expect(localStorage.getItem('lh-last-fix')).toBeNull();

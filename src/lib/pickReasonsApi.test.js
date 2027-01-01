@@ -6,7 +6,7 @@ vi.mock('./apiBase', () => ({ API_BASE: 'https://api.example' }));
 import { fetchPickReasons } from './pickReasonsApi';
 
 const picks = [
-  { region: 'villanova', id: 'a', pickType: 'usual' },
+  { region: 'villanova', id: 'a', pickType: 'usual', matchedCategory: 'history-culture' },
   { region: 'villanova', id: 'b', pickType: 'new', chain: { from: 'food', to: 'art-museums', count: 3 } },
 ];
 
@@ -18,8 +18,8 @@ describe('fetchPickReasons', () => {
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe('https://api.example/api/pick-reasons');
     expect(JSON.parse(init.body).picks).toEqual([
-      { region: 'villanova', id: 'a', pickType: 'usual', chainFrom: null },
-      { region: 'villanova', id: 'b', pickType: 'new', chainFrom: 'food' },
+      { region: 'villanova', id: 'a', pickType: 'usual', chainFrom: null, matched: 'history-culture' },
+      { region: 'villanova', id: 'b', pickType: 'new', chainFrom: 'food', matched: null },
     ]);
   });
 

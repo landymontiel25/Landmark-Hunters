@@ -3,6 +3,7 @@ import { ref, deleteObject } from 'firebase/storage';
 import { db, storage } from './firebase';
 import { deleteMyReview } from './reviews';
 import { deleteProject } from './maprChats';
+import { tripSnapshotKey } from './tripSnapshot';
 import { clearPickMarks } from './pickMarks';
 import { clearSeen } from './maprRank/seenHistory.js';
 import { clearLocalPickFeedback } from './pickFeedback';
@@ -369,7 +370,8 @@ export function clearLocalAccountStorage(uid) {
 // Everything else stays: preferences, and anything still waiting to sync
 // (the offline check-in outbox, pending pick feedback) sends on next sign-in.
 // Storage can be blocked, so never throws.
-export const SIGN_OUT_KEYS = (uid) => [`homeAddress.${uid}`, 'lh-last-fix'];
+// The saved trip copy (tripSnapshot.js) goes too: it holds favorite notes.
+export const SIGN_OUT_KEYS = (uid) => [`homeAddress.${uid}`, 'lh-last-fix', tripSnapshotKey(uid)];
 export function clearSensitiveLocalStorage(uid) {
   if (!uid) return;
   try {

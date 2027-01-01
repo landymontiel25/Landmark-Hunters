@@ -32,6 +32,7 @@ import { itineraryPhase, groupKey } from '../lib/itineraryStatus';
 import { getRegion } from '../data/regions';
 import { useListReveal } from '../lib/maskReveal';
 import { getCustomLandmarks } from '../lib/customLandmarks';
+import { useOnlineStatus } from '../lib/useOnlineStatus';
 import { distanceMeters } from '../lib/geo';
 import { numberedStart } from '../lib/orderedStops';
 import { useItineraryOrder, numberItinerary } from '../lib/useItineraryOrder';
@@ -547,12 +548,17 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
   // The visit order, its stops and its start (lib/useItineraryOrder.js),
   // shared with the Map tab's My Itinerary chip so its numbers match.
   const { ratings } = useRatings();
-  const { selectedLandmarks, sortPref, setSortPref, sort, routeOrigin, geocoding, enteredStartFor, stopStart, route } = useItineraryOrder({
+  // Airplane mode: the saved copy fills stops that can't load
+  // (lib/tripSnapshot.js), with a note saying so.
+  const online = useOnlineStatus();
+  const { getFavorite } = useFavorites();
+  const { selectedLandmarks, offlineTripNote, sortPref, setSortPref, sort, routeOrigin, geocoding, enteredStartFor, stopStart, route } = useItineraryOrder({
     region,
     trip,
     coords,
     customLms,
     editing,
+    snapshot: { uid: user?.uid, online, notes: (id) => getFavorite?.(region?.id, id)?.note || null },
   });
 
   // Tapping Map from here frames every stop in this itinerary. Declared
@@ -1328,6 +1334,11 @@ function ItineraryBody({ sectionTabs, itinTab, setItinTab }) {
           · {numbered.count} stop{numbered.count === 1 ? '' : 's'}
         </p>
 
+        {offlineTripNote && (
+          <p className="itin-offline-note" role="status">
+            {offlineTripNote}
+          </p>
+        )}
         {maprNote && <MaprLine>{maprNote}</MaprLine>}
         <div className="nl-itin-tags" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
           <span className="tag">

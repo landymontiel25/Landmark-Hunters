@@ -364,6 +364,7 @@ six billed routes.
 | post-tip, follow, tips (writes) | required | none | public content | refused | per account |
 | tips (reads), feed, community, friend-profile, regional-leaderboard, reputation-board | required | none | no | yes | 120-600/hour |
 | account, account-export | required | none | no | yes | 5/hour, 3 a day |
+| taste-reset (Profile's "Reset what Mapr learned", 2026-12-31) | required | none | no (clears only the caller's own taste) | yes | 5/hour |
 | admin-test-push | required + verified admin email | none | push | no | per account |
 | push-test | required | none | push | yes | 5/10 min |
 | test-access | required + verified email on the Test tab list | none | testTab claim | no | 20/10 min |

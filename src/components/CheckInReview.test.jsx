@@ -438,3 +438,35 @@ describe('CheckInReview celebration after the blast (item 20)', () => {
     expect(document.body.querySelector('[data-testid="achievement-celebration"]')).toBeNull();
   });
 });
+
+describe("CheckInReview offline with today's offline check-ins used (pre-launch, 2026-12-31)", () => {
+  it("says it can't check in offline right now and waits instead of failing", async () => {
+    const { OFFLINE_FREE_PER_DAY } = await import('../lib/presence');
+    const { OFFLINE_CANT_CHECKIN_MESSAGE } = await import('../lib/offlineCheckins');
+    const d = new Date();
+    localStorage.setItem('lh.offlineCheckins.me', JSON.stringify({ day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, count: OFFLINE_FREE_PER_DAY }));
+    localStorage.removeItem('lh.pro.me');
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    authState.user = { uid: 'me', emailVerified: true };
+    checkInState.justCheckedIn = { id: 'lm9', name: 'Test Pier', region: 'r', categories: ['food'] };
+    checkInState.checkInOptions = { ratingOnly: false, requireComment: false, initialTier: 'highly-recommend' };
+    checkInState.celebration = null;
+    const commit = vi.fn();
+    checkInState.commitCheckIn = commit;
+    const c = document.createElement('div');
+    document.body.appendChild(c);
+    try {
+      await act(async () => createRoot(c).render(<CheckInReview />));
+      const status = c.querySelector('.offline-checkin-blocked');
+      expect(status?.textContent).toBe(OFFLINE_CANT_CHECKIN_MESSAGE);
+      expect(status.getAttribute('role')).toBe('status');
+      expect(c.querySelector('.offline-checkin-hint')).toBeNull();
+      const post = [...c.querySelectorAll('button')].find((b) => b.textContent === 'Post');
+      expect(post.disabled).toBe(true);
+      expect(commit).not.toHaveBeenCalled();
+    } finally {
+      onLine.mockRestore();
+      localStorage.removeItem('lh.offlineCheckins.me');
+    }
+  });
+});

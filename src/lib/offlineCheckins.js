@@ -43,6 +43,12 @@ export function offlineSavedMessage(landmark, fix, nowMs = Date.now(), { radiusO
   return OFFLINE_SAVED_MESSAGE;
 }
 export const OFFLINE_LIMIT_MESSAGE = `You've used today's ${OFFLINE_FREE_PER_DAY} offline check-ins. Pro has no limit. Check in here again when you're back online.`;
+// Shown before Post, offline, once today's offline allowance is used: the
+// check-in needs a connection to check where you are, so it says so up
+// front instead of failing after the rating is filled in (pre-launch,
+// 2026-12-31).
+export const OFFLINE_CANT_CHECKIN_MESSAGE = `You can't check in offline right now. You've used today's ${OFFLINE_FREE_PER_DAY} offline check-ins, so this one needs a connection to check where you are. Pro has no limit. Keep this open and post when you're back online.`;
+export const offlineCheckinBlocked = (uid, { online = true, nowMs = Date.now() } = {}) => !online && !!uid && !canCheckInOffline(uid, nowMs);
 export const OFFLINE_CHECKIN_SYNCED_EVENT = 'lh:offline-checkin-synced';
 export const OFFLINE_NEEDS_GPS_MESSAGE = "I couldn't get your GPS position, so this check-in can't be saved offline. Try again in the open.";
 

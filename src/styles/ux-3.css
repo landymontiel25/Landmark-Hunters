@@ -3001,6 +3001,65 @@ img {
   text-align: center;
 }
 
+/* Itinerary in airplane mode (tripSnapshot.js): says the list is the copy
+   saved on this phone. Calm and informational, theme tokens so it reads in
+   light and dark mode; the words carry the status, not a color. */
+.itin-offline-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-raised);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+/* "What Mapr learned" on Profile (MaprLearnedCard.jsx): a plain list, one
+   thing per row with its Remove, the two actions under it. Quiet base,
+   theme tokens, 44 pt targets. */
+.mapr-learned-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.mapr-learned-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mapr-learned-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+.mapr-learned-row:last-child {
+  border-bottom: 0;
+}
+.mapr-learned-word {
+  color: var(--text-primary);
+  font-weight: 400;
+}
+.mapr-learned-remove {
+  min-height: 44px;
+}
+.mapr-learned-status {
+  margin: 10px 0 0;
+}
+.mapr-learned-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mapr-learned-actions .btn {
+  min-height: 44px;
+}
+
 /* My Places' pin on the Map (components/PrivatePlacesLayer.jsx): a dark
    circle with a white lock and ring, in both themes, so it reads as yours
    and never as a landmark (blue / green / red) or as gold. */

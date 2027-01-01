@@ -8699,6 +8699,21 @@ Left for the owner and later PRs:
 - The PDF dropper PR uses the `testTab` claim in Storage and Firestore
   rules (`request.auth.token.testTab == true`); nothing reads it in rules yet.
 
+## Offline trip and taste controls (pre-launch, 2026-12-31, branch pl/offline-trip-taste)
+
+Done in this PR:
+- Saved trip offline: `src/lib/tripSnapshot.js` keeps each city's stops (name, address, hours, favorite note, order) in localStorage per account (`lh.tripSnapshot.v1.<uid>`, nothing when signed out) on every trip change while online (`tripSnapshotSync.js`, mounted in App.jsx) and from the opened Itinerary; cleared on sign-out (`SIGN_OUT_KEYS`) and account deletion (`clearLocalAccountStorage`). Offline the Itinerary fills stops that can't load and shows "Offline, showing your saved trip from <time>." only when a stop actually came from the copy.
+- Sync exactly once: ratings carry a `saveId` (ratingQueue.js, reviews.js); a replay of a save that already landed writes nothing. Check-in photos and a rating's overflow photos keep each uploaded URL on the outbox job before attaching (arrayUnion), so a re-run never adds a photo twice. Offline check-ins were already idempotent (`offline_checkins/{uid}_{clientId}`); the photo bonus is idempotent on the server.
+- Offline with today's offline check-ins used: the check-in sheet says "You can't check in offline right now" up front and disables Post.
+- Form input on error: TipComposer now keeps its words and tags on the phone (draft per check-in) with Try again. Audited and already fine: rating (draft + queue), comment editor (text kept, Save retries), Report a Bug (draft persisted, Retry toast), tip report (sheet stays open), Mapr chat (message stays, error bubble carries Retry).
+- What Mapr learned (Profile > My Explorer Profile, `MaprLearnedCard.jsx`): Remove a wrong category (type score back to 0 in every city) or kind (`users/{uid}.tasteRemovedKinds`, honored by `tasteKindAffinity` on every surface and by Mapr chat's memory and ranking), Edit quick picks, Reset (confirm sheet) through new `api/taste-reset.js`: deletes the taste fields (`src/lib/tasteFields.js`), `place_scores`, `taste_history`, `mapr_taste/{uid}`, stamps `tasteResetAt`; local picks, plan and profile caches cleared.
+- Pick reasons: a "Picked for you" line only says "X is one of your favorite kinds" when the traveler's type score backs one of the place's categories (`matchedCategory`, score 10+); the AI line is only used for backed picks (favorite, chain, new kind, matched category), and the server writes it about the matched category.
+
+Open:
+- After a reset, surfaces that read ratings directly (not through `tasteKindAffinity` or tag scores) still see old ratings: "Because you liked X" seeds and the favorites row. Owner decision whether a reset should hide those too.
+- `tasteResetAt` is compared with a review's `updatedAt`; a privacy-toggle sync bumps `updatedAt`, so an old review touched that way counts again for kind affinity.
+- Removing a category zeroes its score; a later edit of an older rating can move it slightly below zero (the ledger takes the old effect back out).
+- Offline stop cards don't display hours or favorite notes yet (they're kept in the copy for when a card shows them).
 ## Guide covers: one picture per guide, and the "Most Photographed" rename (owner, 2026-12-31)
 
 Done: every guide the app knows (the 2 static Park City guides and the 15
