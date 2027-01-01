@@ -380,6 +380,17 @@ export function PinDropHandler({ onDrop, disabled }) {
     let start = null;
     let held = false;
     let lastHold = 0;
+    // The click a right-click or Android hold can send right after its
+    // contextmenu would close the new pin's card at once: swallowed.
+    let swallowUntil = 0;
+    const onClick = (e) => {
+      // Only a click on the map itself; the card's own buttons still work.
+      if (Date.now() >= swallowUntil || e.target?.closest?.(HOLD_SKIP)) return;
+      swallowUntil = 0;
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      e.preventDefault();
+    };
     const cancel = () => {
       clearTimeout(timer);
       timer = null;
@@ -416,8 +427,10 @@ export function PinDropHandler({ onDrop, disabled }) {
       if (latest.current.disabled || Date.now() - lastHold < 1000) return;
       cancel();
       lastHold = Date.now();
+      swallowUntil = Date.now() + 600;
       latest.current.onDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
     };
+    el.addEventListener('click', onClick, true);
     el.addEventListener('touchstart', onStart, { passive: true });
     el.addEventListener('touchmove', onMove, { passive: true });
     el.addEventListener('touchend', onEnd);
@@ -426,6 +439,7 @@ export function PinDropHandler({ onDrop, disabled }) {
     map.on('contextmenu', onContextMenu);
     return () => {
       cancel();
+      el.removeEventListener('click', onClick, true);
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);

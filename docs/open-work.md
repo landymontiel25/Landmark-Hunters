@@ -355,6 +355,12 @@ the PR that finishes it.
   and keep the recipient's name, note and own photo. Copies can't be
   shared. A creator's rename/move rewrites the stop on their trips
   (`refreshPrivateStopsOnTrips`, best effort; members prefer the live doc).
+  Re-review: the sync only runs from a server read of all your trips and
+  places (`syncMyPrivateStopSharing`, `getDocsFromServer`; offline it skips),
+  uses arrayRemove then arrayUnion, and caps only adds. Unshare for a
+  trip reader explains and offers taking the stop off that trip; Unshare
+  all ends only direct shares. Saved copies record `localEdits` (rules:
+  name, kind, description, note, pin, photo) that Update my copy leaves.
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2

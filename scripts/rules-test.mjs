@@ -1483,6 +1483,10 @@ await t('your copy of a shared place has the id sv_{sharer}_{placeId}, and is yo
   await assertFails(setDoc(doc(bob, 'users/bob/private_places/pp_z'), copy({ source: 'gps' })));
   await assertSucceeds(updateDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { myRating: 5, visits: [{ at: 1 }], name: 'Our spot', description: 'mine', lat: 25.9, lng: -80.1, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { sharedFrom: { uid: 'cal', name: 'cal', placeId: 'pp_e' }, updatedAt: serverTimestamp() }));
+  // What you changed on your copy (localEdits): only the known fields.
+  await assertSucceeds(updateDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { localEdits: arrayUnion('name', 'pin', 'photo'), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { localEdits: arrayUnion('sharedFrom'), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { localEdits: 'name', updatedAt: serverTimestamp() }));
   // Saving again updates it (the id is taken: a second create is an update).
   await assertSucceeds(setDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { name: 'Fresh', updatedAt: serverTimestamp() }, { merge: true }));
   // The creator deleting theirs leaves the copy.

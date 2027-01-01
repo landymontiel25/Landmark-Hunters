@@ -35,7 +35,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function render(me, { myPlaces = [], coords = null, live = [], hidden = new Set() } = {}) {
+async function render(me, { myPlaces = [], coords = null, live = [], hidden = new Set(), profiles = true } = {}) {
   const show = vi.fn();
   const spies = {
     show,
@@ -55,7 +55,7 @@ async function render(me, { myPlaces = [], coords = null, live = [], hidden = ne
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings: {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '1 mi' }));
   vi.doMock('../lib/useTravelLegs', () => ({ useTravelLegs: () => null }));
-  vi.doMock('../lib/friends', async (orig) => ({ ...(await orig()), getUserProfile: async (u) => ({ username: u }) }));
+  vi.doMock('../lib/friends', async (orig) => ({ ...(await orig()), getUserProfile: async (u) => (profiles ? { username: u } : null) }));
   vi.doMock('../lib/safetyApi', async (orig) => ({ ...(await orig()), loadHiddenPeople: async () => hidden }));
   vi.doMock('../components/DirectionsButton', () => ({ default: ({ children }) => <button type="button">{children}</button> }));
   vi.doMock('../lib/privatePlaces', async (orig) => ({
@@ -129,7 +129,7 @@ describe('GroupTrip private stops', () => {
   it('gives the creator Edit, writes only their own doc, and shares with late joiners on load', async () => {
     const mine = { id: 'pp1', ownerUid: 'ann', name: 'Ann hotel', lat: STOP.lat, lng: STOP.lng, kind: 'hotel', description: '', sharedWith: [] };
     const spies = await render('ann', { myPlaces: [mine] });
-    expect(spies.sync).toHaveBeenCalledWith('ann', [mine]);
+    expect(spies.sync).toHaveBeenCalledWith('ann');
     expect(stopCard().textContent).toContain('Private place by you');
     await act(async () => button('Edit Ann hotel').click());
     const name = container.querySelector('input[name="pgs-name"]');
@@ -147,7 +147,22 @@ describe('GroupTrip private stops', () => {
     spies.sync.mockClear();
     await act(async () => button('Remove Ann hotel from the trip').click());
     expect(spies.removeGroupPlace).toHaveBeenCalledWith(expect.objectContaining({ id: 'g1' }), STOP.id);
-    expect(spies.sync).toHaveBeenCalledWith('ann', [mine]);
+    expect(spies.sync).toHaveBeenCalledWith('ann');
+  });
+
+  it('a sync that fails after the stop came off does not say the removal failed', async () => {
+    const mine = { id: 'pp1', ownerUid: 'ann', name: 'Ann hotel', lat: STOP.lat, lng: STOP.lng, kind: 'hotel', sharedWith: ['bea'], tripSharedWith: ['bea'] };
+    const spies = await render('ann', { myPlaces: [mine] });
+    spies.sync.mockRejectedValue(new Error('offline'));
+    spies.show.mockClear();
+    await act(async () => button('Remove Ann hotel from the trip').click());
+    expect(spies.removeGroupPlace).toHaveBeenCalled();
+    expect(spies.show.mock.calls.some(([m]) => /Couldn't remove/.test(m))).toBe(false);
+  });
+
+  it("falls back to the trip's member name until the username loads", async () => {
+    await render('bea', { profiles: false });
+    expect(stopCard().textContent).toContain('Private place by @ann');
   });
 
   it("a blocked creator's live words never show (the snapshot does)", async () => {

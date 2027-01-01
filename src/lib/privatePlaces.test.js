@@ -57,6 +57,7 @@ import {
   sharePlaceWithMany,
   unsharePlace,
   findSharedCopy,
+  changedFields,
   allowedSharedRows,
   privacyLine,
   subscribeSharedWithMe,
@@ -279,7 +280,8 @@ describe('no duplicates', () => {
   it('a copy of the same origin is found by sharedFrom', () => {
     const rows = [{ id: 'pp_a', name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'bob', name: 'bob', placeId: 'pp1' } }];
     expect(findDuplicatePlace(rows, { name: 'Renamed', lat: 0, lng: 0, sharedFrom: { uid: 'bob', placeId: 'pp1' } }).id).toBe('pp_a');
-    expect(findDuplicatePlace(rows, { name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'bob', placeId: 'pp2' } }).id).toBe('pp_a');
+    // Another of the sharer's places with the same name is another place.
+    expect(findDuplicatePlace(rows, { name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'bob', placeId: 'pp2' } })).toBeNull();
   });
 });
 
@@ -331,6 +333,30 @@ describe('saving a shared place: one copy per origin (sv_ ids)', () => {
     expect(await saveSharedPlace('bob', old, { existing: [mine, copy] })).toBe('pp_copy');
     expect(fs.writes[0]).toMatchObject({ op: 'update', path: 'users/bob/private_places/pp_copy' });
     expect(fs.writes[0].data).not.toHaveProperty('name');
+  });
+  it('a place you make yourself never folds into a copy you saved with the same name', async () => {
+    const copy = { id: 'sv_bob_pp1', name: 'Cafe', ...MIAMI, source: 'shared', sharedFrom: { uid: 'bob', name: 'bob', placeId: 'pp1' } };
+    expect(findDuplicatePlace([copy], { name: 'Cafe', ...MIAMI })).toBeNull();
+    const id = await addPrivatePlaceAtPin('ann', { name: 'Cafe', ...MIAMI }, { existing: [copy] });
+    expect(id).not.toBe('sv_bob_pp1');
+    expect(fs.writes[0].op).toBe('set');
+  });
+  it('Update my copy leaves what you changed yourself (localEdits), and a photo you removed stays removed', async () => {
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = { name: 'Mine', kind: 'bar', description: 'my words', lat: 1, lng: 1, photoURL: null, photoPath: null, localEdits: ['kind', 'description', 'pin', 'photo'] };
+    await saveSharedPlace('bob', shared);
+    expect(fs.writes).toHaveLength(1);
+    const d = fs.writes[0].data;
+    for (const k of ['name', 'kind', 'description', 'lat', 'lng', 'address', 'photoURL', 'photoPath']) expect(d).not.toHaveProperty(k);
+    fs.writes = [];
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = { name: 'Mine', localEdits: ['name'] };
+    await saveSharedPlace('bob', shared);
+    expect(fs.writes[0].data).toMatchObject({ kind: 'cafe', description: 'd', lat: MIAMI.lat, photoURL: shared.photoURL });
+  });
+  it('an edit records which fields changed (localEdits, kept to the known ones)', async () => {
+    const before = { name: 'Cafe', kind: 'cafe', description: '', note: '', lat: 1, lng: 2 };
+    expect(changedFields(before, { name: 'Cafe', kind: 'bar', description: 'x', note: '', lat: 1, lng: 3, photo: true })).toEqual(['kind', 'description', 'pin', 'photo']);
+    await updatePrivatePlace('bob', 'sv_ann_pp1', { kind: 'bar', localEdits: ['kind', 'kind', 'sharedFrom'] });
+    expect(fs.writes[0].data.localEdits).toEqual({ union: ['kind'] });
   });
   it('findSharedCopy: sv_ id or the same origin only', () => {
     const rows = [
@@ -389,11 +415,16 @@ describe('live sharing', () => {
     await sharePlaceWithMany('ann', { ...place, sharedWith: ['bob'] }, ['bob', 'cat', 'ann', 'cat']);
     expect(fs.writes[0].data.sharedWith).toEqual({ union: ['cat'] });
   });
-  it('unshare removes one reader, or everyone', async () => {
-    await unsharePlace('ann', place, 'bob');
-    await unsharePlace('ann', place, 'all');
-    expect(fs.writes.map((w) => w.data.sharedWith)).toEqual([{ remove: ['bob'] }, []]);
-    expect(fs.writes.map((w) => w.data.tripSharedWith)).toEqual([{ remove: ['bob'] }, []]);
+  it('unshare removes one reader, or everyone you shared it with directly', async () => {
+    const p = { ...place, sharedWith: ['bob', 'cat', 'dee'], tripSharedWith: ['dee'] };
+    await unsharePlace('ann', p, 'bob');
+    await unsharePlace('ann', p, 'all');
+    expect(fs.writes.map((w) => w.data.sharedWith)).toEqual([{ remove: ['bob'] }, { remove: ['bob', 'cat'] }]);
+    expect(fs.writes.map((w) => w.data.tripSharedWith)).toEqual([{ remove: ['bob'] }, { remove: ['bob', 'cat'] }]);
+    fs.writes = [];
+    // Only trip readers left: Unshare all has nothing to do (the trip would share it again).
+    await unsharePlace('ann', { ...place, sharedWith: ['dee'], tripSharedWith: ['dee'] }, 'all');
+    expect(fs.writes).toHaveLength(0);
   });
   it('"Shared with me" shows only friends and trip co-members, never anyone blocked', () => {
     const rows = [{ ownerUid: 'bob' }, { ownerUid: 'eve' }, { ownerUid: 'cy' }, { ownerUid: 'dee' }, { ownerUid: null }];

@@ -17,6 +17,7 @@ import {
   movePrivatePlace,
   uploadPrivatePlacePhoto,
   removePrivatePlacePhoto,
+  changedFields,
 } from '../lib/privatePlaces';
 import '../screens/MyPlaces.css';
 import './PrivatePlaceForm.css';
@@ -164,7 +165,10 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
     const clean = name.trim();
     try {
       if (editing) {
-        await updatePrivatePlace(uid, place.id, { name, description, kind, note });
+        // On a saved copy, what you change is yours: "Update my copy" leaves it.
+        const isCopy = !!place.sharedFrom || place.source === 'shared';
+        const localEdits = isCopy ? changedFields(place, { name, description, kind, note, lat: pin.lat, lng: pin.lng, photo: !!photoFile || (dropPhoto && !!place.photoURL) }) : [];
+        await updatePrivatePlace(uid, place.id, { name, description, kind, note, ...(localEdits.length ? { localEdits } : {}) });
         if (pinMoved) await movePrivatePlace(uid, place.id, { lat: pin.lat, lng: pin.lng, address });
         let photoOk = true;
         if (photoFile) photoOk = await uploadPrivatePlacePhoto(uid, place, photoFile).then(() => true, (err) => photoFailed(err));

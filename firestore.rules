@@ -924,6 +924,7 @@ service cloud.firestore {
       let photoPath = d.get('photoPath', null);
       let sharedWith = d.get('sharedWith', []);
       let tripSharedWith = d.get('tripSharedWith', []);
+      let localEdits = d.get('localEdits', []);
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 120 && plainText(d.name)
         && privatePlaceKind(d.kind)
         && d.note is string && d.note.size() <= 500 && plainText(d.note)
@@ -938,6 +939,10 @@ service cloud.firestore {
         && d.visits is list && d.visits.size() <= 200
         && sharedWith is list && sharedWith.size() <= 50 && !(uid in sharedWith)
         && tripSharedWith is list && tripSharedWith.size() <= 50 && sharedWith.hasAll(tripSharedWith)
+        // On a saved copy: which parts you changed yourself, so refreshing
+        // it from the creator leaves them (privatePlaces.saveSharedPlace).
+        && localEdits is list && localEdits.size() <= 6
+        && localEdits.hasOnly(['name', 'kind', 'description', 'note', 'pin', 'photo'])
         && d.updatedAt == request.time;
     }
     // A change to who it's shared with: not from a guest.
@@ -975,7 +980,7 @@ service cloud.firestore {
                 && placeId == 'sv_' + request.resource.data.sharedFrom.uid + '_' + request.resource.data.sharedFrom.placeId))
         && request.resource.data.createdAt == request.time;
       allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'lat', 'lng', 'address', 'myRating', 'visits', 'sharedWith', 'tripSharedWith', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'lat', 'lng', 'address', 'myRating', 'visits', 'sharedWith', 'tripSharedWith', 'localEdits', 'updatedAt'])
         && privatePlaceEditableOk(request.resource.data, uid, placeId)
         && privatePlaceSharingOk();
     }

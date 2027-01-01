@@ -35,10 +35,12 @@ vi.mock('firebase/firestore', () => ({
   collection: (_db, ...path) => ({ path: path.join('/') }),
   getDocs: async () => ({ docs: [] }),
   serverTimestamp: () => 'TS',
+  arrayUnion: (...v) => ({ union: v }),
   setDoc: async (ref, data) => h.writes.push({ op: 'set', path: ref.path, data }),
   updateDoc: async (ref, data) => h.writes.push({ op: 'update', path: ref.path, data }),
 }));
 
+const arrayUnionOf = (v) => ({ union: v });
 let container;
 let root;
 beforeEach(() => {
@@ -150,5 +152,22 @@ describe('PrivatePlaceForm', () => {
     await click(button('MOVE PIN'));
     await click(button('Save changes'));
     expect(h.writes[1]).toEqual({ op: 'update', path: 'users/ann/private_places/pp1', data: { lat: 25.77, lng: -80.19, address: '', updatedAt: 'TS' } });
+  });
+
+  it('editing a saved copy records what you changed (localEdits), so Update my copy leaves it', async () => {
+    const place = { id: 'sv_bob_pp1', ownerUid: 'ann', name: 'Bob cafe', ...MIAMI, kind: 'cafe', note: '', description: 'theirs', address: '', source: 'shared', sharedFrom: { uid: 'bob', name: 'bob', placeId: 'pp1' } };
+    await renderForm({ mode: 'edit', place });
+    await type(field('ppf-description'), 'mine');
+    await click(button('MOVE PIN'));
+    await click(button('Save changes'));
+    expect(h.writes[0].data.localEdits).toEqual(arrayUnionOf(['description', 'pin']));
+  });
+
+  it('editing your own place records no localEdits', async () => {
+    const place = { id: 'pp1', ownerUid: 'ann', name: 'Our hotel', ...MIAMI, kind: 'hotel', note: '', description: '', address: '' };
+    await renderForm({ mode: 'edit', place });
+    await type(field('ppf-description'), 'x');
+    await click(button('Save changes'));
+    expect(h.writes[0].data).not.toHaveProperty('localEdits');
   });
 });

@@ -9,7 +9,7 @@ import { friendlyError } from '../lib/friendlyError';
 import { streetAddress } from '../lib/geocode';
 import { usePrivatePlaces } from '../lib/usePrivatePlaces';
 import { usePeopleNames } from '../lib/usePeopleNames';
-import { listMyGroupTrips, addPrivateGroupStop, syncPrivateStopSharing, refreshPrivateStopsOnTrips } from '../lib/groupTrips';
+import { listMyGroupTrips, addPrivateGroupStop, syncMyPrivateStopSharing, refreshPrivateStopsOnTrips, removeGroupPlace } from '../lib/groupTrips';
 import { useFriends } from '../lib/FriendsContext';
 import { loadHiddenPeople } from '../lib/safetyApi';
 import { groupTripName } from '../lib/tripNames';
@@ -30,6 +30,8 @@ import {
   privateCopyId,
   sharePlaceWith,
   unsharePlace,
+  tripPeople,
+  directPeople,
   subscribeSharedWithMe,
   allowedSharedRows,
   privacyLine,
@@ -48,6 +50,7 @@ import './MyPlaces.css';
 
 const errText = (e, fallback) => e?.userMessage || friendlyError(e, fallback);
 const LOSE_IT = "They'll lose it unless they saved their own copy.";
+const TRIP_KEEPS = 'People on a group trip with it keep it until you take it off the trip.';
 // A change to one of your own places that a group trip's stop shows.
 const stopFieldsChanged = (place, next) => next.name !== place.name || next.kind !== place.kind || next.lat !== place.lat || next.lng !== place.lng;
 
@@ -426,7 +429,7 @@ function GroupTripPicker({ uid, place, onClose }) {
   );
 }
 
-function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) {
+function PlaceRow({ uid, place, places, names, trips, focused, onShare, onGroupTrip }) {
   const toast = useToast();
   const gate = useCheckInGate();
   const { addPlace } = useTrip();
@@ -452,7 +455,7 @@ function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) 
     }
     setBusy(true);
     try {
-      await updatePrivatePlace(uid, place.id, { name: draft });
+      await updatePrivatePlace(uid, place.id, { name: draft, ...(isCopy ? { localEdits: ['name'] } : {}) });
       setMode(null);
       toast?.show(`Renamed to ${draft.trim()}. ${privacyLine(place)}`, { tone: 'success' });
       if (!isCopy) refreshPrivateStopsOnTrips(uid, { ...place, name: draft.trim() }).catch(() => {});
@@ -505,20 +508,52 @@ function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) 
       toast?.show(errText(e, `Couldn't remove ${place.name}. Try again.`));
     }
   };
+  const viaTrip = tripPeople(place);
   const unshare = async (who) => {
     const all = who === 'all';
     const ok = await confirm({
-      title: all ? `Stop sharing ${place.name} with everyone?` : `Stop sharing ${place.name} with ${handle(names, who)}?`,
-      body: LOSE_IT,
+      title: all ? `Stop sharing ${place.name} with everyone you shared it with?` : `Stop sharing ${place.name} with ${handle(names, who)}?`,
+      body: [LOSE_IT, all && viaTrip.length ? TRIP_KEEPS : null],
       confirmLabel: 'Unshare',
       cancelLabel: 'Keep sharing',
     });
     if (!ok) return;
     try {
       await unsharePlace(uid, place, who);
-      toast?.show(all ? `${place.name} isn't shared with anyone now.` : `Stopped sharing ${place.name} with ${handle(names, who)}.`, { tone: 'success' });
+      toast?.show(
+        all ? (viaTrip.length ? `Stopped sharing ${place.name} with the people you shared it with.` : `${place.name} isn't shared with anyone now.`) : `Stopped sharing ${place.name} with ${handle(names, who)}.`,
+        { tone: 'success' }
+      );
     } catch (e) {
       toast?.show(errText(e, "Couldn't unshare it. Try again."));
+    }
+  };
+  // Someone who has it through a group trip: unsharing alone would be
+  // undone (the trip shares it again), so the way to stop is taking the
+  // stop off the trips they're on with it.
+  const stopId = `private:${uid}:${place.id}`;
+  const tripsWith = (who) => trips.filter((t) => (t.memberUids || []).includes(who) && (t.places || []).some((p) => p?.id === stopId));
+  const takeOffTrips = async (who) => {
+    const on = tripsWith(who);
+    const names_ = on.map((t) => groupTripName(t)).join(', ');
+    const ok = await confirm({
+      title: `${handle(names, who)} is on a trip with this place`,
+      body: [
+        on.length
+          ? `To unshare, take ${place.name} off ${names_}. Everyone on ${on.length === 1 ? 'that trip' : 'those trips'} you didn't share it with yourself loses it.`
+          : "They're on a trip with this place. Remove it from the trip to unshare.",
+        LOSE_IT,
+      ],
+      confirmLabel: on.length ? 'Take it off the trip' : 'OK',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok || !on.length) return;
+    try {
+      for (const t of on) await removeGroupPlace(t, stopId);
+      syncMyPrivateStopSharing(uid).catch(() => {});
+      toast?.show(`Took ${place.name} off ${names_}.`, { tone: 'success' });
+    } catch (e) {
+      toast?.show(errText(e, "Couldn't take it off the trip. Try again."));
     }
   };
   const addToTrip = () => {
@@ -605,17 +640,30 @@ function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) 
               <div className="mp-shared-with" aria-label={`Who can see ${place.name}`} role="group">
                 <p className="mp-meta">Shared with</p>
                 <ul className="mp-people">
-                  {sharedWith.map((u) => (
-                    <li key={u}>
-                      <span>{handle(names, u)}</span>
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => unshare(u)} aria-label={`Unshare with ${handle(names, u)}`}>
-                        Unshare
-                      </button>
-                    </li>
-                  ))}
+                  {sharedWith.map((u) =>
+                    viaTrip.includes(u) ? (
+                      <li key={u}>
+                        <span>
+                          {handle(names, u)}
+                          <span className="mp-meta"> · on a group trip with it</span>
+                        </span>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => takeOffTrips(u)} aria-label={`Unshare with ${handle(names, u)}: they're on a trip with this place`}>
+                          Unshare
+                        </button>
+                      </li>
+                    ) : (
+                      <li key={u}>
+                        <span>{handle(names, u)}</span>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => unshare(u)} aria-label={`Unshare with ${handle(names, u)}`}>
+                          Unshare
+                        </button>
+                      </li>
+                    )
+                  )}
                 </ul>
                 <p className="mp-meta">{LOSE_IT}</p>
-                {sharedWith.length > 1 && (
+                {viaTrip.length > 0 && <p className="mp-meta">{TRIP_KEEPS}</p>}
+                {directPeople(place).length > 1 && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => unshare('all')} aria-label={`Unshare ${place.name} with everyone`}>
                     Unshare all
                   </button>
@@ -689,13 +737,15 @@ export default function MyPlaces() {
     };
   }, [uid]);
   // Trip readers kept right once per visit: members who left a trip (or a
-  // stop taken off) lose a place they only had through it.
+  // stop taken off) lose a place they only had through it. Only ever from
+  // a complete read on the server (syncMyPrivateStopSharing); offline or a
+  // failed read, nothing changes until next time.
   const synced = useRef(false);
   useEffect(() => {
-    if (synced.current || !uid || !ready || !myTrips) return;
+    if (synced.current || !uid || !ready) return;
     synced.current = true;
-    syncPrivateStopSharing(myTrips, uid, places).catch(() => {});
-  }, [uid, ready, myTrips, places]);
+    syncMyPrivateStopSharing(uid).catch(() => {});
+  }, [uid, ready]);
   const [sharing, setSharing] = useState(null); // the place being shared
   const [grouping, setGrouping] = useState(null); // the place going on a group trip
   const [allShared, setAllShared] = useState([]);
@@ -764,7 +814,7 @@ export default function MyPlaces() {
       {!ready && <p className="screen-subtitle">Loading…</p>}
       {ready && !error && places.length === 0 && <p className="screen-subtitle">Nothing here yet. Add your first place above.</p>}
       {places.map((p) => (
-        <PlaceRow key={p.id} uid={uid} place={p} places={places} names={names} focused={p.id === focusId} onShare={setSharing} onGroupTrip={setGrouping} />
+        <PlaceRow key={p.id} uid={uid} place={p} places={places} names={names} focused={p.id === focusId} trips={myTrips || []} onShare={setSharing} onGroupTrip={setGrouping} />
       ))}
 
       {sharedRows.length > 0 && (

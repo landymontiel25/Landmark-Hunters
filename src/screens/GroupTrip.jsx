@@ -200,7 +200,7 @@ export default function GroupTrip() {
   const viaTrip = myPlaces.some((p) => Array.isArray(p.tripSharedWith) && p.tripSharedWith.length);
   useEffect(() => {
     if ((!myStopsKey && !viaTrip) || !myPlacesReady || !trip) return;
-    syncMyPrivateStopSharing(uid, myPlaces).catch(() => {});
+    syncMyPrivateStopSharing(uid).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myStopsKey, membersKey, myPlacesReady, uid]);
   // The live words of other members' private stops, once they're shared
@@ -475,10 +475,14 @@ export default function GroupTrip() {
         ? null
         : sharedLive[`${s.ownerUid}/${s.placeId}`] || null;
   // Taking your own stop off also takes back the trip's access to it
-  // (unless you shared it with them yourself).
+  // (unless you shared it with them yourself), read fresh from the server.
+  // The stop is off once removeGroupPlace lands; a sync that fails here
+  // runs again next time this trip or My Places opens.
   const removePrivateStop = (s) =>
     runOptimistic({
-      commit: () => removeGroupPlace(trip, s.id).then(() => syncMyPrivateStopSharing(user.uid, myPlaces)),
+      commit: () => removeGroupPlace(trip, s.id).then(() => {
+        syncMyPrivateStopSharing(user.uid).catch(() => {});
+      }),
       toast,
       errorMessage: `Couldn't remove ${s.name}. Try again.`,
       retry: () => removePrivateStop(s),
@@ -703,7 +707,7 @@ export default function GroupTrip() {
                 stop={s}
                 live={liveOf(s)}
                 myPlaces={myPlaces}
-                creatorName={ownerNames[s.ownerUid]?.username || ''}
+                creatorName={ownerNames[s.ownerUid]?.username || trip.memberNames?.[s.ownerUid] || ''}
                 onRemove={() => removePrivateStop(s)}
               />
             ))}

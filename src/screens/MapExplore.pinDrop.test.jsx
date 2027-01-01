@@ -99,4 +99,29 @@ describe('long press on the Map', () => {
     act(() => h.map.handlers.contextmenu({ latlng: { lat: 3, lng: 4 } }));
     expect(onDrop.mock.calls).toEqual([[{ lat: 1, lng: 2 }], [{ lat: 3, lng: 4 }]]);
   });
+
+  it('the click right after a contextmenu drop is swallowed, so the new card stays open', async () => {
+    const onDrop = vi.fn();
+    await mount(onDrop);
+    const heard = vi.fn();
+    document.body.addEventListener('click', heard);
+    act(() => h.map.handlers.contextmenu({ latlng: { lat: 1, lng: 2 } }));
+    h.map.el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(heard).not.toHaveBeenCalled();
+    // Only that one: a later click is a click.
+    h.map.el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    document.body.removeEventListener('click', heard);
+  });
+
+  it('a button on the new card still takes its click', async () => {
+    await mount(vi.fn());
+    const btn = document.createElement('button');
+    h.map.el.appendChild(btn);
+    const heard = vi.fn();
+    btn.addEventListener('click', heard);
+    act(() => h.map.handlers.contextmenu({ latlng: { lat: 1, lng: 2 } }));
+    btn.click();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
 });

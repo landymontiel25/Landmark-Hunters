@@ -14,6 +14,7 @@ import {
   deleteField,
   writeBatch,
   runTransaction,
+  getDocsFromServer,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { sendInvite, groupInviteMessage } from './notifications';
@@ -282,11 +283,15 @@ function privateStopError(message = 'Could not add that place to the trip.') {
 // you write your places, so this runs from your client: GroupTrip and My
 // Places call it on load, GroupTrip after you take a stop off). For each of
 // your places that is a stop on one of `trips` (every group trip you're
-// on, listMyGroupTrips), or that was shared through one before: members of
-// those trips who can't read it yet are added (sharedWith and
-// tripSharedWith), and anyone on tripSharedWith who is on none of them
-// any more (left, removed, the stop or the trip gone) comes off both. A
-// direct share (sharePlaceWith) is never taken away here. -> places changed.
+// on), or that was shared through one before: members of those trips who
+// can't read it yet are added (sharedWith and tripSharedWith), and anyone
+// on tripSharedWith who is on none of them any more (left, removed, the
+// stop or the trip gone) comes off both. A direct share (sharePlaceWith)
+// is never taken away here. Removals always go through; adds only up to
+// the 50-reader cap. arrayRemove then arrayUnion, so a share made at the
+// same moment isn't overwritten. `trips` must be the complete, confirmed
+// list (syncMyPrivateStopSharing reads it from the server): a partial one
+// would take access away. -> places changed.
 export async function syncPrivateStopSharing(trips, uid, myPlaces) {
   if (!db || !uid) return 0;
   const list = (Array.isArray(trips) ? trips : [trips]).filter(Boolean);
@@ -307,21 +312,30 @@ export async function syncPrivateStopSharing(trips, uid, myPlaces) {
     const viaTrip = Array.isArray(place.tripSharedWith) ? place.tripSharedWith : [];
     if (!want.size && !viaTrip.length) continue;
     const drop = viaTrip.filter((m) => !want.has(m));
-    const add = [...want].filter((m) => !shared.includes(m));
+    const room = PRIVATE_SHARED_MAX - (shared.length - drop.length);
+    const add = [...want].filter((m) => !shared.includes(m)).slice(0, Math.max(0, room));
     if (!drop.length && !add.length) continue;
-    const nextShared = [...shared.filter((m) => !drop.includes(m)), ...add];
-    if (nextShared.length > PRIVATE_SHARED_MAX) continue;
-    const nextTrip = [...viaTrip.filter((m) => !drop.includes(m)), ...add];
-    await updateDoc(doc(db, 'users', uid, 'private_places', place.id), { sharedWith: nextShared, tripSharedWith: nextTrip, updatedAt: serverTimestamp() });
+    const ref = doc(db, 'users', uid, 'private_places', place.id);
+    if (drop.length) await updateDoc(ref, { sharedWith: arrayRemove(...drop), tripSharedWith: arrayRemove(...drop), updatedAt: serverTimestamp() });
+    if (add.length) await updateDoc(ref, { sharedWith: arrayUnion(...add), tripSharedWith: arrayUnion(...add), updatedAt: serverTimestamp() });
     n++;
   }
   return n;
 }
 
-// The same, for every group trip you're on (read fresh).
-export async function syncMyPrivateStopSharing(uid, myPlaces) {
+// The same, for every group trip you're on and every place of yours, both
+// read from the server (never a cached or failed read: that could look
+// like "on no trip" and take access away). Throws when it can't read them;
+// callers then skip it until next time.
+export async function syncMyPrivateStopSharing(uid) {
   if (!db || !uid) return 0;
-  return syncPrivateStopSharing(await listMyGroupTrips(uid), uid, myPlaces);
+  const [tripSnap, placeSnap] = await Promise.all([
+    getDocsFromServer(query(collection(db, 'group_trips'), where('memberUids', 'array-contains', uid))),
+    getDocsFromServer(collection(db, 'users', uid, 'private_places')),
+  ]);
+  const trips = tripSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const places = placeSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  return syncPrivateStopSharing(trips, uid, places);
 }
 
 // After you rename or move one of your places: its stop on each of your

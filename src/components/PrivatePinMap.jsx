@@ -32,16 +32,18 @@ const PIN_ICON = L.divIcon({
 
 // Follows the pin when it moves (Use my location, an address found, a tap).
 // Before there is one, it follows `center` (a GPS fix arriving) only until
-// you pan or zoom the map yourself.
+// you touch the map yourself: any press, drag, pinch, wheel or zoom
+// button counts.
 function Recenter({ pin, center }) {
   const map = useMap();
   const touched = useRef(false);
-  useMapEvents({
-    dragstart: () => (touched.current = true),
-    zoomstart: (e) => {
-      if (e?.originalEvent) touched.current = true;
-    },
-  });
+  useEffect(() => {
+    const el = map.getContainer();
+    const mark = () => (touched.current = true);
+    const kinds = ['mousedown', 'touchstart', 'wheel', 'pointerdown', 'keydown'];
+    kinds.forEach((k) => el.addEventListener(k, mark, { passive: true }));
+    return () => kinds.forEach((k) => el.removeEventListener(k, mark));
+  }, [map]);
   useEffect(() => {
     if (pin) map.setView([pin.lat, pin.lng], map.getZoom());
     // eslint-disable-next-line react-hooks/exhaustive-deps

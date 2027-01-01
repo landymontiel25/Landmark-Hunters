@@ -25,6 +25,8 @@ const h = vi.hoisted(() => ({
   addPrivateGroupStop: vi.fn(async () => {}),
   sync: vi.fn(async () => 0),
   refreshStops: vi.fn(async () => 0),
+  removeGroupPlace: vi.fn(async () => {}),
+  tripsFail: false,
   notices: [],
   friends: new Set(['bob']),
   hidden: new Set(),
@@ -46,9 +48,13 @@ vi.mock('../lib/notifications', () => ({
 }));
 vi.mock('../lib/friends', () => ({ getUserProfile: async (u) => ({ username: u }) }));
 vi.mock('../lib/groupTrips', () => ({
-  listMyGroupTrips: async () => h.trips,
+  listMyGroupTrips: async () => {
+    if (h.tripsFail) throw new Error('offline');
+    return h.trips;
+  },
   addPrivateGroupStop: (...a) => h.addPrivateGroupStop(...a),
-  syncPrivateStopSharing: (...a) => h.sync(...a),
+  syncMyPrivateStopSharing: (...a) => h.sync(...a),
+  removeGroupPlace: (...a) => h.removeGroupPlace(...a),
   refreshPrivateStopsOnTrips: (...a) => h.refreshStops(...a),
 }));
 vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ friendUids: h.friends }) }));
@@ -108,6 +114,8 @@ beforeEach(() => {
   h.addPrivateGroupStop.mockClear();
   h.sync.mockClear();
   h.refreshStops.mockClear();
+  h.removeGroupPlace.mockClear();
+  h.tripsFail = false;
   h.friends = new Set(['bob']);
   h.hidden = new Set();
   h.toast.show.mockClear();
@@ -243,10 +251,10 @@ describe('My Places', () => {
     expect(row.querySelector('.mp-shared-with').textContent).toContain('@cy');
     expect(row.textContent).toContain("They'll lose it unless they saved their own copy.");
     await click(button('Unshare with @bea'));
-    expect(h.confirm.mock.calls.at(-1)[0].body).toBe("They'll lose it unless they saved their own copy.");
+    expect(h.confirm.mock.calls.at(-1)[0].body).toContain("They'll lose it unless they saved their own copy.");
     expect(h.writes.at(-1)).toMatchObject({ op: 'update', path: 'users/ann/private_places/pp1', data: { sharedWith: { remove: ['bea'] } } });
     await click(button('Unshare Our hotel with everyone'));
-    expect(h.writes.at(-1)).toMatchObject({ op: 'update', data: { sharedWith: [] } });
+    expect(h.writes.at(-1)).toMatchObject({ op: 'update', data: { sharedWith: { remove: ['bea', 'cy'] } } });
   });
 
   it('removes after asking, warns it also unshares, and offers Undo', async () => {
@@ -276,11 +284,44 @@ describe('My Places', () => {
     expect(h.toast.show.mock.calls.at(-1)[0]).toMatch(/don't earn points/);
   });
 
-  it('keeps trip readers right on load (the sharing sync runs with your trips)', async () => {
+  it('keeps trip readers right on load, always from its own server read, never from the list here', async () => {
     h.trips = [{ id: 'g1', name: 'Miami crew', memberUids: ['ann', 'bea'], places: [] }];
     await renderIt();
     expect(h.sync).toHaveBeenCalledTimes(1);
-    expect(h.sync).toHaveBeenCalledWith(h.trips, 'ann', h.places);
+    expect(h.sync).toHaveBeenCalledWith('ann');
+  });
+
+  it('a failed (offline) trip load never feeds the sync an empty list', async () => {
+    h.tripsFail = true;
+    h.places[0].sharedWith = ['bea'];
+    h.places[0].tripSharedWith = ['bea'];
+    await renderIt();
+    expect(h.sync.mock.calls).toEqual([['ann']]);
+    expect(h.writes).toHaveLength(0);
+  });
+
+  it('someone who has it through a trip: Unshare explains and offers taking it off that trip, not an unshare the trip would undo', async () => {
+    const stop = { id: 'private:ann:pp1', private: true, ownerUid: 'ann', placeId: 'pp1' };
+    h.trips = [{ id: 'g1', name: 'Miami crew', memberUids: ['ann', 'bea'], places: [stop] }];
+    h.places[0].sharedWith = ['bea', 'cy'];
+    h.places[0].tripSharedWith = ['bea'];
+    await renderIt();
+    expect(container.querySelector('.mp-shared-with').textContent).toContain('on a group trip with it');
+    await click(button("Unshare with @bea: they're on a trip with this place"));
+    const asked = h.confirm.mock.calls.at(-1)[0];
+    expect(asked.body.join(' ')).toMatch(/take Our hotel off Miami crew/);
+    expect(h.writes).toHaveLength(0);
+    expect(h.removeGroupPlace).toHaveBeenCalledWith(h.trips[0], 'private:ann:pp1');
+    expect(h.sync).toHaveBeenCalledWith('ann');
+  });
+
+  it('Unshare all only ends your direct shares and says trip people keep it', async () => {
+    h.places[0].sharedWith = ['bea', 'cy', 'dee'];
+    h.places[0].tripSharedWith = ['bea'];
+    await renderIt();
+    await click(button('Unshare Our hotel with everyone'));
+    expect(h.confirm.mock.calls.at(-1)[0].body.join(' ')).toMatch(/keep it until you take it off the trip/);
+    expect(h.writes.at(-1).data.sharedWith).toEqual({ remove: ['cy', 'dee'] });
   });
 
   it('a rename also renames the place on your group trip stops, and says who sees it', async () => {
