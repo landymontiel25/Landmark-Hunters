@@ -51,3 +51,27 @@ describe('CheckInButton icon', () => {
     expect(swap().dataset.state).toBe('busy');
   });
 });
+
+// Check-in with no fix (pre-launch sweep, 2026-12-31): the GPS gate says
+// there's no location, and a tap asks for it instead of sitting disabled.
+describe('CheckInButton with no location fix', () => {
+  it('is tappable, says to enable location, and a tap asks for location (refresh), not a check-in', async () => {
+    vi.resetModules();
+    const refresh = vi.fn();
+    const onCheckIn = vi.fn();
+    vi.doMock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: null, refresh }) }));
+    vi.doMock('../lib/checkinRules', async (orig) => ({ ...(await orig()), checkinBlockReason: () => 'no-location' }));
+    const { default: Button } = await import('./CheckInButton');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => root.render(<Button landmark={landmark} {...base} onCheckIn={onCheckIn} />));
+    expect(btn().disabled).toBe(false);
+    expect(btn().textContent).toBe('Enable location to check in');
+    act(() => btn().click());
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onCheckIn).not.toHaveBeenCalled();
+    vi.doUnmock('../lib/GeoContext');
+    vi.doUnmock('../lib/checkinRules');
+  });
+});

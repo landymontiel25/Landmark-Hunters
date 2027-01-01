@@ -71,6 +71,72 @@ the PR that finishes it.
   unless `--apply`; keeps any file whose path appears in any top-level doc
   and anything under 7 days old. Not a cron on purpose. Never run here
   (needs the service account; production).
+## Pre-launch sweep: Settings, Guides, notifications, permission asks (2026-12-31, NOT verified on a phone)
+
+- **What shipped:** branch `pl/settings-guides-notify`.
+  - Settings' "Send test notification" shows for the admin only. Neighborhoods'
+    Restaurants Price row is hidden until a neighborhood has a Price score
+    (no "Coming soon"). Swept Settings, Profile, Neighborhoods, Map, Guides
+    and Help for other test, debug, lab or "coming soon" rows a non-admin
+    sees: none left (the Test tab and Admin Mode were already gated).
+  - Guides: a city with no guides offers "See guides for <nearest city>"
+    and (signed in) "Request a guide for <city>", sent as a
+    `feature_requests` doc, not `city_requests` (why: docs/guides.md).
+    docs/guides.md lists the guide PDFs in the code and flags both Park
+    City PDFs: no author, source or license recorded.
+  - Notifications: switches grouped Friends, Streaks, Your tips, Places and
+    cities, Check-ins; a line says they show in the app only while Push
+    Notifications is off. The app no longer asks iOS for notifications on
+    open (`usePushNotificationsSync` only registers when already allowed);
+    Settings offers "Allow on this phone" when the account has push on but
+    the phone doesn't.
+  - Location (reworked after review): the app still asks on open exactly as
+    on main (the approved onboarding flow relies on it). `LocationPrimer`
+    shows one line above the tab bar only when location is denied (Not now,
+    Open Settings via `app-settings:`) or unavailable (Not now, Try again);
+    Not now stays away 30 days (`lh.locationPrimerDismissedAt`). Hidden
+    during onboarding. On resume, GeoProvider restarts the watch once
+    location reads granted after an error. With no fix, CheckInButton and
+    the map's LocateControl (now `src/components/LocateControl.jsx`) stay
+    tappable and call refresh.
+  - Camera and photo library: checked, every `Camera.getPhoto` runs from a
+    tap (AddLandmark, LandmarkDetail, CheckInReview, MissionPanel). No change.
+- **Decisions owed (Landy):**
+  - **Trips notifications:** there is no server-side trip push or reminder.
+    Trip invites are a Notifications row written by the inviter's app, so a
+    recipient's switch can't gate it without a rules change that reads the
+    recipient's private prefs. No Trips switch was added. Say if trip
+    pushes or reminders should be built.
+  - **Quiet hours:** none exist; not built.
+  - **Park City guide PDFs:** record who compiled them and on what terms.
+- **Left to do:** on an iPhone, light and dark: the location card above the
+  tab bar at the largest Dynamic Type size (buttons wrap, nothing clipped),
+  VoiceOver reading "Location" region, its line, then its two buttons; Settings' notification groups; the Guides next-step pills. A
+  fresh install: no notification prompt on first open (location still asks,
+  as on main). "Open Settings" on the denied card opening the app's iOS
+  Settings page (`app-settings:` through the WebView) is not verified on a
+  phone.
+## Map: My Itinerary chip, Back to the itinerary map, categories hide highlights (2026-12-31, NOT verified on a phone)
+
+- **What:** (A9) a "My Itinerary" chip after Select All on the Map's
+  category bar (`MapCategoryBar.jsx`, value `'itinerary'`) shows only the
+  itinerary's stops for the city, numbered pins in the Itinerary's own
+  order. Both screens order through one hook, `src/lib/useItineraryOrder.js`
+  (stops, Sort by, entered start, origin), so the numbers can't drift.
+  Exclusive with Select All and categories (a list of places, not a kind of
+  place). On is ink with a check, not gold. Empty: a note with Add places.
+  (A10) Details on an itinerary map stop saves the map's spot, zoom and stop
+  for that history entry (`src/lib/itinMapReturn.js`); Back reopens the Map
+  view there with the stop's card open. The List path is unchanged.
+  (A11) the focus pin (a landmark you just viewed) and its label hide when
+  it isn't in the picked categories; "See it on the Map", Mapr's Show on
+  map and a tapped search result show as asked until the categories change;
+  the navigation destination always stays; nothing picked keeps the
+  Select All callout (catUrgent) flow.
+- **Left to do:** check on an iPhone in light and dark mode: the chip's on
+  state, the empty note over the map and in the sheet, VoiceOver reading
+  "My Itinerary, 5 stops", and Back from a stop's page landing on the
+  itinerary map with its card open.
 ## Account deletion by email request: admin tool (2026-12-31, NOT run against production)
 
 - **Done:** the admin dashboard's Tools page has "Delete an account on
