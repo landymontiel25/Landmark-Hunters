@@ -15,6 +15,7 @@ import {
   ratePrivatePlace,
   updatePrivatePlace,
 } from '../lib/privatePlaces';
+import { refreshPrivateStopsOnTrips } from '../lib/groupTrips';
 import DirectionsButton from './DirectionsButton';
 import PrivateStars from './PrivateStars';
 import '../screens/MyPlaces.css';
@@ -92,6 +93,9 @@ export default function PrivateGroupStop({ uid, stop, live, myPlaces, creatorNam
     run(async () => {
       await updatePrivatePlace(uid, stop.placeId, { name: editing.name, description: editing.description });
       setEditing(null);
+      // The trip's own copy of the stop takes the new name too (View in
+      // Map, the shared list, anyone whose live read hasn't landed).
+      refreshPrivateStopsOnTrips(uid, { ...stop, ...(live || {}), id: stop.placeId, name: editing.name.trim() }).catch(() => {});
       toast?.show(`Saved. Everyone on the trip sees the new words.`, { tone: 'success' });
     }, "Couldn't save your changes. Try again.");
   };

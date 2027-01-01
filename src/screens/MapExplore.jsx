@@ -361,12 +361,14 @@ function InitialView({ coords, lastKnown, bounds, homeBounds, regionBounds, stop
 // drag, a pinch (a second finger) or a zoom cancels it, and a hold that
 // starts on a pin, a card or a control isn't one. Android also fires its
 // own contextmenu on a hold: one that comes right after a hold this
-// handler took is the same press, so it's ignored.
-const HOLD_MS = 500;
+// handler took is the same press, so it's ignored; and one that comes
+// first (some Android phones fire it before HOLD_MS) takes the press, so
+// the timer then skips it. One press, one pin.
+export const HOLD_MS = 500;
 const HOLD_MOVE_PX = 10;
 const HOLD_SKIP = '.leaflet-marker-icon, .leaflet-popup, .leaflet-control, button, a, input, select, textarea';
 
-function PinDropHandler({ onDrop, disabled }) {
+export function PinDropHandler({ onDrop, disabled }) {
   const map = useMap();
   const latest = useRef({ onDrop, disabled });
   useEffect(() => {
@@ -393,6 +395,7 @@ function PinDropHandler({ onDrop, disabled }) {
       timer = setTimeout(() => {
         const at = map.containerPointToLatLng(map.mouseEventToContainerPoint(start));
         cancel();
+        if (Date.now() - lastHold < 1000) return;
         held = true;
         lastHold = Date.now();
         latest.current.onDrop({ lat: at.lat, lng: at.lng });
@@ -411,6 +414,8 @@ function PinDropHandler({ onDrop, disabled }) {
     };
     const onContextMenu = (e) => {
       if (latest.current.disabled || Date.now() - lastHold < 1000) return;
+      cancel();
+      lastHold = Date.now();
       latest.current.onDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
     };
     el.addEventListener('touchstart', onStart, { passive: true });
@@ -2034,6 +2039,8 @@ export default function MapExplore({ experiments = false }) {
           )}
           {pinDrop && (
             <Marker
+              // A new drop is a new marker, so its card opens again.
+              key={`drop-${pinDrop.lat},${pinDrop.lng}`}
               position={[pinDrop.lat, pinDrop.lng]}
               icon={focusIcon}
               zIndexOffset={1000}

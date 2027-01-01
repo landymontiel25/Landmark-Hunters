@@ -56,6 +56,9 @@ import {
   sharePlaceWith,
   sharePlaceWithMany,
   unsharePlace,
+  findSharedCopy,
+  allowedSharedRows,
+  privacyLine,
   subscribeSharedWithMe,
   readLiveSharedPlace,
   sharedFromLive,
@@ -299,7 +302,44 @@ describe('saving a shared place: one copy per origin (sv_ ids)', () => {
     expect(fs.writes[0].data).not.toHaveProperty('note');
     expect(fs.writes[0].data).not.toHaveProperty('myRating');
     expect(fs.writes[0].data).not.toHaveProperty('visits');
-    expect(fs.writes[0].data.name).toBe('Cafe 2');
+    // Your name for it stays; their details refresh.
+    expect(fs.writes[0].data).not.toHaveProperty('name');
+    expect(fs.writes[0].data).toMatchObject({ description: 'd', kind: 'cafe', photoURL: shared.photoURL });
+  });
+  it('updating your copy keeps a photo of your own', async () => {
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = { name: 'Our cafe', photoURL: 'https://firebasestorage.googleapis.com/mine', photoPath: 'private_place_photos/bob/sv_ann_pp1/1.jpg' };
+    await saveSharedPlace('bob', shared);
+    expect(fs.writes[0].data).not.toHaveProperty('photoURL');
+    expect(fs.writes[0].data).not.toHaveProperty('photoPath');
+    expect(fs.writes[0].data).not.toHaveProperty('name');
+  });
+  it('a shared place never folds into a place of your own with the same name', async () => {
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = null;
+    const mine = { id: 'pp_mine', name: 'Cafe', ...MIAMI, note: 'my own', source: 'gps' };
+    const id = await saveSharedPlace('bob', shared, { existing: [mine] });
+    expect(id).toBe('sv_ann_pp1');
+    expect(fs.writes.map((w) => `${w.op} ${w.path}`)).toEqual(['set users/bob/private_places/sv_ann_pp1']);
+  });
+  it('an older notice (no placeId) also never folds into your own place, only an older copy from the same sharer', async () => {
+    const mine = { id: 'pp_mine', name: 'Cafe', ...MIAMI, source: 'gps' };
+    const old = { ...shared, placeId: null };
+    const id = await saveSharedPlace('bob', old, { existing: [mine] });
+    expect(id).not.toBe('pp_mine');
+    expect(fs.writes[0].op).toBe('set');
+    fs.writes = [];
+    const copy = { id: 'pp_copy', name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'ann', name: 'ann' } };
+    expect(await saveSharedPlace('bob', old, { existing: [mine, copy] })).toBe('pp_copy');
+    expect(fs.writes[0]).toMatchObject({ op: 'update', path: 'users/bob/private_places/pp_copy' });
+    expect(fs.writes[0].data).not.toHaveProperty('name');
+  });
+  it('findSharedCopy: sv_ id or the same origin only', () => {
+    const rows = [
+      { id: 'pp_mine', name: 'Cafe', ...MIAMI },
+      { id: 'sv_ann_pp1', name: 'Renamed', lat: 0, lng: 0, sharedFrom: { uid: 'ann', name: 'ann', placeId: 'pp1' } },
+    ];
+    expect(findSharedCopy(rows, { name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'ann', placeId: 'pp1' } }).id).toBe('sv_ann_pp1');
+    expect(findSharedCopy(rows, { name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'ann', placeId: 'pp2' } })).toBeNull();
+    expect(findSharedCopy(rows, { name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'cal' } })).toBeNull();
   });
   it('an older copy saved before placeIds is updated, not doubled', async () => {
     fs.docs['users/bob/private_places/sv_ann_pp1'] = null;
@@ -328,7 +368,7 @@ describe('live sharing', () => {
     expect(send.mock.calls[0][0]).toBe('bob');
     expect(send.mock.calls[0][1]).toMatchObject({ type: 'place_share', place: { placeId: 'pp1' } });
     expect(send.mock.calls[0][2].pair).toBe(false);
-    expect(tx.update).toHaveBeenCalledWith({ path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['bob'] }, updatedAt: 'SERVER_TS' });
+    expect(tx.update).toHaveBeenCalledWith({ path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['bob'] }, tripSharedWith: { remove: ['bob'] }, updatedAt: 'SERVER_TS' });
   });
   it('a refused notice (not a friend) shares nothing', async () => {
     const send = vi.fn(async () => {
@@ -339,7 +379,7 @@ describe('live sharing', () => {
   });
   it('without a notice it only adds the reader; never yourself; at most 50', async () => {
     await sharePlaceWith('ann', place, 'bob', { notify: false });
-    expect(fs.writes[0]).toEqual({ op: 'update', path: 'users/ann/private_places/pp1', data: { sharedWith: { union: ['bob'] }, updatedAt: 'SERVER_TS' } });
+    expect(fs.writes[0]).toEqual({ op: 'update', path: 'users/ann/private_places/pp1', data: { sharedWith: { union: ['bob'] }, tripSharedWith: { remove: ['bob'] }, updatedAt: 'SERVER_TS' } });
     await expect(sharePlaceWith('ann', place, 'ann', { notify: false })).rejects.toBeTruthy();
     const full = { ...place, sharedWith: Array.from({ length: PRIVATE_SHARED_MAX }, (_, i) => `u${i}`) };
     await expect(sharePlaceWith('ann', full, 'bob', { notify: false })).rejects.toBeTruthy();
@@ -353,6 +393,17 @@ describe('live sharing', () => {
     await unsharePlace('ann', place, 'bob');
     await unsharePlace('ann', place, 'all');
     expect(fs.writes.map((w) => w.data.sharedWith)).toEqual([{ remove: ['bob'] }, []]);
+    expect(fs.writes.map((w) => w.data.tripSharedWith)).toEqual([{ remove: ['bob'] }, []]);
+  });
+  it('"Shared with me" shows only friends and trip co-members, never anyone blocked', () => {
+    const rows = [{ ownerUid: 'bob' }, { ownerUid: 'eve' }, { ownerUid: 'cy' }, { ownerUid: 'dee' }, { ownerUid: null }];
+    const out = allowedSharedRows(rows, { friendUids: new Set(['bob', 'dee']), coMemberUids: new Set(['cy']), hiddenUids: new Set(['dee']) });
+    expect(out.map((r) => r.ownerUid)).toEqual(['bob', 'cy']);
+    expect(allowedSharedRows(rows, {})).toEqual([]);
+  });
+  it('says who sees it', () => {
+    expect(privacyLine({ sharedWith: [] })).toBe('Private place. Only you see it.');
+    expect(privacyLine({ sharedWith: ['bob'] })).toBe('Private place. Only you and people you share with see it.');
   });
   it('subscribeSharedWithMe queries the collection group on sharedWith and filters what shows', () => {
     const rows = [];

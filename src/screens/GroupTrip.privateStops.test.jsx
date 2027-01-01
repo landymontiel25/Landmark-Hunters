@@ -35,7 +35,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function render(me, { myPlaces = [], coords = null, live = [] } = {}) {
+async function render(me, { myPlaces = [], coords = null, live = [], hidden = new Set() } = {}) {
   const show = vi.fn();
   const spies = {
     show,
@@ -45,6 +45,8 @@ async function render(me, { myPlaces = [], coords = null, live = [] } = {}) {
     ratePrivatePlace: vi.fn(async () => {}),
     updatePrivatePlace: vi.fn(async () => {}),
     checkIn: vi.fn(),
+    removeGroupPlace: vi.fn(async () => {}),
+    refreshStops: vi.fn(async () => 0),
   };
   vi.doMock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: me }, loading: false }) }));
   vi.doMock('../lib/usePrivatePlaces', () => ({ usePrivatePlaces: () => ({ uid: me, places: myPlaces, ready: true, error: null }) }));
@@ -53,6 +55,8 @@ async function render(me, { myPlaces = [], coords = null, live = [] } = {}) {
   vi.doMock('../lib/RatingsContext', () => ({ useRatings: () => ({ ratings: {} }) }));
   vi.doMock('../lib/UnitsContext', () => ({ useUnits: () => ({ units: 'imperial' }), formatDistance: () => '1 mi' }));
   vi.doMock('../lib/useTravelLegs', () => ({ useTravelLegs: () => null }));
+  vi.doMock('../lib/friends', async (orig) => ({ ...(await orig()), getUserProfile: async (u) => ({ username: u }) }));
+  vi.doMock('../lib/safetyApi', async (orig) => ({ ...(await orig()), loadHiddenPeople: async () => hidden }));
   vi.doMock('../components/DirectionsButton', () => ({ default: ({ children }) => <button type="button">{children}</button> }));
   vi.doMock('../lib/privatePlaces', async (orig) => ({
     ...(await orig()),
@@ -72,8 +76,9 @@ async function render(me, { myPlaces = [], coords = null, live = [] } = {}) {
       return () => {};
     },
     listMyGroupTrips: async () => [],
-    syncPrivateStopSharing: spies.sync,
-    removeGroupPlace: vi.fn(),
+    syncMyPrivateStopSharing: spies.sync,
+    removeGroupPlace: spies.removeGroupPlace,
+    refreshPrivateStopsOnTrips: spies.refreshStops,
   }));
   const { default: GroupTrip } = await import('./GroupTrip.jsx');
   const { TripProvider } = await import('../lib/TripContext');
@@ -124,7 +129,7 @@ describe('GroupTrip private stops', () => {
   it('gives the creator Edit, writes only their own doc, and shares with late joiners on load', async () => {
     const mine = { id: 'pp1', ownerUid: 'ann', name: 'Ann hotel', lat: STOP.lat, lng: STOP.lng, kind: 'hotel', description: '', sharedWith: [] };
     const spies = await render('ann', { myPlaces: [mine] });
-    expect(spies.sync).toHaveBeenCalledWith(expect.objectContaining({ id: 'g1' }), 'ann', [mine]);
+    expect(spies.sync).toHaveBeenCalledWith('ann', [mine]);
     expect(stopCard().textContent).toContain('Private place by you');
     await act(async () => button('Edit Ann hotel').click());
     const name = container.querySelector('input[name="pgs-name"]');
@@ -132,6 +137,24 @@ describe('GroupTrip private stops', () => {
     await act(async () => name.dispatchEvent(new Event('input', { bubbles: true })));
     await act(async () => button('Save').click());
     expect(spies.updatePrivatePlace).toHaveBeenCalledWith('ann', 'pp1', { name: 'Casa Ann', description: '' });
+    // The stop on the trip takes the new name too.
+    expect(spies.refreshStops).toHaveBeenCalledWith('ann', expect.objectContaining({ id: 'pp1', name: 'Casa Ann', lat: STOP.lat, lng: STOP.lng, kind: 'hotel' }));
+  });
+
+  it('the creator taking the stop off also takes back the trip members’ access', async () => {
+    const mine = { id: 'pp1', ownerUid: 'ann', name: 'Ann hotel', lat: STOP.lat, lng: STOP.lng, kind: 'hotel', sharedWith: ['bea'], tripSharedWith: ['bea'] };
+    const spies = await render('ann', { myPlaces: [mine] });
+    spies.sync.mockClear();
+    await act(async () => button('Remove Ann hotel from the trip').click());
+    expect(spies.removeGroupPlace).toHaveBeenCalledWith(expect.objectContaining({ id: 'g1' }), STOP.id);
+    expect(spies.sync).toHaveBeenCalledWith('ann', [mine]);
+  });
+
+  it("a blocked creator's live words never show (the snapshot does)", async () => {
+    const live = [{ id: 'pp1', ownerUid: 'ann', name: 'Hotel Ann (live)', lat: STOP.lat, lng: STOP.lng, kind: 'hotel', description: 'x', photoURL: null }];
+    await render('bea', { live, hidden: new Set(['ann']) });
+    expect(stopCard().textContent).toContain('Ann hotel');
+    expect(stopCard().textContent).not.toContain('(live)');
   });
 
   it('does not sync for a member who made no private stop', async () => {

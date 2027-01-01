@@ -1,7 +1,7 @@
 import { Marker, Popup } from 'react-leaflet';
 import { useNavigate } from 'react-router-dom';
 import L from '../lib/leafletGuards';
-import { kindOf, ownPrivatePins } from '../lib/privatePlaces';
+import { kindOf, ownPrivatePins, privacyLine } from '../lib/privatePlaces';
 import DirectionsButton from './DirectionsButton';
 
 // My Places on the Map: the signed-in user's own private places, as a
@@ -77,7 +77,7 @@ export default function PrivatePlacesLayer({ uid, places }) {
                 </p>
               </div>
             </div>
-            <p className="map-popup-desc">Private place. Only you see it.</p>
+            <p className="map-popup-desc">{privacyLine(p)}</p>
             <div className="map-private-actions">
               <button
                 type="button"

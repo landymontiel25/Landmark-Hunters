@@ -13,6 +13,7 @@ import {
   arrayRemove,
   deleteField,
   writeBatch,
+  runTransaction,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { sendInvite, groupInviteMessage } from './notifications';
@@ -258,7 +259,13 @@ export async function addPrivateGroupStop(trip, uid, place) {
   const onTrip = (trip.places || []).some((p) => p.id === stop.id);
   const batch = writeBatch(db);
   if (members.length) {
-    batch.update(doc(db, 'users', uid, 'private_places', place.id), { sharedWith: arrayUnion(...members), updatedAt: serverTimestamp() });
+    // tripSharedWith: they have it through a trip, so the creator's sync
+    // can take it back when they're on no trip with it any more.
+    batch.update(doc(db, 'users', uid, 'private_places', place.id), {
+      sharedWith: arrayUnion(...members),
+      tripSharedWith: arrayUnion(...members),
+      updatedAt: serverTimestamp(),
+    });
   }
   if (!onTrip) batch.update(doc(db, 'group_trips', trip.id), { places: arrayUnion(stop) });
   if (!members.length && onTrip) return stop;
@@ -271,22 +278,78 @@ function privateStopError(message = 'Could not add that place to the trip.') {
   return e;
 }
 
-// Members who joined after you added a private stop can't add themselves
-// to your place (only you write it). Call this from your own client when
-// the trip loads: it shares each of your private stops with every current
-// member who isn't on it yet. `myPlaces`: your places (usePrivatePlaces).
-export async function syncPrivateStopSharing(trip, uid, myPlaces) {
-  if (!db || !uid || !trip) return 0;
-  const byId = new Map((myPlaces || []).map((p) => [p.id, p]));
+// Who reads each of your places through a group trip, kept right (only
+// you write your places, so this runs from your client: GroupTrip and My
+// Places call it on load, GroupTrip after you take a stop off). For each of
+// your places that is a stop on one of `trips` (every group trip you're
+// on, listMyGroupTrips), or that was shared through one before: members of
+// those trips who can't read it yet are added (sharedWith and
+// tripSharedWith), and anyone on tripSharedWith who is on none of them
+// any more (left, removed, the stop or the trip gone) comes off both. A
+// direct share (sharePlaceWith) is never taken away here. -> places changed.
+export async function syncPrivateStopSharing(trips, uid, myPlaces) {
+  if (!db || !uid) return 0;
+  const list = (Array.isArray(trips) ? trips : [trips]).filter(Boolean);
+  const wanted = new Map();
+  for (const t of list) {
+    if (!(t.memberUids || []).includes(uid)) continue;
+    for (const stop of (t.places || []).filter((s) => isPrivateGroupStop(s) && s.ownerUid === uid)) {
+      const set = wanted.get(stop.placeId) || new Set();
+      (t.memberUids || []).filter((m) => m !== uid).forEach((m) => set.add(m));
+      wanted.set(stop.placeId, set);
+    }
+  }
   let n = 0;
-  for (const stop of (trip.places || []).filter((s) => isPrivateGroupStop(s) && s.ownerUid === uid)) {
-    const place = byId.get(stop.placeId);
-    if (!place) continue;
-    const already = Array.isArray(place.sharedWith) ? place.sharedWith : [];
-    const missing = (trip.memberUids || []).filter((m) => m !== uid && !already.includes(m));
-    if (!missing.length || already.length + missing.length > PRIVATE_SHARED_MAX) continue;
-    await updateDoc(doc(db, 'users', uid, 'private_places', place.id), { sharedWith: arrayUnion(...missing), updatedAt: serverTimestamp() });
+  for (const place of myPlaces || []) {
+    if (!place?.id || place.sharedFrom) continue;
+    const want = wanted.get(place.id) || new Set();
+    const shared = Array.isArray(place.sharedWith) ? place.sharedWith : [];
+    const viaTrip = Array.isArray(place.tripSharedWith) ? place.tripSharedWith : [];
+    if (!want.size && !viaTrip.length) continue;
+    const drop = viaTrip.filter((m) => !want.has(m));
+    const add = [...want].filter((m) => !shared.includes(m));
+    if (!drop.length && !add.length) continue;
+    const nextShared = [...shared.filter((m) => !drop.includes(m)), ...add];
+    if (nextShared.length > PRIVATE_SHARED_MAX) continue;
+    const nextTrip = [...viaTrip.filter((m) => !drop.includes(m)), ...add];
+    await updateDoc(doc(db, 'users', uid, 'private_places', place.id), { sharedWith: nextShared, tripSharedWith: nextTrip, updatedAt: serverTimestamp() });
     n++;
+  }
+  return n;
+}
+
+// The same, for every group trip you're on (read fresh).
+export async function syncMyPrivateStopSharing(uid, myPlaces) {
+  if (!db || !uid) return 0;
+  return syncPrivateStopSharing(await listMyGroupTrips(uid), uid, myPlaces);
+}
+
+// After you rename or move one of your places: its stop on each of your
+// group trips takes the new name, point and category, so the trip's own
+// list (and View in Map) shows them too. Best effort per trip (the rules
+// refuse it while a member can't read the place yet; members' screens
+// prefer the live place anyway). `place`: the place as it is now.
+export async function refreshPrivateStopsOnTrips(uid, place, trips = null) {
+  if (!db || !uid || !place?.id) return 0;
+  const next = privateGroupStop(uid, place);
+  const list = trips || (await listMyGroupTrips(uid).catch(() => []));
+  let n = 0;
+  for (const t of list) {
+    const old = (t.places || []).find((s) => s?.id === next.id);
+    if (!old || (old.name === next.name && old.lat === next.lat && old.lng === next.lng && old.kind === next.kind)) continue;
+    const ref = doc(db, 'group_trips', t.id);
+    try {
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const places = snap.data().places || [];
+        if (!places.some((s) => s?.id === next.id)) return;
+        tx.update(ref, { places: places.map((s) => (s?.id === next.id ? next : s)) });
+      });
+      n++;
+    } catch {
+      // Refused or offline: members still read the live place.
+    }
   }
   return n;
 }

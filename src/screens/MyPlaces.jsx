@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { useGeo } from '../lib/GeoContext';
@@ -8,8 +8,10 @@ import { useUnits, formatDistance } from '../lib/UnitsContext';
 import { friendlyError } from '../lib/friendlyError';
 import { streetAddress } from '../lib/geocode';
 import { usePrivatePlaces } from '../lib/usePrivatePlaces';
-import { getUserProfile } from '../lib/friends';
-import { listMyGroupTrips, addPrivateGroupStop } from '../lib/groupTrips';
+import { usePeopleNames } from '../lib/usePeopleNames';
+import { listMyGroupTrips, addPrivateGroupStop, syncPrivateStopSharing, refreshPrivateStopsOnTrips } from '../lib/groupTrips';
+import { useFriends } from '../lib/FriendsContext';
+import { loadHiddenPeople } from '../lib/safetyApi';
 import { groupTripName } from '../lib/tripNames';
 import {
   PRIVATE_NAME_MAX,
@@ -29,6 +31,8 @@ import {
   sharePlaceWith,
   unsharePlace,
   subscribeSharedWithMe,
+  allowedSharedRows,
+  privacyLine,
   sharedFromLive,
   readSharedPlace,
   saveSharedPlace,
@@ -44,31 +48,9 @@ import './MyPlaces.css';
 
 const errText = (e, fallback) => e?.userMessage || friendlyError(e, fallback);
 const LOSE_IT = "They'll lose it unless they saved their own copy.";
+// A change to one of your own places that a group trip's stop shows.
+const stopFieldsChanged = (place, next) => next.name !== place.name || next.kind !== place.kind || next.lat !== place.lat || next.lng !== place.lng;
 
-// @username (or the name they go by) for each uid, looked up once each:
-// who a place is shared with, who shared one with you. Unknown stays out
-// (the caller says "someone").
-function usePeopleNames(uids) {
-  const [names, setNames] = useState({});
-  const key = [...new Set((uids || []).filter(Boolean))].sort().join(',');
-  useEffect(() => {
-    let live = true;
-    const missing = key ? key.split(',').filter((u) => !(u in names)) : [];
-    if (!missing.length) return undefined;
-    Promise.all(
-      missing.map((u) =>
-        Promise.resolve()
-          .then(() => getUserProfile(u))
-          .then((p) => [u, { username: p?.username || '', label: p?.username ? `@${p.username}` : p?.displayName || '' }])
-          .catch(() => [u, { username: '', label: '' }])
-      )
-    ).then((pairs) => live && setNames((cur) => ({ ...cur, ...Object.fromEntries(pairs) })));
-    return () => {
-      live = false;
-    };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return names;
-}
 const handle = (names, u) => names[u]?.label || 'someone';
 
 function visitLine(p) {
@@ -360,7 +342,7 @@ function SharedWithMeCard({ uid, row, places, names, focused }) {
       {row.description ? <p className="mp-note">{row.description}</p> : null}
       {row.filtered && <p className="mp-meta">Part of this place was hidden by our word filter.</p>}
       <StarRating name={row.name} value={copy?.myRating ?? null} onRate={rate} />
-      {copy && <p className="mp-meta">Saved in My Places. {visitLine(copy)}</p>}
+      {copy && <p className="mp-meta">Saved in My Places. {visitLine(copy)} Updating keeps your name, notes and photo.</p>}
       <div className="mp-actions">
         <button type="button" className="btn btn-ghost btn-sm" onClick={save} disabled={busy} aria-label={copy ? `Update your copy of ${row.name}` : `Save ${row.name} to My Places`}>
           {copy ? 'Saved · Update' : 'Save to My Places'}
@@ -454,7 +436,7 @@ function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) 
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const k = kindOf(place.kind);
-  const isCopy = !!place.sharedFrom;
+  const isCopy = !!place.sharedFrom || place.source === 'shared';
   const sharedWith = Array.isArray(place.sharedWith) ? place.sharedWith : [];
 
   const startRename = () => {
@@ -472,12 +454,19 @@ function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) 
     try {
       await updatePrivatePlace(uid, place.id, { name: draft });
       setMode(null);
-      toast?.show(`Renamed to ${draft.trim()}. Only you see this name.`, { tone: 'success' });
+      toast?.show(`Renamed to ${draft.trim()}. ${privacyLine(place)}`, { tone: 'success' });
+      if (!isCopy) refreshPrivateStopsOnTrips(uid, { ...place, name: draft.trim() }).catch(() => {});
     } catch (err) {
       toast?.show(errText(err, "Couldn't rename it. Try again."));
     } finally {
       setBusy(false);
     }
+  };
+  // A new name, point or category also goes on this place's group trip stops.
+  const onEdited = ({ values } = {}) => {
+    setMode(null);
+    const next = { ...place, ...(values || {}) };
+    if (!isCopy && values && stopFieldsChanged(place, next)) refreshPrivateStopsOnTrips(uid, next).catch(() => {});
   };
   const rate = (stars) =>
     ratePrivatePlace(uid, place.id, stars).catch((e) => toast?.show(errText(e, "Couldn't save your rating. Try again.")));
@@ -568,7 +557,7 @@ function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) 
       <article className={`card mp-row${focused ? ' is-focused' : ''}`} aria-label={place.name} id={`mp-${place.id}`}>
         {mode === 'edit' ? (
           <div className="mp-edit">
-            <PrivatePlaceForm uid={uid} mode="edit" place={place} existing={places} idPrefix={`mp-edit-${place.id}`} onSaved={() => setMode(null)} onCancel={() => setMode(null)} />
+            <PrivatePlaceForm uid={uid} mode="edit" place={place} existing={places} idPrefix={`mp-edit-${place.id}`} onSaved={onEdited} onCancel={() => setMode(null)} />
           </div>
         ) : (
           <>
@@ -648,9 +637,12 @@ function PlaceRow({ uid, place, places, names, focused, onShare, onGroupTrip }) 
               <DirectionsButton place={place} name={place.name} lat={place.lat} lng={place.lng} className="btn btn-ghost btn-sm">
                 Directions
               </DirectionsButton>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onShare(place)} aria-label={`Share ${place.name} with a friend`}>
-                Share
-              </button>
+              {/* Only the creator shares: a saved copy is yours alone. */}
+              {!isCopy && (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => onShare(place)} aria-label={`Share ${place.name} with a friend`}>
+                  Share
+                </button>
+              )}
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMode('edit')} aria-label={`Edit ${place.name}`}>
                 Edit
               </button>
@@ -676,9 +668,37 @@ export default function MyPlaces() {
   const location = useLocation();
   const navigate = useNavigate();
   const { uid, places, ready, error } = usePrivatePlaces();
+  const { friendUids } = useFriends();
+  // Your group trips: whose shares may show (co-members), and the trips
+  // your own stops are on (the sharing sync below).
+  const [myTrips, setMyTrips] = useState(null);
+  const [hidden, setHidden] = useState(() => new Set());
+  useEffect(() => {
+    if (!uid) return undefined;
+    let live = true;
+    Promise.resolve()
+      .then(() => listMyGroupTrips(uid))
+      .then((all) => live && setMyTrips(Array.isArray(all) ? all : []))
+      .catch(() => live && setMyTrips([]));
+    Promise.resolve()
+      .then(() => loadHiddenPeople())
+      .then((set) => live && set && setHidden(set))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [uid]);
+  // Trip readers kept right once per visit: members who left a trip (or a
+  // stop taken off) lose a place they only had through it.
+  const synced = useRef(false);
+  useEffect(() => {
+    if (synced.current || !uid || !ready || !myTrips) return;
+    synced.current = true;
+    syncPrivateStopSharing(myTrips, uid, places).catch(() => {});
+  }, [uid, ready, myTrips, places]);
   const [sharing, setSharing] = useState(null); // the place being shared
   const [grouping, setGrouping] = useState(null); // the place going on a group trip
-  const [sharedRows, setSharedRows] = useState([]);
+  const [allShared, setAllShared] = useState([]);
   const incoming = location.state?.sharedNotice || null;
   // The place to scroll to and ring: from the Map's pin card
   // (/my-places?place=<id>), Add a landmark, or a group trip's private stop.
@@ -686,8 +706,11 @@ export default function MyPlaces() {
 
   useEffect(() => {
     if (!uid) return undefined;
-    return subscribeSharedWithMe(uid, setSharedRows, () => setSharedRows([]));
+    return subscribeSharedWithMe(uid, setAllShared, () => setAllShared([]));
   }, [uid]);
+  // Only friends' and trip co-members' places, never a blocked person's.
+  const coMembers = useMemo(() => new Set((myTrips || []).flatMap((t) => t.memberUids || []).filter((m) => m !== uid)), [myTrips, uid]);
+  const sharedRows = useMemo(() => allowedSharedRows(allShared, { friendUids, coMemberUids: coMembers, hiddenUids: hidden }), [allShared, friendUids, coMembers, hidden]);
   const names = usePeopleNames([...places.flatMap((p) => (Array.isArray(p.sharedWith) ? p.sharedWith : [])), ...sharedRows.map((r) => r.ownerUid)]);
 
   useEffect(() => {

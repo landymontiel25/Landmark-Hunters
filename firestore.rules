@@ -910,7 +910,12 @@ service cloud.firestore {
     // collection group query on sharedWith (the match below). Not from a
     // guest (a guest is never public). Your own copy of someone's place has
     // the id sv_{theirUid}_{placeId}, the same as its sharedFrom, so it
-    // can't be saved twice.
+    // can't be saved twice. tripSharedWith: the part of sharedWith that has
+    // it only through a group trip stop (the creator's client takes them
+    // off when they leave; a rule can't). sharedWith isn't limited to
+    // friends or trip members here (rules can't loop over it): a
+    // recipient's client shows only friends' and trip co-members' places,
+    // never a blocked person's (privatePlaces.allowedSharedRows).
     function privatePlaceKind(k) {
       return k in ['hotel', 'restaurant', 'cafe', 'bar', 'nightlife', 'attraction', 'art-culture', 'nature', 'shopping', 'hidden-gem', 'other'];
     }
@@ -918,6 +923,7 @@ service cloud.firestore {
       let photoURL = d.get('photoURL', null);
       let photoPath = d.get('photoPath', null);
       let sharedWith = d.get('sharedWith', []);
+      let tripSharedWith = d.get('tripSharedWith', []);
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 120 && plainText(d.name)
         && privatePlaceKind(d.kind)
         && d.note is string && d.note.size() <= 500 && plainText(d.note)
@@ -931,6 +937,7 @@ service cloud.firestore {
         && (d.myRating == null || (d.myRating is int && d.myRating >= 1 && d.myRating <= 5))
         && d.visits is list && d.visits.size() <= 200
         && sharedWith is list && sharedWith.size() <= 50 && !(uid in sharedWith)
+        && tripSharedWith is list && tripSharedWith.size() <= 50 && sharedWith.hasAll(tripSharedWith)
         && d.updatedAt == request.time;
     }
     // A change to who it's shared with: not from a guest.
@@ -946,7 +953,7 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
         && placeId.matches('^[A-Za-z0-9_-]{1,200}$')
-        && request.resource.data.keys().hasOnly(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'myRating', 'visits', 'sharedWith', 'sharedFrom', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'myRating', 'visits', 'sharedWith', 'tripSharedWith', 'sharedFrom', 'createdAt', 'updatedAt'])
         && request.resource.data.keys().hasAll(['name', 'lat', 'lng', 'address', 'source', 'kind', 'note', 'myRating', 'visits', 'createdAt', 'updatedAt'])
         && privatePlaceEditableOk(request.resource.data, uid, placeId)
         && (request.resource.data.get('sharedWith', []).size() == 0 || !isGuest())
@@ -968,7 +975,7 @@ service cloud.firestore {
                 && placeId == 'sv_' + request.resource.data.sharedFrom.uid + '_' + request.resource.data.sharedFrom.placeId))
         && request.resource.data.createdAt == request.time;
       allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'lat', 'lng', 'address', 'myRating', 'visits', 'sharedWith', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'kind', 'note', 'description', 'photoURL', 'photoPath', 'lat', 'lng', 'address', 'myRating', 'visits', 'sharedWith', 'tripSharedWith', 'updatedAt'])
         && privatePlaceEditableOk(request.resource.data, uid, placeId)
         && privatePlaceSharingOk();
     }

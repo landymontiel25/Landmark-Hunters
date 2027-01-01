@@ -341,6 +341,20 @@ the PR that finishes it.
   public: `landmarkForRating` (Mapr's rate card, Profile's Rate a Landmark)
   makes a custom landmark for a place the app has never seen; not changed
   here, needs an owner call.
+- **Review fixes (2027-01-01, PR #1178):** `tripSharedWith` (in the rules:
+  a subset of `sharedWith`) marks readers who have a place only through a
+  group trip stop; `syncPrivateStopSharing(trips, uid, places)` adds late
+  joiners and takes off anyone on no trip with that stop any more (left,
+  removed, stop or trip gone). It runs from the creator's client only
+  (GroupTrip load and stop removal, My Places load), so revocation waits
+  until the creator next opens one of those; a rule can't do it. "Shared
+  with me" is filtered on the client to friends and trip co-members,
+  never blocked people (`allowedSharedRows`); the rules still let a
+  creator list any uid in `sharedWith` (rules can't check friendships in
+  a list). Shared saves only dedupe to the same origin (`findSharedCopy`)
+  and keep the recipient's name, note and own photo. Copies can't be
+  shared. A creator's rename/move rewrites the stop on their trips
+  (`refreshPrivateStopsOnTrips`, best effort; members prefer the live doc).
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2

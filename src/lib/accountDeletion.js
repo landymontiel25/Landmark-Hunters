@@ -310,6 +310,19 @@ export async function deleteAccountData(uid, { serverWipe = wipeAccountOnServer,
   } catch {
     /* best-effort */
   }
+  // My Places (users/{uid}/private_places) and their photos
+  // (private_place_photos/{uid}/{placeId}/...). Copies other people saved
+  // are theirs and stay.
+  try {
+    const places = await getDocs(collection(db, 'users', uid, 'private_places'));
+    for (const d of places.docs) {
+      const path = d.data()?.photoPath;
+      if (typeof path === 'string' && path.startsWith(`private_place_photos/${uid}/`)) await deletePhotoSafe(path);
+    }
+    await deleteAll(places);
+  } catch {
+    /* best-effort */
+  }
   // The record of what this account reported (users/{uid}/my_reports).
   try {
     await deleteAll(await getDocs(collection(db, 'users', uid, 'my_reports')));

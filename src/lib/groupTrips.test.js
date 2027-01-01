@@ -17,7 +17,10 @@ vi.mock('firebase/firestore', () => ({
   arrayUnion: vi.fn((...a) => ({ union: a })),
   arrayRemove: vi.fn((...a) => ({ remove: a })),
   deleteField: vi.fn(() => 'DELETE'),
+  runTransaction: vi.fn(async (_db, fn) => fn(tripTx)),
 }));
+// refreshPrivateStopsOnTrips reads the trip and writes it back in a transaction.
+const tripTx = vi.hoisted(() => ({ data: null, get: vi.fn(async () => ({ exists: () => true, data: () => tripTx.data })), update: vi.fn() }));
 vi.mock('./firebase', () => ({ db: {} }));
 // sendInvite runs the invite's own write against a fake transaction, so a
 // test can see exactly what the trip write holds.
@@ -35,7 +38,7 @@ vi.mock('./notifications', () => ({
 }));
 
 import { addDoc, updateDoc } from 'firebase/firestore';
-import { createGroupTrip, addGroupMember, addGroupPlace, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds, addPrivateGroupStop, syncPrivateStopSharing } from './groupTrips';
+import { createGroupTrip, addGroupMember, addGroupPlace, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds, addPrivateGroupStop, syncPrivateStopSharing, refreshPrivateStopsOnTrips } from './groupTrips';
 
 describe('private places stay out of group trips', () => {
   it('createGroupTrip leaves private stops out of the shared places', async () => {
@@ -68,7 +71,7 @@ describe('a private place the creator puts on a group trip', () => {
     batch.commit.mockClear();
     expect(await addPrivateGroupStop(trip, 'ann', place)).toEqual(stop);
     expect(batch.update.mock.calls).toEqual([
-      [{ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['bob'] }, updatedAt: 'ts' }],
+      [{ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['bob'] }, tripSharedWith: { union: ['bob'] }, updatedAt: 'ts' }],
       [{ id: 't1', path: 'group_trips/g1' }, { places: { union: [stop] } }],
     ]);
     expect(batch.commit).toHaveBeenCalledTimes(1);
@@ -82,12 +85,38 @@ describe('a private place the creator puts on a group trip', () => {
   });
   it('members who joined later are shared by the creator’s sync', async () => {
     updateDoc.mockClear();
-    const n = await syncPrivateStopSharing({ ...trip, memberUids: ['ann', 'bob', 'cat', 'dee'], places: [stop, { id: 'web1' }] }, 'ann', [{ ...place, sharedWith: ['bob', 'cat'] }]);
+    const n = await syncPrivateStopSharing([{ ...trip, memberUids: ['ann', 'bob', 'cat', 'dee'], places: [stop, { id: 'web1' }] }], 'ann', [{ ...place, sharedWith: ['bob', 'cat'], tripSharedWith: ['bob'] }]);
     expect(n).toBe(1);
-    expect(updateDoc).toHaveBeenCalledWith({ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['dee'] }, updatedAt: 'ts' });
+    expect(updateDoc).toHaveBeenCalledWith({ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: ['bob', 'cat', 'dee'], tripSharedWith: ['bob', 'dee'], updatedAt: 'ts' });
     updateDoc.mockClear();
-    expect(await syncPrivateStopSharing({ ...trip, places: [stop] }, 'bob', [])).toBe(0);
+    expect(await syncPrivateStopSharing([{ ...trip, places: [stop] }], 'bob', [])).toBe(0);
     expect(updateDoc).not.toHaveBeenCalled();
+  });
+  it('someone who left (or was removed) loses a place they only had through the trip; a direct share stays', async () => {
+    updateDoc.mockClear();
+    // bob left; cat was shared directly (not on tripSharedWith).
+    const n = await syncPrivateStopSharing([{ ...trip, memberUids: ['ann'], places: [stop] }], 'ann', [{ ...place, sharedWith: ['bob', 'cat'], tripSharedWith: ['bob'] }]);
+    expect(n).toBe(1);
+    expect(updateDoc).toHaveBeenCalledWith({ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: ['cat'], tripSharedWith: [], updatedAt: 'ts' });
+  });
+  it('taking the stop off every trip takes back all trip access; on another trip it stays for those members', async () => {
+    updateDoc.mockClear();
+    const other = { id: 'g2', memberUids: ['ann', 'bob'], places: [stop] };
+    await syncPrivateStopSharing([{ ...trip, places: [] }, other], 'ann', [{ ...place, sharedWith: ['bob', 'cat', 'dee'], tripSharedWith: ['bob', 'dee'] }]);
+    expect(updateDoc).toHaveBeenCalledWith({ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: ['bob', 'cat'], tripSharedWith: ['bob'], updatedAt: 'ts' });
+    updateDoc.mockClear();
+    expect(await syncPrivateStopSharing([], 'ann', [{ ...place, sharedWith: ['cat'], tripSharedWith: [] }])).toBe(0);
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+  it('a rename replaces the stop on the trips it is on (name, point, category), nothing else', async () => {
+    tripTx.update.mockClear();
+    tripTx.data = { places: [{ id: 'web1' }, stop] };
+    const n = await refreshPrivateStopsOnTrips('ann', { ...place, name: 'Casa Ann' }, [{ ...trip, places: [stop] }, { id: 'g9', places: [] }]);
+    expect(n).toBe(1);
+    expect(tripTx.update).toHaveBeenCalledWith({ id: 't1', path: 'group_trips/g1' }, { places: [{ id: 'web1' }, { ...stop, name: 'Casa Ann' }] });
+    tripTx.update.mockClear();
+    expect(await refreshPrivateStopsOnTrips('ann', place, [{ ...trip, places: [stop] }])).toBe(0);
+    expect(tripTx.update).not.toHaveBeenCalled();
   });
   it('addGroupPlace and createGroupTrip still leave a private stop out', async () => {
     updateDoc.mockClear();

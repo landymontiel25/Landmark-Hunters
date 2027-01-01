@@ -23,7 +23,11 @@ const h = vi.hoisted(() => ({
   docs: {},
   trips: [],
   addPrivateGroupStop: vi.fn(async () => {}),
+  sync: vi.fn(async () => 0),
+  refreshStops: vi.fn(async () => 0),
   notices: [],
+  friends: new Set(['bob']),
+  hidden: new Set(),
 }));
 vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'ann' } }) }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: h.coords, refresh: () => {}, refreshing: false, error: null }) }));
@@ -41,7 +45,14 @@ vi.mock('../lib/notifications', () => ({
   }),
 }));
 vi.mock('../lib/friends', () => ({ getUserProfile: async (u) => ({ username: u }) }));
-vi.mock('../lib/groupTrips', () => ({ listMyGroupTrips: async () => h.trips, addPrivateGroupStop: (...a) => h.addPrivateGroupStop(...a) }));
+vi.mock('../lib/groupTrips', () => ({
+  listMyGroupTrips: async () => h.trips,
+  addPrivateGroupStop: (...a) => h.addPrivateGroupStop(...a),
+  syncPrivateStopSharing: (...a) => h.sync(...a),
+  refreshPrivateStopsOnTrips: (...a) => h.refreshStops(...a),
+}));
+vi.mock('../lib/FriendsContext', () => ({ useFriends: () => ({ friendUids: h.friends }) }));
+vi.mock('../lib/safetyApi', () => ({ loadHiddenPeople: async () => h.hidden }));
 vi.mock('../lib/imageUtils', () => ({ pickPhoto: async () => null }));
 // The small map reduced to its result: one tap moves the pin.
 vi.mock('../components/PrivatePinMap', () => ({
@@ -95,6 +106,10 @@ beforeEach(() => {
   h.trips = [];
   h.notices = [];
   h.addPrivateGroupStop.mockClear();
+  h.sync.mockClear();
+  h.refreshStops.mockClear();
+  h.friends = new Set(['bob']);
+  h.hidden = new Set();
   h.toast.show.mockClear();
   h.addPlace.mockClear();
   h.confirm.mockClear();
@@ -180,7 +195,7 @@ describe('My Places', () => {
     expect(h.writes[0]).toMatchObject({ op: 'update', path: 'users/ann/private_places/pp1' });
     expect(Object.keys(h.writes[0].data).sort()).toEqual(['name', 'updatedAt']);
     expect(h.writes[0].data.name).toBe('The Hotel');
-    expect(h.toast.show.mock.calls.at(-1)[0]).toMatch(/Only you see this name/);
+    expect(h.toast.show.mock.calls.at(-1)[0]).toMatch(/Only you see it/);
   });
 
   it('edits name, description, category, note and the pin in the full form', async () => {
@@ -217,7 +232,7 @@ describe('My Places', () => {
     expect(h.notices).toHaveLength(1);
     expect(h.notices[0]).toMatchObject({ to: 'bea', notice: { type: 'place_share', message: '@ann shared a place with you.' } });
     expect(h.notices[0].notice.place).toMatchObject({ name: 'Our hotel', placeId: 'pp1' });
-    expect(h.writes).toEqual([{ op: 'update', path: 'users/ann/private_places/pp1', data: { sharedWith: { union: ['bea'] }, updatedAt: 'TS' } }]);
+    expect(h.writes).toEqual([{ op: 'update', path: 'users/ann/private_places/pp1', data: { sharedWith: { union: ['bea'] }, tripSharedWith: { remove: ['bea'] }, updatedAt: 'TS' } }]);
   });
 
   it('lists who it is shared with and unshares one person or everyone, with the warning', async () => {
@@ -259,6 +274,31 @@ describe('My Places', () => {
     await click(button('Miami crew'));
     expect(h.addPrivateGroupStop).toHaveBeenCalledWith(h.trips[0], 'ann', expect.objectContaining({ id: 'pp1' }));
     expect(h.toast.show.mock.calls.at(-1)[0]).toMatch(/don't earn points/);
+  });
+
+  it('keeps trip readers right on load (the sharing sync runs with your trips)', async () => {
+    h.trips = [{ id: 'g1', name: 'Miami crew', memberUids: ['ann', 'bea'], places: [] }];
+    await renderIt();
+    expect(h.sync).toHaveBeenCalledTimes(1);
+    expect(h.sync).toHaveBeenCalledWith(h.trips, 'ann', h.places);
+  });
+
+  it('a rename also renames the place on your group trip stops, and says who sees it', async () => {
+    h.places[0].sharedWith = ['bea'];
+    await renderIt();
+    await click(button('Rename Our hotel'));
+    await type(container.querySelector('input[name="mp-rename"]'), 'The Hotel');
+    await click(button('Save name'));
+    expect(h.refreshStops).toHaveBeenCalledWith('ann', expect.objectContaining({ id: 'pp1', name: 'The Hotel' }));
+    expect(h.toast.show.mock.calls.at(-1)[0]).toBe('Renamed to The Hotel. Private place. Only you and people you share with see it.');
+  });
+
+  it('a saved copy has no Share (only the creator shares) and no group trip', async () => {
+    h.places = [{ id: 'sv_bob_bp1', ownerUid: 'ann', name: "Bob's Cafe", ...MIAMI, kind: 'cafe', visits: [], source: 'shared', sharedFrom: { uid: 'bob', name: 'bob', placeId: 'bp1' } }];
+    await renderIt();
+    expect(button("Share Bob's Cafe with a friend")).toBeUndefined();
+    expect(button("Add Bob's Cafe to a group trip")).toBeUndefined();
+    expect(button("Rename Bob's Cafe")).toBeDefined();
   });
 
   it('rings the place the Map opened (?place=)', async () => {
@@ -314,6 +354,27 @@ describe('Shared with me', () => {
     await click(button("Save Bob's Cafe to My Places"));
     expect(h.writes).toHaveLength(1);
     expect(h.writes[0]).toMatchObject({ op: 'set', path: copyPath, data: { name: "Bob's Cafe", source: 'shared', sharedFrom: { uid: 'bob', name: 'bob', placeId: 'bp1' } } });
+  });
+
+  it("never shows a stranger's place (someone who isn't a friend or on a trip with you)", async () => {
+    h.shared = [{ ...BOB, id: 'ep1', ownerUid: 'eve', name: 'Eve spot' }];
+    await renderIt();
+    expect(container.querySelector('.mp-live')).toBeNull();
+    expect(container.textContent).not.toContain('Eve spot');
+  });
+
+  it("never shows a blocked person's place, even a friend's", async () => {
+    h.shared = [BOB];
+    h.hidden = new Set(['bob']);
+    await renderIt();
+    expect(container.querySelector('.mp-live')).toBeNull();
+  });
+
+  it('shows a group trip co-member who is not a friend', async () => {
+    h.shared = [{ ...BOB, id: 'cp1', ownerUid: 'cy', name: 'Cy place' }];
+    h.trips = [{ id: 'g1', name: 'Crew', memberUids: ['ann', 'cy'], places: [] }];
+    await renderIt();
+    expect(container.querySelector('.mp-live').textContent).toContain('Cy place');
   });
 
   it('once saved it says Saved, and saving again updates that copy instead of adding one', async () => {

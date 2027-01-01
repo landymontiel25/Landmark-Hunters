@@ -163,7 +163,7 @@ export async function wipeAccountData(db, uid, { bucket = null, tips = deleteMyT
   // firestore.indexes.json). Your own places go with users/{uid} below.
   await step('private_places_shared', async () => {
     const shared = (await db.collectionGroup('private_places').where('sharedWith', 'array-contains', uid).get()).docs;
-    for (const d of shared) await d.ref.update({ sharedWith: FieldValue.arrayRemove(uid) });
+    for (const d of shared) await d.ref.update({ sharedWith: FieldValue.arrayRemove(uid), tripSharedWith: FieldValue.arrayRemove(uid) });
     return shared.length;
   });
   await step('custom_landmarks', async () => {

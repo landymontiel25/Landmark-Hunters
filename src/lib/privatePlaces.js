@@ -38,6 +38,10 @@ import { sendInvite } from './notifications';
 // instead of adding a second. Their rating and visits live on their copy.
 // Unsharing or deleting the creator's doc ends the live read; saved copies
 // stay. A friend is told with a 'place_share' notice (friends only).
+// tripSharedWith: the uids in sharedWith who got it only through a group
+// trip stop (groupTrips.addPrivateGroupStop); the creator's sync takes
+// them off again when they're on no trip with that stop any more. A direct
+// share (sharePlaceWith) takes a uid off tripSharedWith, so it stays.
 
 export const PRIVATE_NAME_MAX = 120;
 export const PRIVATE_ADDRESS_MAX = 300;
@@ -183,6 +187,24 @@ export function findDuplicatePlace(rows, input) {
   return rows.find((p) => p && normalizePlaceName(p.name) === name && near(p)) || null;
 }
 
+// The copy of a shared place you already have, or null: only ever a copy
+// of the same origin (its sv_ id, the same sharedFrom uid and placeId, or
+// an older copy from the same sharer with no placeId, same name, right
+// there). A shared place never folds into a place of your own with the
+// same name: that one is yours, not a copy.
+export function findSharedCopy(rows, input) {
+  const from = input?.sharedFrom;
+  if (!Array.isArray(rows) || !from?.uid) return null;
+  const copies = rows.filter((p) => p?.sharedFrom?.uid === from.uid);
+  if (from.placeId) {
+    const exact = rows.find((p) => p?.id === privateCopyId(from.uid, from.placeId)) || copies.find((p) => p.sharedFrom.placeId === from.placeId);
+    if (exact) return exact;
+  }
+  const name = normalizePlaceName(input?.name);
+  const near = (p) => isLat(p?.lat) && isLng(p?.lng) && isLat(input?.lat) && isLng(input?.lng) && distanceMeters(p.lat, p.lng, input.lat, input.lng) <= PRIVATE_DEDUPE_METERS;
+  return copies.find((p) => !p.sharedFrom.placeId && near(p) && normalizePlaceName(p.name) === name) || null;
+}
+
 async function myPlaceRows(uid) {
   const snap = await getDocs(collection(db, 'users', uid, 'private_places'));
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
@@ -199,10 +221,12 @@ export async function addPrivatePlace(uid, input, { existing } = {}) {
   if (!db || !uid) throw userError('Sign in to keep your own places.');
   const data = privatePlaceDoc(input);
   const rows = Array.isArray(existing) ? existing : await myPlaceRows(uid).catch(() => []);
-  const dup = findDuplicatePlace(rows, { ...input, name: data.name, sharedFrom: data.sharedFrom });
+  const probe = { ...input, name: data.name, sharedFrom: data.sharedFrom };
+  const dup = data.sharedFrom ? findSharedCopy(rows, probe) : findDuplicatePlace(rows, probe);
   if (dup) {
-    const patch = { name: data.name, kind: data.kind };
-    if (data.note) patch.note = data.note;
+    // A copy keeps the name you gave it; a place of yours takes the new one.
+    const patch = data.sharedFrom ? { kind: data.kind } : { name: data.name, kind: data.kind };
+    if (data.note && !data.sharedFrom) patch.note = data.note;
     if (data.description) patch.description = data.description;
     await updatePrivatePlace(uid, dup.id, patch);
     return dup.id;
@@ -443,7 +467,9 @@ export async function sharePlaceWith(uid, place, recipientUid, { username, notif
   const already = Array.isArray(place.sharedWith) ? place.sharedWith : [];
   if (!already.includes(recipientUid) && already.length >= PRIVATE_SHARED_MAX) throw userError(SHARE_FULL_MESSAGE);
   const ref = placeRef(uid, place.id);
-  const change = { sharedWith: arrayUnion(recipientUid), updatedAt: serverTimestamp() };
+  // Shared directly now: no longer only through a group trip, so leaving
+  // the trip won't take it away.
+  const change = { sharedWith: arrayUnion(recipientUid), tripSharedWith: arrayRemove(recipientUid), updatedAt: serverTimestamp() };
   if (!notify) {
     await updateDoc(ref, change);
     return;
@@ -469,8 +495,12 @@ export async function sharePlaceWithMany(uid, place, recipientUids) {
 // saved stay theirs.
 export async function unsharePlace(uid, place, recipientUid) {
   if (!db || !uid || !place?.id || !recipientUid) return;
-  const sharedWith = recipientUid === 'all' ? [] : arrayRemove(recipientUid);
-  await updateDoc(placeRef(uid, place.id), { sharedWith, updatedAt: serverTimestamp() });
+  const all = recipientUid === 'all';
+  await updateDoc(placeRef(uid, place.id), {
+    sharedWith: all ? [] : arrayRemove(recipientUid),
+    tripSharedWith: all ? [] : arrayRemove(recipientUid),
+    updatedAt: serverTimestamp(),
+  });
 }
 
 // What a recipient sees of someone's place, run through the tip word
@@ -523,6 +553,19 @@ export function subscribeSharedWithMe(uid, onRows, onError) {
   );
 }
 
+// Who sees a place of yours, in words (the Map's pin card, rename).
+export const privacyLine = (place) =>
+  Array.isArray(place?.sharedWith) && place.sharedWith.length ? 'Private place. Only you and people you share with see it.' : 'Private place. Only you see it.';
+
+// Who may show up under "Shared with me" (the rules let any creator list
+// anyone; they can't check friendships or trips): a friend, or someone on
+// one of your group trips, and never anyone blocked either way (the
+// hidden set, safetyApi.loadHiddenPeople).
+export function allowedSharedRows(rows, { friendUids, coMemberUids, hiddenUids } = {}) {
+  const ok = (u) => !!u && !(hiddenUids && hiddenUids.has?.(u)) && (!!friendUids?.has?.(u) || !!coMemberUids?.has?.(u));
+  return (Array.isArray(rows) ? rows : []).filter((r) => ok(r?.ownerUid));
+}
+
 // What a friend sees of a shared notice, run through the same word filter
 // as tips before it shows. A name that fails hides the whole share; an
 // address or note that fails is left out (filtered: true says so).
@@ -573,10 +616,12 @@ export const sharedFromLive = (row, ownerName = '') => ({
 
 // Saves someone's shared place as your own copy. With a placeId (a live
 // share, a group stop, a newer notice) it is users/{you}/private_places/
-// sv_{creatorUid}_{placeId}: saving again updates that copy's words, point
-// and photo and keeps your note, rating and visits. An older notice with
-// no placeId is matched by findDuplicatePlace the same way. `existing`:
-// your current list, if you have it. -> your copy's id.
+// sv_{creatorUid}_{placeId}: saving again refreshes that copy's category,
+// description, point and address, and its photo only while it still shows
+// theirs. Your name for it, your note, a photo of your own, your rating and
+// visits stay. An older notice with no placeId is matched by findSharedCopy
+// (never a place of your own). `existing`: your current list, if you have
+// it. -> your copy's id.
 export async function saveSharedPlace(uid, shared, { existing } = {}) {
   if (!db || !uid) throw userError('Sign in to keep your own places.');
   const from = shared?.from?.uid ? { uid: shared.from.uid, name: shared.from.name, placeId: shared.placeId || undefined } : null;
@@ -597,27 +642,26 @@ export async function saveSharedPlace(uid, shared, { existing } = {}) {
   const data = privatePlaceDoc(input);
   const id = privateCopyId(from.uid, placeId);
   const ref = placeRef(uid, id);
-  const refresh = {
-    name: data.name,
+  const refresh = (mine) => ({
     address: data.address,
     lat: data.lat,
     lng: data.lng,
     kind: data.kind,
     description: data.description,
-    photoURL: data.photoURL,
+    ...(mine?.photoPath ? {} : { photoURL: data.photoURL }),
     updatedAt: serverTimestamp(),
-  };
+  });
   const snap = await getDoc(ref).catch(() => null);
   if (snap?.exists?.()) {
-    await updateDoc(ref, refresh);
+    await updateDoc(ref, refresh(snap.data?.() || null));
     return id;
   }
   // An older copy of the same place (saved before placeIds), or one of
   // yours by the same name right there: that one is updated instead.
   const rows = Array.isArray(existing) ? existing : await myPlaceRows(uid).catch(() => []);
-  const dup = findDuplicatePlace(rows, { ...input, name: data.name, sharedFrom: data.sharedFrom });
+  const dup = findSharedCopy(rows, { ...input, name: data.name, sharedFrom: data.sharedFrom });
   if (dup && dup.id !== id) {
-    const patch = { name: data.name, kind: data.kind, updatedAt: serverTimestamp() };
+    const patch = { kind: data.kind, updatedAt: serverTimestamp() };
     if (data.description) patch.description = data.description;
     await updateDoc(placeRef(uid, dup.id), patch);
     return dup.id;

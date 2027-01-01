@@ -1536,6 +1536,21 @@ await t('a member can not add someone else’s place, nor a stop for a place not
   await assertFails(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion(gStop({ name: 'Renamed' })) }));
   await assertFails(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion(gStop({ id: 'private:bob:pp_b', ownerUid: 'bob', placeId: 'pp_b' })) }));
 });
+await t('tripSharedWith: only inside sharedWith, and the creator can take trip readers off', async () => {
+  const db = as('ann');
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_g'), { tripSharedWith: ['bob', 'cat'], updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/pp_g'), { tripSharedWith: ['bob', 'eve'], updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('bob'), 'users/ann/private_places/pp_g'), { tripSharedWith: [], updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(db, 'users/ann/private_places/pp_t'), pp({ sharedWith: [], tripSharedWith: ['bob'] })));
+});
+await t('the creator can replace their stop with its new name (one stop changed)', async () => {
+  const snap = await getDoc(doc(as('ann'), 'group_trips/gp'));
+  const places = snap.data().places.map((p) => (p.id === 'private:ann:pp_g' ? gStop({ name: 'Casa Ann' }) : p));
+  await assertSucceeds(updateDoc(doc(as('ann'), 'group_trips/gp'), { places }));
+  const bobPlaces = places.map((p) => (p.id === 'private:ann:pp_g' ? gStop({ name: 'Bob says' }) : p));
+  await assertFails(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: bobPlaces }));
+  await assertSucceeds(updateDoc(doc(as('ann'), 'group_trips/gp'), { places: places.map((p) => (p.id === 'private:ann:pp_g' ? gStop() : p)) }));
+});
 await t('a plain place still adds, one at a time', async () => {
   await assertSucceeds(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion({ id: 'web1', name: 'Cafe', lat: 1, lng: 2 }) }));
   await assertFails(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion({ id: 'web2', name: 'A' }, { id: 'web3', name: 'B' }) }));

@@ -63,7 +63,8 @@ export function KindPicker({ value, onChange, idPrefix }) {
 //
 // A private place pays no points and is never a public landmark: nothing
 // here writes custom_landmarks or checkins.
-// onSaved({ id, name, updated }) after the save and its toast.
+// onSaved({ id, name, updated, values? }) after the save and its toast
+// (values: the name, kind and point an edit saved).
 export default function PrivatePlaceForm({ uid, mode = 'create', place = null, initialPin = null, existing, onSaved, onCancel, idPrefix = 'ppf' }) {
   const toast = useToast();
   const { coords, refresh, refreshing } = useGeo();
@@ -169,7 +170,7 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
         if (photoFile) photoOk = await uploadPrivatePlacePhoto(uid, place, photoFile).then(() => true, (err) => photoFailed(err));
         else if (dropPhoto && place.photoURL) await removePrivatePlacePhoto(uid, place);
         if (photoOk) toast?.show(`Saved your changes to ${clean}.`, { tone: 'success' });
-        onSaved?.({ id: place.id, name: clean, updated: true });
+        onSaved?.({ id: place.id, name: clean, updated: true, values: { name: clean, kind, lat: pin.lat, lng: pin.lng } });
         return;
       }
       const rows = Array.isArray(existing) ? existing : null;
@@ -217,7 +218,7 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
         </span>
         <p className="mp-meta ppf-hint">{pin ? 'Drag the pin, or tap the map, to put it exactly where the place is.' : 'Tap the map to place the pin, use your location, or find an address.'}</p>
         <Suspense fallback={<div className="ppf-map" aria-hidden="true" />}>
-          <PrivatePinMap lat={view.lat} lng={view.lng} onMove={(p) => movePin(p)} label={pin ? 'Pin location. Drag the pin or tap to move it.' : 'Map. Tap to place the pin.'} />
+          <PrivatePinMap pin={pin} center={view} onMove={(p) => movePin(p)} label={pin ? 'Pin location. Drag the pin or tap to move it.' : 'Map. Tap to place the pin.'} />
         </Suspense>
         <p className="mp-meta" aria-live="polite">
           {pin ? (address ? `Pin at ${address}` : 'Pin placed') : 'No pin yet'}

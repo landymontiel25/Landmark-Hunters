@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 // leafletGuards: Leaflet plus a fix for two timers that outlive their map.
 import L from '../lib/leafletGuards';
@@ -8,6 +8,11 @@ import 'leaflet/dist/leaflet.css';
 // you drag, or tap the map to move it there. Its own file so Leaflet loads
 // only when the form opens (PrivatePlaceForm lazy-loads it), never with
 // the My Places list.
+//
+// `pin`: where the place is, or null before one is placed (create with no
+// spot from the Map): then there's no marker at all, only the map at
+// `center` (your location once it's known), so nothing looks chosen that
+// isn't.
 
 const SAT_TILE = {
   url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -25,14 +30,26 @@ const PIN_ICON = L.divIcon({
   iconAnchor: [13, 28],
 });
 
-// Keeps the map on the pin when it moves from outside (Use my location, an
-// address found).
-function Recenter({ lat, lng }) {
+// Follows the pin when it moves (Use my location, an address found, a tap).
+// Before there is one, it follows `center` (a GPS fix arriving) only until
+// you pan or zoom the map yourself.
+function Recenter({ pin, center }) {
   const map = useMap();
+  const touched = useRef(false);
+  useMapEvents({
+    dragstart: () => (touched.current = true),
+    zoomstart: (e) => {
+      if (e?.originalEvent) touched.current = true;
+    },
+  });
   useEffect(() => {
-    map.setView([lat, lng], map.getZoom());
+    if (pin) map.setView([pin.lat, pin.lng], map.getZoom());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lat, lng]);
+  }, [pin?.lat, pin?.lng]);
+  useEffect(() => {
+    if (!pin && !touched.current) map.setView([center.lat, center.lng], map.getZoom());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [center.lat, center.lng]);
   return null;
 }
 
@@ -41,25 +58,28 @@ function TapToMove({ onMove }) {
   return null;
 }
 
-export default function PrivatePinMap({ lat, lng, onMove, label = 'Pin location' }) {
+export default function PrivatePinMap({ pin, center, onMove, label = 'Pin location' }) {
+  const at = pin || center;
   return (
     <div className="ppf-map" role="group" aria-label={label}>
-      <MapContainer center={[lat, lng]} zoom={17} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
+      <MapContainer center={[at.lat, at.lng]} zoom={17} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
         <TileLayer url={SAT_TILE.url} attribution={SAT_TILE.attribution} />
         <TileLayer url={LABELS_TILE.url} attribution={LABELS_TILE.attribution} zIndex={650} />
-        <Recenter lat={lat} lng={lng} />
+        <Recenter pin={pin} center={center} />
         <TapToMove onMove={onMove} />
-        <Marker
-          position={[lat, lng]}
-          icon={PIN_ICON}
-          draggable
-          eventHandlers={{
-            dragend: (e) => {
-              const p = e.target.getLatLng();
-              onMove({ lat: p.lat, lng: p.lng });
-            },
-          }}
-        />
+        {pin && (
+          <Marker
+            position={[pin.lat, pin.lng]}
+            icon={PIN_ICON}
+            draggable
+            eventHandlers={{
+              dragend: (e) => {
+                const p = e.target.getLatLng();
+                onMove({ lat: p.lat, lng: p.lng });
+              },
+            }}
+          />
+        )}
       </MapContainer>
     </div>
   );
