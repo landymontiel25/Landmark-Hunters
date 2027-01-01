@@ -88,6 +88,7 @@ const FILES = (u) => [
   `landmark_photos/cl/${u}_9.jpg`,
   `account_exports/${u}/e.json`,
   `guide_uploads/${u}/g.pdf`,
+  `private_place_photos/${u}/pp_1/p.jpg`,
   `tip_photos/${u}/t.jpg`,
 ];
 

@@ -12,9 +12,11 @@ import {
   arrayUnion,
   arrayRemove,
   deleteField,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { sendInvite, groupInviteMessage } from './notifications';
+import { privateGroupStop, isPrivateGroupStop, PRIVATE_SHARED_MAX } from './privatePlaces';
 import { screenText, textRefused } from './textFilter';
 
 // firestore.rules caps memberUids at 25 (owner included).
@@ -51,7 +53,9 @@ function fullError() {
 const nameOrNull = (n) => (n === undefined ? null : n);
 export const cleanPlace = (p) => Object.fromEntries(Object.entries(p || {}).filter(([, v]) => v !== undefined));
 // A private place (My Places, private: true) is yours alone: it never goes
-// into a group trip, which every member reads.
+// into a group trip, which every member reads, through createGroupTrip or
+// addGroupPlace. Its creator can put one on a trip on purpose with
+// addPrivateGroupStop, which shares the place with the members too.
 const notPrivate = (p) => !p?.private;
 
 // A trip's name reaches every member and invite: the word filter's block
@@ -237,4 +241,52 @@ export async function removeGroupPlace(trip, placeId) {
   const place = (trip.places || []).find((p) => p.id === placeId);
   if (!place) return;
   await updateDoc(doc(db, 'group_trips', trip.id), { places: arrayRemove(place) });
+}
+
+// One of your own My Places as a stop on the trip (2027-01-01): the stop
+// ({ id: 'private:{you}:{placeId}', private, ownerUid, placeId, name, lat,
+// lng, kind }) and every current member added to the place's sharedWith,
+// in one write (firestore.rules checks the stop's shape and that the
+// members can read the place). Members check in and rate on their own copy
+// (privatePlaces.saveGroupStopCopy); only you edit the place.
+export async function addPrivateGroupStop(trip, uid, place) {
+  if (!db || !uid || !place?.id || !(trip.memberUids || []).includes(uid)) throw privateStopError();
+  const stop = privateGroupStop(uid, place);
+  const already = Array.isArray(place.sharedWith) ? place.sharedWith : [];
+  const members = (trip.memberUids || []).filter((m) => m !== uid && !already.includes(m));
+  if (already.length + members.length > PRIVATE_SHARED_MAX) throw privateStopError(`A place can be shared with up to ${PRIVATE_SHARED_MAX} people.`);
+  const onTrip = (trip.places || []).some((p) => p.id === stop.id);
+  const batch = writeBatch(db);
+  if (members.length) {
+    batch.update(doc(db, 'users', uid, 'private_places', place.id), { sharedWith: arrayUnion(...members), updatedAt: serverTimestamp() });
+  }
+  if (!onTrip) batch.update(doc(db, 'group_trips', trip.id), { places: arrayUnion(stop) });
+  if (!members.length && onTrip) return stop;
+  await batch.commit();
+  return stop;
+}
+function privateStopError(message = 'Could not add that place to the trip.') {
+  const e = new Error(message);
+  e.userMessage = message;
+  return e;
+}
+
+// Members who joined after you added a private stop can't add themselves
+// to your place (only you write it). Call this from your own client when
+// the trip loads: it shares each of your private stops with every current
+// member who isn't on it yet. `myPlaces`: your places (usePrivatePlaces).
+export async function syncPrivateStopSharing(trip, uid, myPlaces) {
+  if (!db || !uid || !trip) return 0;
+  const byId = new Map((myPlaces || []).map((p) => [p.id, p]));
+  let n = 0;
+  for (const stop of (trip.places || []).filter((s) => isPrivateGroupStop(s) && s.ownerUid === uid)) {
+    const place = byId.get(stop.placeId);
+    if (!place) continue;
+    const already = Array.isArray(place.sharedWith) ? place.sharedWith : [];
+    const missing = (trip.memberUids || []).filter((m) => m !== uid && !already.includes(m));
+    if (!missing.length || already.length + missing.length > PRIVATE_SHARED_MAX) continue;
+    await updateDoc(doc(db, 'users', uid, 'private_places', place.id), { sharedWith: arrayUnion(...missing), updatedAt: serverTimestamp() });
+    n++;
+  }
+  return n;
 }

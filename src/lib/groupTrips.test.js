@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 
+const batch = vi.hoisted(() => ({ update: vi.fn(), commit: vi.fn(async () => {}) }));
 vi.mock('firebase/firestore', () => ({
-  doc: vi.fn(() => ({ id: 't1' })),
+  doc: vi.fn((_db, ...path) => ({ id: 't1', path: path.join('/') })),
+  writeBatch: vi.fn(() => batch),
+  collectionGroup: vi.fn(),
   addDoc: vi.fn(async () => ({ id: 't1' })),
   updateDoc: vi.fn(async () => {}),
   deleteDoc: vi.fn(),
@@ -32,7 +35,7 @@ vi.mock('./notifications', () => ({
 }));
 
 import { addDoc, updateDoc } from 'firebase/firestore';
-import { createGroupTrip, addGroupMember, addGroupPlace, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds } from './groupTrips';
+import { createGroupTrip, addGroupMember, addGroupPlace, removeGroupMember, MAX_GROUP_MEMBERS, withUnshownIds, addPrivateGroupStop, syncPrivateStopSharing } from './groupTrips';
 
 describe('private places stay out of group trips', () => {
   it('createGroupTrip leaves private stops out of the shared places', async () => {
@@ -52,6 +55,43 @@ describe('private places stay out of group trips', () => {
   it('addGroupPlace refuses a private place', async () => {
     updateDoc.mockClear();
     await addGroupPlace({ id: 't', places: [] }, { id: 'private:pp1', name: 'Our hotel', private: true });
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('a private place the creator puts on a group trip', () => {
+  const place = { id: 'pp1', name: 'Our hotel', lat: 25.76, lng: -80.19, kind: 'hotel', note: 'secret', sharedWith: ['cat'] };
+  const trip = { id: 'g1', memberUids: ['ann', 'bob', 'cat'], places: [] };
+  const stop = { id: 'private:ann:pp1', private: true, ownerUid: 'ann', placeId: 'pp1', name: 'Our hotel', lat: 25.76, lng: -80.19, kind: 'hotel' };
+  it('adds the stop and shares the place with every other member, in one write', async () => {
+    batch.update.mockClear();
+    batch.commit.mockClear();
+    expect(await addPrivateGroupStop(trip, 'ann', place)).toEqual(stop);
+    expect(batch.update.mock.calls).toEqual([
+      [{ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['bob'] }, updatedAt: 'ts' }],
+      [{ id: 't1', path: 'group_trips/g1' }, { places: { union: [stop] } }],
+    ]);
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+  it('the stop never carries the note, rating or visits', async () => {
+    const s = await addPrivateGroupStop(trip, 'ann', { ...place, myRating: 5, visits: [{ at: 1 }] });
+    expect(Object.keys(s).sort()).toEqual(['id', 'kind', 'lat', 'lng', 'name', 'ownerUid', 'placeId', 'private']);
+  });
+  it('only a member adds one', async () => {
+    await expect(addPrivateGroupStop(trip, 'eve', place)).rejects.toBeTruthy();
+  });
+  it('members who joined later are shared by the creator’s sync', async () => {
+    updateDoc.mockClear();
+    const n = await syncPrivateStopSharing({ ...trip, memberUids: ['ann', 'bob', 'cat', 'dee'], places: [stop, { id: 'web1' }] }, 'ann', [{ ...place, sharedWith: ['bob', 'cat'] }]);
+    expect(n).toBe(1);
+    expect(updateDoc).toHaveBeenCalledWith({ id: 't1', path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['dee'] }, updatedAt: 'ts' });
+    updateDoc.mockClear();
+    expect(await syncPrivateStopSharing({ ...trip, places: [stop] }, 'bob', [])).toBe(0);
+    expect(updateDoc).not.toHaveBeenCalled();
+  });
+  it('addGroupPlace and createGroupTrip still leave a private stop out', async () => {
+    updateDoc.mockClear();
+    await addGroupPlace({ id: 'g1', places: [] }, stop);
     expect(updateDoc).not.toHaveBeenCalled();
   });
 });

@@ -110,6 +110,27 @@ service firebase.storage {
       allow update: if false;
       allow delete: if isAdmin();
     }
+    // A My Places photo (src/lib/privatePlaces.js uploadPrivatePlacePhoto,
+    // 2027-01-01): the creator's own folder, one folder per place, JPEGs
+    // under 3 MB, counted in the upload cap, never overwritten. Read by the
+    // creator, the admin, or someone the place is shared with (its
+    // sharedWith in Firestore, one lookup). A saved copy keeps the download
+    // URL, which carries its own token, like every other photo here. The
+    // creator deletes it (a new photo, removing it, or the place).
+    match /private_place_photos/{uid}/{placeId}/{fileName} {
+      allow get: if request.auth != null
+        && (request.auth.uid == uid
+          || isAdmin()
+          || request.auth.uid in firestore.get(/databases/(default)/documents/users/$(uid)/private_places/$(placeId)).data.get('sharedWith', []));
+      allow create: if request.auth != null && request.auth.uid == uid
+        && resource == null
+        && placeId.matches('[A-Za-z0-9_-]{1,200}')
+        && fileName.matches('[A-Za-z0-9_-]{1,80}[.]jpg')
+        && isImageUpload()
+        && uploadAllowed('private_place_photos/' + uid + '/' + placeId + '/' + fileName);
+      allow update: if false;
+      allow delete: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+    }
     // Profile pictures (owner, 2026-11-14): avatars/{uid}.jpg, the owner's
     // own file only, JPEGs under 1 MB. Any signed-in account can view one
     // (friends, leaderboards); nobody can list them.

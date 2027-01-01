@@ -37,7 +37,9 @@ function rulesPaths(src) {
     }
   }
   const prefix = /^\/databases\/\{database\}\/documents\/|^\/b\/\{bucket\}\/o\//;
-  return out.filter((p) => prefix.test(p)).map((p) => p.replace(prefix, ''));
+  // A collection group match ({path=**}/private_places/...) adds no
+  // collection: it reads ones matched elsewhere.
+  return out.filter((p) => prefix.test(p)).map((p) => p.replace(prefix, '')).filter((p) => !p.includes('=**}'));
 }
 
 const firestorePaths = rulesPaths(read('firestore.rules'));

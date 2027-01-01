@@ -251,6 +251,19 @@ the PR that finishes it.
   export of `private_places` lands in the separate pl/deletion-export PR; the
   recursive `users/{uid}` delete already removes it. No per-user cap on the
   number of private places yet (rules can't count docs).
+- **Data layer for edit, pin, photo and live sharing (2027-01-01, branch
+  b13/my-places, NO UI yet):** source `'pin'`; editable description, photo
+  (`photoURL`/`photoPath`, storage `private_place_photos/{uid}/{placeId}/`),
+  exact pin and address; kinds add cafe, nightlife, attraction,
+  art-culture, nature, shopping. `sharedWith` (up to 50 uids) gives live
+  read access (collection group query, index in firestore.indexes.json);
+  a recipient's saved copy is `sv_{creatorUid}_{placeId}` (no duplicates).
+  Group trips take the creator's place as a `private:{uid}:{placeId}` stop
+  (`addPrivateGroupStop`, rules check shape and sharing). Left to do: the
+  UI, APP_HELP once it ships, and calling `syncPrivateStopSharing` from the
+  creator's client so members who join later get read access. `sharedWith`
+  isn't limited to friends in the rules (rules can't loop); recipients'
+  client filters words, and notices stay friends only.
 ## App Store purchases checked on the server (2026-12-31, NOT verified with a real Sandbox purchase)
 
 - `api/store-verify.js` and `api/app-store-notifications.js` check StoreKit 2

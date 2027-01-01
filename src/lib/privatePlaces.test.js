@@ -5,16 +5,26 @@
 // else's private places out.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const fs = vi.hoisted(() => ({ writes: [] }));
+const fs = vi.hoisted(() => ({ writes: [], rows: [], docs: {} }));
 vi.mock('./firebase', () => ({ db: {}, auth: { currentUser: { uid: 'ann' } } }));
 vi.mock('firebase/firestore', () => ({
   doc: (_db, ...path) => ({ path: path.join('/') }),
   collection: (_db, ...path) => ({ path: path.join('/') }),
+  collectionGroup: (_db, id) => ({ group: id }),
+  query: (q, ...w) => ({ ...q, where: w }),
+  where: (...a) => a,
+  arrayUnion: (...a) => ({ union: a }),
+  arrayRemove: (...a) => ({ remove: a }),
   serverTimestamp: () => 'SERVER_TS',
+  getDocs: vi.fn(async () => ({ docs: fs.rows.map((r) => ({ id: r.id, data: () => r })) })),
   setDoc: vi.fn(async (ref, data) => fs.writes.push({ op: 'set', path: ref.path, data })),
   updateDoc: vi.fn(async (ref, data) => fs.writes.push({ op: 'update', path: ref.path, data })),
   deleteDoc: vi.fn(async (ref) => fs.writes.push({ op: 'delete', path: ref.path })),
-  getDoc: vi.fn(async () => ({ exists: () => true, data: () => ({ username: 'ann' }) })),
+  getDoc: vi.fn(async (ref) =>
+    ref.path in fs.docs
+      ? { exists: () => fs.docs[ref.path] != null, data: () => fs.docs[ref.path] }
+      : { exists: () => true, data: () => ({ username: 'ann' }) }
+  ),
   onSnapshot: vi.fn(),
 }));
 vi.mock('./geocode', () => ({ geocodeLocation: vi.fn() }));
@@ -39,13 +49,31 @@ import {
   sharePrivatePlace,
   readSharedPlace,
   saveSharedPlace,
+  movePrivatePlace,
+  addPrivatePlaceAtPin,
+  findDuplicatePlace,
+  privateCopyId,
+  sharePlaceWith,
+  sharePlaceWithMany,
+  unsharePlace,
+  subscribeSharedWithMe,
+  readLiveSharedPlace,
+  sharedFromLive,
+  privateGroupStop,
+  saveGroupStopCopy,
+  PRIVATE_PLACE_KINDS,
+  PRIVATE_SHARED_MAX,
+  kindOf,
 } from './privatePlaces';
+import { onSnapshot } from 'firebase/firestore';
 
 // A real point in Miami's catalog area (from Nominatim in the test's mock).
 const MIAMI = { lat: 25.7617, lng: -80.1918 };
 
 beforeEach(() => {
   fs.writes = [];
+  fs.rows = [];
+  fs.docs = {};
   vi.clearAllMocks();
 });
 
@@ -94,9 +122,16 @@ describe('add from GPS', () => {
 });
 
 describe('edit, rate, delete', () => {
-  it('edits only name, kind and note', async () => {
-    await updatePrivatePlace('ann', 'pp1', { name: 'New', kind: 'bar', note: 'n', lat: 1 });
-    expect(fs.writes[0]).toEqual({ op: 'update', path: 'users/ann/private_places/pp1', data: { name: 'New', kind: 'bar', note: 'n', updatedAt: 'SERVER_TS' } });
+  it('edits name, kind, note and description, nothing else it is not given', async () => {
+    await updatePrivatePlace('ann', 'pp1', { name: 'New', kind: 'bar', note: 'n', description: 'Rooftop <b>view</b>', source: 'gps', sharedFrom: { uid: 'x' } });
+    expect(fs.writes[0]).toEqual({ op: 'update', path: 'users/ann/private_places/pp1', data: { name: 'New', kind: 'bar', note: 'n', description: 'Rooftop bview/b', updatedAt: 'SERVER_TS' } });
+  });
+  it('moves the exact pin (lat and lng together, with its label)', async () => {
+    await movePrivatePlace('ann', 'pp1', { lat: 25.77, lng: -80.2, address: '2 Main' });
+    expect(fs.writes[0].data).toEqual({ lat: 25.77, lng: -80.2, address: '2 Main', updatedAt: 'SERVER_TS' });
+    await expect(updatePrivatePlace('ann', 'pp1', { lat: 1 })).rejects.toBeTruthy();
+    await expect(updatePrivatePlace('ann', 'pp1', { lat: 91, lng: 0 })).rejects.toBeTruthy();
+    expect(fs.writes).toHaveLength(1);
   });
   it('rates 1 to 5, anything else clears it', async () => {
     await ratePrivatePlace('ann', 'pp1', 4);
@@ -146,7 +181,7 @@ describe('sharing with a friend', () => {
     await sharePrivatePlace({ toUid: 'bob', place, username: 'ann' });
     expect(sendInvite).toHaveBeenCalledWith(
       'bob',
-      { type: 'place_share', message: '@ann shared a place with you.', place: { name: 'Joe’s', address: '1 Main', lat: MIAMI.lat, lng: MIAMI.lng, kind: 'restaurant', note: 'Ask for the back room' } },
+      { type: 'place_share', message: '@ann shared a place with you.', place: { name: 'Joe’s', address: '1 Main', lat: MIAMI.lat, lng: MIAMI.lng, kind: 'restaurant', note: 'Ask for the back room', placeId: 'pp1' } },
       { pair: false }
     );
   });
@@ -192,5 +227,176 @@ describe('never on anyone else’s map or in search', () => {
     const hit = (list) => list.some((l) => /Zzyzx Private Hideaway/.test(l.name || '') || String(l.id || '').startsWith('pp_') || l.private);
     expect(hit(ALL_LANDMARKS)).toBe(false);
     expect(hit(SEARCHABLE_PLACES)).toBe(false);
+  });
+});
+
+describe('kinds', () => {
+  it('match the app categories, with other last', () => {
+    expect(PRIVATE_PLACE_KINDS.map((k) => k.id)).toEqual(['hotel', 'restaurant', 'cafe', 'bar', 'nightlife', 'attraction', 'art-culture', 'nature', 'shopping', 'hidden-gem', 'other']);
+    expect(kindOf('nope').id).toBe('other');
+  });
+  it('are the same list firestore.rules takes', async () => {
+    const { readFileSync } = await import('node:fs');
+    const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
+    const m = /function privatePlaceKind\(k\) \{\s*return k in \[([^\]]*)\]/.exec(rules);
+    expect(m[1].split(',').map((x) => x.trim().replace(/'/g, ''))).toEqual(PRIVATE_PLACE_KINDS.map((k) => k.id));
+  });
+});
+
+describe('add at a placed pin', () => {
+  it('saves that exact point with source pin and the new fields', async () => {
+    const id = await addPrivatePlaceAtPin('ann', { name: 'Secret cove', lat: 25.7, lng: -80.1, kind: 'nature', description: 'Down the stairs' });
+    expect(fs.writes[0].path).toBe(`users/ann/private_places/${id}`);
+    expect(fs.writes[0].data).toMatchObject({ lat: 25.7, lng: -80.1, source: 'pin', kind: 'nature', description: 'Down the stairs', photoURL: null, photoPath: null, sharedWith: [] });
+  });
+  it('saves nothing without a pin', async () => {
+    await expect(addPrivatePlaceAtPin('ann', { name: 'X', lat: null, lng: 1 })).rejects.toBeTruthy();
+    expect(fs.writes).toHaveLength(0);
+  });
+});
+
+describe('no duplicates', () => {
+  it('a new place with the same name within 40 m updates the one you have', async () => {
+    const existing = [{ id: 'pp_old', name: 'Joe’s Cafe', ...MIAMI }];
+    const id = await addPrivatePlaceAtPin('ann', { name: 'joes cafe', lat: MIAMI.lat + 0.0002, lng: MIAMI.lng, kind: 'cafe', note: 'again' }, { existing });
+    expect(id).toBe('pp_old');
+    expect(fs.writes).toEqual([{ op: 'update', path: 'users/ann/private_places/pp_old', data: { name: 'joes cafe', kind: 'cafe', note: 'again', updatedAt: 'SERVER_TS' } }]);
+  });
+  it('the same name far away, or another name close by, is a new place', async () => {
+    const rows = [{ id: 'a', name: 'Cafe', ...MIAMI }];
+    expect(findDuplicatePlace(rows, { name: 'Cafe', lat: MIAMI.lat + 0.01, lng: MIAMI.lng })).toBeNull();
+    expect(findDuplicatePlace(rows, { name: 'Bar', ...MIAMI })).toBeNull();
+    expect(findDuplicatePlace(rows, { name: 'CAFE!', ...MIAMI }).id).toBe('a');
+  });
+  it('reads your list when the caller has none', async () => {
+    fs.rows = [{ id: 'pp_x', name: 'Hotel', ...MIAMI }];
+    expect(await addPrivatePlaceHere('ann', { name: 'Hotel', coords: { ...MIAMI } })).toBe('pp_x');
+    expect(fs.writes.map((w) => w.op)).toEqual(['update']);
+  });
+  it('a copy of the same origin is found by sharedFrom', () => {
+    const rows = [{ id: 'pp_a', name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'bob', name: 'bob', placeId: 'pp1' } }];
+    expect(findDuplicatePlace(rows, { name: 'Renamed', lat: 0, lng: 0, sharedFrom: { uid: 'bob', placeId: 'pp1' } }).id).toBe('pp_a');
+    expect(findDuplicatePlace(rows, { name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'bob', placeId: 'pp2' } }).id).toBe('pp_a');
+  });
+});
+
+describe('saving a shared place: one copy per origin (sv_ ids)', () => {
+  const shared = { name: 'Cafe', address: '1 Main', ...MIAMI, kind: 'cafe', note: 'theirs', description: 'd', photoURL: 'https://firebasestorage.googleapis.com/v0/b/x/o/p?token=t', placeId: 'pp1', from: { uid: 'ann', name: 'ann' } };
+  it('the first save creates sv_{creator}_{placeId}, yours to edit', async () => {
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = null;
+    const id = await saveSharedPlace('bob', shared, { existing: [] });
+    expect(id).toBe(privateCopyId('ann', 'pp1'));
+    expect(id).toBe('sv_ann_pp1');
+    expect(fs.writes[0]).toMatchObject({ op: 'set', path: 'users/bob/private_places/sv_ann_pp1' });
+    expect(fs.writes[0].data).toMatchObject({ source: 'shared', sharedFrom: { uid: 'ann', name: 'ann', placeId: 'pp1' }, photoURL: shared.photoURL, photoPath: null, myRating: null, visits: [], sharedWith: [] });
+  });
+  it('saving again updates that copy, keeping your note, rating and visits', async () => {
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = { name: 'Cafe', note: 'mine', myRating: 5, visits: [{ at: 1 }] };
+    const id = await saveSharedPlace('bob', { ...shared, name: 'Cafe 2' });
+    expect(id).toBe('sv_ann_pp1');
+    expect(fs.writes).toHaveLength(1);
+    expect(fs.writes[0].op).toBe('update');
+    expect(fs.writes[0].data).not.toHaveProperty('note');
+    expect(fs.writes[0].data).not.toHaveProperty('myRating');
+    expect(fs.writes[0].data).not.toHaveProperty('visits');
+    expect(fs.writes[0].data.name).toBe('Cafe 2');
+  });
+  it('an older copy saved before placeIds is updated, not doubled', async () => {
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = null;
+    const id = await saveSharedPlace('bob', shared, { existing: [{ id: 'pp_old', name: 'Cafe', ...MIAMI, sharedFrom: { uid: 'ann', name: 'ann' } }] });
+    expect(id).toBe('pp_old');
+    expect(fs.writes.map((w) => `${w.op} ${w.path}`)).toEqual(['update users/bob/private_places/pp_old']);
+  });
+  it('never touches the creator’s doc', async () => {
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = null;
+    await saveSharedPlace('bob', shared, { existing: [] });
+    expect(fs.writes.some((w) => w.path.startsWith('users/ann/'))).toBe(false);
+  });
+  it('a notice with a placeId reads back with it', () => {
+    const s = readSharedPlace({ message: '@ann shared a place with you.', fromUid: 'ann', place: { name: 'Cafe', address: '', ...MIAMI, kind: 'cafe', note: '', placeId: 'pp1' } });
+    expect(s).toMatchObject({ placeId: 'pp1', from: { uid: 'ann' } });
+    expect(readSharedPlace({ message: '', fromUid: 'ann', place: { name: 'Cafe', address: '', ...MIAMI, kind: 'cafe', note: '', placeId: 'a/b' } }).placeId).toBeNull();
+  });
+});
+
+describe('live sharing', () => {
+  const place = { id: 'pp1', name: 'Cafe', address: '', ...MIAMI, kind: 'cafe', note: '', sharedWith: [] };
+  it('sharePlaceWith adds the reader and sends the notice in the same write', async () => {
+    const tx = { update: vi.fn() };
+    const send = vi.fn(async (_to, _n, opts) => opts.write(tx));
+    await sharePlaceWith('ann', place, 'bob', { username: 'ann' }, send);
+    expect(send.mock.calls[0][0]).toBe('bob');
+    expect(send.mock.calls[0][1]).toMatchObject({ type: 'place_share', place: { placeId: 'pp1' } });
+    expect(send.mock.calls[0][2].pair).toBe(false);
+    expect(tx.update).toHaveBeenCalledWith({ path: 'users/ann/private_places/pp1' }, { sharedWith: { union: ['bob'] }, updatedAt: 'SERVER_TS' });
+  });
+  it('a refused notice (not a friend) shares nothing', async () => {
+    const send = vi.fn(async () => {
+      throw new Error('friends only');
+    });
+    await expect(sharePlaceWith('ann', place, 'eve', { username: 'ann' }, send)).rejects.toThrow('friends only');
+    expect(fs.writes).toHaveLength(0);
+  });
+  it('without a notice it only adds the reader; never yourself; at most 50', async () => {
+    await sharePlaceWith('ann', place, 'bob', { notify: false });
+    expect(fs.writes[0]).toEqual({ op: 'update', path: 'users/ann/private_places/pp1', data: { sharedWith: { union: ['bob'] }, updatedAt: 'SERVER_TS' } });
+    await expect(sharePlaceWith('ann', place, 'ann', { notify: false })).rejects.toBeTruthy();
+    const full = { ...place, sharedWith: Array.from({ length: PRIVATE_SHARED_MAX }, (_, i) => `u${i}`) };
+    await expect(sharePlaceWith('ann', full, 'bob', { notify: false })).rejects.toBeTruthy();
+    await expect(sharePlaceWithMany('ann', full, ['bob'])).rejects.toBeTruthy();
+  });
+  it('sharePlaceWithMany adds only new readers, in one write', async () => {
+    await sharePlaceWithMany('ann', { ...place, sharedWith: ['bob'] }, ['bob', 'cat', 'ann', 'cat']);
+    expect(fs.writes[0].data.sharedWith).toEqual({ union: ['cat'] });
+  });
+  it('unshare removes one reader, or everyone', async () => {
+    await unsharePlace('ann', place, 'bob');
+    await unsharePlace('ann', place, 'all');
+    expect(fs.writes.map((w) => w.data.sharedWith)).toEqual([{ remove: ['bob'] }, []]);
+  });
+  it('subscribeSharedWithMe queries the collection group on sharedWith and filters what shows', () => {
+    const rows = [];
+    onSnapshot.mockImplementationOnce((q, next) => {
+      expect(q).toEqual({ group: 'private_places', where: [['sharedWith', 'array-contains', 'bob']] });
+      const d = (owner, id, data) => ({ id, data: () => data, ref: { parent: { parent: { id: owner } } } });
+      next({
+        docs: [
+          d('ann', 'pp1', { name: 'Cafe', ...MIAMI, kind: 'cafe', note: 'dm me', description: 'ok', photoURL: 'javascript:x' }),
+          d('ann', 'pp2', { name: 'shit hole', ...MIAMI }),
+          d('bob', 'pp3', { name: 'Mine', ...MIAMI }),
+        ],
+      });
+      return () => {};
+    });
+    subscribeSharedWithMe('bob', (r) => rows.push(...r));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: 'pp1', ownerUid: 'ann', name: 'Cafe', note: '', description: 'ok', photoURL: null, filtered: true, shared: true });
+    expect(sharedFromLive(rows[0], 'ann')).toMatchObject({ placeId: 'pp1', from: { uid: 'ann', name: 'ann' } });
+  });
+  it('a live shared place never reads as your own', () => {
+    expect(readLiveSharedPlace({ id: 'x', ownerUid: 'bob', name: 'A', ...MIAMI }, 'bob')).toBeNull();
+  });
+});
+
+describe('group trip private stop', () => {
+  it('has the fixed shape', () => {
+    expect(privateGroupStop('ann', { id: 'pp1', name: 'Hotel', ...MIAMI, kind: 'hotel', note: 'secret' })).toEqual({ id: 'private:ann:pp1', private: true, ownerUid: 'ann', placeId: 'pp1', name: 'Hotel', lat: MIAMI.lat, lng: MIAMI.lng, kind: 'hotel' });
+  });
+  it('a member saves their own sv_ copy from the live doc (or the snapshot)', async () => {
+    const stop = privateGroupStop('ann', { id: 'pp1', name: 'Hotel', ...MIAMI, kind: 'hotel' });
+    fs.docs['users/ann/private_places/pp1'] = { name: 'Hotel Live', ...MIAMI, kind: 'hotel', note: '', description: 'desc' };
+    fs.docs['users/bob/private_places/sv_ann_pp1'] = null;
+    expect(await saveGroupStopCopy('bob', stop, { ownerName: 'ann', existing: [] })).toBe('sv_ann_pp1');
+    expect(fs.writes[0]).toMatchObject({ op: 'set', path: 'users/bob/private_places/sv_ann_pp1', data: { name: 'Hotel Live', description: 'desc', sharedFrom: { uid: 'ann', name: 'ann', placeId: 'pp1' } } });
+    fs.writes = [];
+    fs.docs['users/ann/private_places/pp1'] = null;
+    fs.docs['users/cat/private_places/sv_ann_pp1'] = null;
+    await saveGroupStopCopy('cat', stop, { existing: [] });
+    expect(fs.writes[0].data.name).toBe('Hotel');
+  });
+  it('the creator has nothing to copy', async () => {
+    const stop = privateGroupStop('ann', { id: 'pp1', name: 'Hotel', ...MIAMI, kind: 'hotel' });
+    expect(await saveGroupStopCopy('ann', stop)).toBe('pp1');
+    expect(fs.writes).toHaveLength(0);
   });
 });

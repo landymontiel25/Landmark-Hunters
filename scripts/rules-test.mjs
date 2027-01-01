@@ -16,7 +16,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where,
-  writeBatch, increment, serverTimestamp, deleteField, addDoc, arrayUnion, arrayRemove, Timestamp, runTransaction,
+  writeBatch, increment, serverTimestamp, deleteField, addDoc, arrayUnion, arrayRemove, Timestamp, runTransaction, collectionGroup,
 } from 'firebase/firestore';
 import { ref, getBytes, listAll, uploadBytes, deleteObject } from 'firebase/storage';
 import { periodKeysAt } from '../src/lib/periods.js';
@@ -1407,10 +1407,139 @@ await t('a private place keeps to its keys, sizes, kinds and plain text', async 
   await assertFails(setDoc(doc(db, 'users/ann/private_places/k12'), pp({ sharedFrom: { uid: 'bob', name: 'bob' } })));
   await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/k13'), pp({ source: 'shared', sharedFrom: { uid: 'bob', name: 'bob' } })));
   await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/k14'), pp()));
-  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { lat: 1, updatedAt: serverTimestamp() }));
-  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { address: 'elsewhere', updatedAt: serverTimestamp() }));
+  // The pin and its label can move now (2027-01-01), but only to a real point.
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { lat: 91, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { address: '<b>x</b>', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { source: 'gps', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { note: 'no stamp' }));
   await assertFails(updateDoc(doc(db, 'users/ann/private_places/k14'), { myRating: 0, updatedAt: serverTimestamp() }));
+});
+
+console.log('private_places: edit, pin, photo, live sharing, copies (2027-01-01)');
+await reset();
+const PHOTO_URL = 'https://firebasestorage.googleapis.com/v0/b/demo/o/private_place_photos%2Fann%2Fpp_e%2F1.jpg?alt=media&token=t';
+await t('a place can come from a placed pin and carry the new fields', async () => {
+  await assertSucceeds(setDoc(doc(as('ann'), 'users/ann/private_places/pp_pin'), pp({ source: 'pin', kind: 'nature', description: 'Down the stairs', photoURL: null, photoPath: null, sharedWith: [] })));
+  for (const k of ['cafe', 'nightlife', 'attraction', 'art-culture', 'shopping']) await assertSucceeds(setDoc(doc(as('ann'), `users/ann/private_places/pp_${k}`), pp({ kind: k })));
+  await assertFails(setDoc(doc(as('ann'), 'users/ann/private_places/pp_d'), pp({ description: 'x'.repeat(1001) })));
+});
+await t('the creator can edit name, description, photo, kind, the exact pin, note and who it is shared with', async () => {
+  const db = as('ann');
+  await assertSucceeds(setDoc(doc(db, 'users/ann/private_places/pp_e'), pp()));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_e'), {
+    name: 'Renamed', description: 'A rooftop', kind: 'nightlife', note: 'mine', lat: 25.8, lng: -80.2, address: '2 Main St',
+    photoURL: PHOTO_URL, photoPath: 'private_place_photos/ann/pp_e/1.jpg', sharedWith: ['bob'], updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { photoURL: null, photoPath: null, updatedAt: serverTimestamp() }));
+});
+await t('a photo must be a Storage URL in your own folder for that place', async () => {
+  const db = as('ann');
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { photoURL: 'https://evil.example/x.jpg', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { photoPath: 'private_place_photos/bob/pp_e/1.jpg', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { photoPath: 'private_place_photos/ann/pp_other/1.jpg', updatedAt: serverTimestamp() }));
+});
+await t('sharedWith: at most 50, never yourself, never from a guest', async () => {
+  const db = as('ann');
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { sharedWith: Array.from({ length: 51 }, (_, i) => `u${i}`), updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { sharedWith: Array.from({ length: 50 }, (_, i) => `u${i}`), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { sharedWith: ['ann'], updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(guestAs('gq'), 'users/gq/private_places/pp_1'), pp()));
+  await assertFails(updateDoc(doc(guestAs('gq'), 'users/gq/private_places/pp_1'), { sharedWith: ['bob'], updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(guestAs('gq'), 'users/gq/private_places/pp_2'), pp({ sharedWith: ['bob'] })));
+  await assertSucceeds(updateDoc(doc(db, 'users/ann/private_places/pp_e'), { sharedWith: ['bob'], updatedAt: serverTimestamp() }));
+});
+await t('a recipient in sharedWith can read it, never write or delete it', async () => {
+  const bob = as('bob');
+  await assertSucceeds(getDoc(doc(bob, 'users/ann/private_places/pp_e')));
+  await assertFails(updateDoc(doc(bob, 'users/ann/private_places/pp_e'), { name: 'Mine now', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(bob, 'users/ann/private_places/pp_e'), { myRating: 5, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(bob, 'users/ann/private_places/pp_e'), { sharedWith: ['bob', 'cat'], updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(bob, 'users/ann/private_places/pp_e')));
+});
+await t('a stranger can not read a shared place, nor list it', async () => {
+  await assertFails(getDoc(doc(as('eve'), 'users/ann/private_places/pp_e')));
+  await assertFails(getDocs(collection(as('eve'), 'users/ann/private_places')));
+  await assertFails(getDocs(collectionGroup(as('eve'), 'private_places')));
+  await assertFails(getDocs(query(collectionGroup(as('eve'), 'private_places'), where('sharedWith', 'array-contains', 'bob'))));
+});
+await t('a recipient finds places shared with them with a collection group query on sharedWith', async () => {
+  await seed((db) => setDoc(doc(db, 'users/cal/private_places/pp_c'), pp({ sharedWith: ['bob', 'dee'] })));
+  const snap = await assertSucceeds(getDocs(query(collectionGroup(as('bob'), 'private_places'), where('sharedWith', 'array-contains', 'bob'))));
+  if (snap.docs.map((d) => d.ref.path).sort().join() !== 'users/ann/private_places/pp_e,users/cal/private_places/pp_c') throw new Error('wrong docs: ' + snap.docs.map((d) => d.ref.path));
+  await assertSucceeds(getDocs(query(collection(as('bob'), 'users/ann/private_places'), where('sharedWith', 'array-contains', 'bob'))));
+});
+await t('after unshare the recipient can not read it', async () => {
+  await assertSucceeds(updateDoc(doc(as('ann'), 'users/ann/private_places/pp_e'), { sharedWith: arrayRemove('bob'), updatedAt: serverTimestamp() }));
+  await assertFails(getDoc(doc(as('bob'), 'users/ann/private_places/pp_e')));
+});
+await t('your copy of a shared place has the id sv_{sharer}_{placeId}, and is yours to edit', async () => {
+  const bob = as('bob');
+  const copy = (over = {}) => pp({ source: 'shared', sharedFrom: { uid: 'ann', name: 'ann', placeId: 'pp_e' }, ...over });
+  await assertSucceeds(setDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), copy()));
+  await assertFails(setDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_x'), copy()));
+  await assertFails(setDoc(doc(bob, 'users/bob/private_places/sv_cal_pp_e'), copy()));
+  await assertFails(setDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_f'), pp()));
+  await assertFails(setDoc(doc(bob, 'users/bob/private_places/pp_z'), copy({ source: 'gps' })));
+  await assertSucceeds(updateDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { myRating: 5, visits: [{ at: 1 }], name: 'Our spot', description: 'mine', lat: 25.9, lng: -80.1, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { sharedFrom: { uid: 'cal', name: 'cal', placeId: 'pp_e' }, updatedAt: serverTimestamp() }));
+  // Saving again updates it (the id is taken: a second create is an update).
+  await assertSucceeds(setDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e'), { name: 'Fresh', updatedAt: serverTimestamp() }, { merge: true }));
+  // The creator deleting theirs leaves the copy.
+  await assertSucceeds(deleteDoc(doc(as('ann'), 'users/ann/private_places/pp_e')));
+  await assertSucceeds(getDoc(doc(bob, 'users/bob/private_places/sv_ann_pp_e')));
+});
+await t('storage private_place_photos: the owner uploads; readers in sharedWith can see it; a stranger can not', async () => {
+  await seed((db) => setDoc(doc(db, 'users/ann/private_places/pp_s'), pp({ sharedWith: ['bob'] })));
+  await seed((db) => setDoc(doc(db, 'upload_quota/ann'), { windowStart: Timestamp.now(), paths: ['private_place_photos/ann/pp_s/1.jpg'] }));
+  const jpg = { contentType: 'image/jpeg' };
+  const ppStor = (uid) => env.authenticatedContext(uid, {}).storage();
+  await assertSucceeds(uploadBytes(ref(ppStor('ann'), 'private_place_photos/ann/pp_s/1.jpg'), new Uint8Array([1, 2]), jpg));
+  await assertFails(uploadBytes(ref(ppStor('ann'), 'private_place_photos/ann/pp_s/1.jpg'), new Uint8Array([3]), jpg));
+  await assertFails(uploadBytes(ref(ppStor('ann'), 'private_place_photos/ann/pp_s/2.png'), new Uint8Array([1]), { contentType: 'image/png' }));
+  await assertFails(uploadBytes(ref(ppStor('ann'), 'private_place_photos/ann/pp_s/3.jpg'), new Uint8Array(3.1 * 1024 * 1024), jpg));
+  await assertFails(uploadBytes(ref(ppStor('eve'), 'private_place_photos/ann/pp_s/4.jpg'), new Uint8Array([1]), jpg));
+  await assertSucceeds(getBytes(ref(ppStor('ann'), 'private_place_photos/ann/pp_s/1.jpg')));
+  await assertSucceeds(getBytes(ref(ppStor('bob'), 'private_place_photos/ann/pp_s/1.jpg')));
+  await assertFails(getBytes(ref(ppStor('eve'), 'private_place_photos/ann/pp_s/1.jpg')));
+  await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), 'private_place_photos/ann/pp_s/1.jpg')));
+  await assertFails(listAll(ref(ppStor('bob'), 'private_place_photos/ann/pp_s')));
+  await assertFails(deleteObject(ref(ppStor('bob'), 'private_place_photos/ann/pp_s/1.jpg')));
+  await assertSucceeds(deleteObject(ref(ppStor('ann'), 'private_place_photos/ann/pp_s/1.jpg')));
+});
+
+console.log('group trips: a private place as a stop (2027-01-01)');
+await reset();
+await seed(async (db) => {
+  await setDoc(doc(db, 'group_trips/gp'), { ownerUid: 'ann', memberUids: ['ann', 'bob', 'cat'], memberNames: {}, invitedUids: [], invitedNames: {}, name: 'Trip', regionId: 'miami', landmarkIds: [], places: [] });
+  await setDoc(doc(db, 'users/ann/private_places/pp_g'), pp());
+  await setDoc(doc(db, 'users/bob/private_places/pp_b'), pp());
+});
+const gStop = (over = {}) => ({ id: 'private:ann:pp_g', private: true, ownerUid: 'ann', placeId: 'pp_g', name: 'Our hotel', lat: 25.76, lng: -80.19, kind: 'hotel', ...over });
+const addStop = (db, stop, sharedWith = ['bob', 'cat']) => {
+  const b = writeBatch(db);
+  if (sharedWith) b.update(doc(db, 'users/ann/private_places/pp_g'), { sharedWith: arrayUnion(...sharedWith), updatedAt: serverTimestamp() });
+  b.update(doc(db, 'group_trips/gp'), { places: arrayUnion(stop) });
+  return b.commit();
+};
+await t('a stop must be shared with every other member in the same write', () => assertFails(addStop(as('ann'), gStop(), ['bob'])));
+await t('a private stop keeps its fixed shape', async () => {
+  await assertFails(addStop(as('ann'), gStop({ note: 'secret' })));
+  await assertFails(addStop(as('ann'), gStop({ id: 'private:pp_g' })));
+  await assertFails(addStop(as('ann'), gStop({ kind: 'casino' })));
+});
+await t('the creator adds one of their places as a stop, shared with the members', async () => {
+  await assertSucceeds(addStop(as('ann'), gStop()));
+  await assertSucceeds(getDoc(doc(as('cat'), 'users/ann/private_places/pp_g')));
+});
+await t('a member can not add someone else’s place, nor a stop for a place not shared', async () => {
+  await assertFails(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion(gStop({ name: 'Renamed' })) }));
+  await assertFails(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion(gStop({ id: 'private:bob:pp_b', ownerUid: 'bob', placeId: 'pp_b' })) }));
+});
+await t('a plain place still adds, one at a time', async () => {
+  await assertSucceeds(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion({ id: 'web1', name: 'Cafe', lat: 1, lng: 2 }) }));
+  await assertFails(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayUnion({ id: 'web2', name: 'A' }, { id: 'web3', name: 'B' }) }));
+  await assertSucceeds(updateDoc(doc(as('bob'), 'group_trips/gp'), { places: arrayRemove(gStop()) }));
 });
 
 console.log('place_share: a friend shared a private place with you');
@@ -1446,6 +1575,11 @@ await t('a share has fixed words, a plain copy of the place, and only the hourly
   await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: { ...sharePlace, lat: 200 } }), { pair: false }));
   await assertFails(sendInvite(db, 'ann', 'bob', shareNote({ place: null }), { pair: false }));
   await assertFails(sendNotice(db, 'ann', doc(db, 'notifications/ps-hour'), shareNote()));
+});
+await t('a share may carry the sharer\'s placeId (so the friend saves one copy), nothing else new', async () => {
+  await assertSucceeds(sendInvite(as('ann'), 'ann', 'bob', shareNote({ place: { ...sharePlace, placeId: 'pp_1' } }), { pair: false }));
+  await assertFails(sendInvite(as('ann'), 'ann', 'bob', shareNote({ place: { ...sharePlace, placeId: 'a/b' } }), { pair: false }));
+  await assertFails(sendInvite(as('ann'), 'ann', 'bob', shareNote({ place: { ...sharePlace, photoURL: 'x' } }), { pair: false }));
 });
 await t('only a place_share may carry a place', () =>
   assertFails(sendInvite(as('ann'), 'ann', 'bob', { uid: 'bob', type: 'rating_tag', message: '@ann tagged you in their rating.', landmarkId: 'vizcaya', groupTripId: null, featureRequestId: null, bugReportId: null, regionId: 'miami', place: sharePlace, fromUid: 'ann', read: false, createdAt: serverTimestamp() }, { pair: false })));
