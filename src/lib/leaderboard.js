@@ -28,6 +28,7 @@ import { isOffline, OFFLINE_MESSAGE } from './friendlyError';
 import { distanceMeters } from './geo';
 import { getUserProfile } from './friends';
 import { backfillMyReviewUserName } from './reviews';
+import { hiddenPeopleNow, loadHiddenPeople, withoutHidden } from './safetyApi';
 import { canonicalLandmarkId, canonicalRegionId } from '../data/regions';
 import { CHECKIN_RULE_METERS } from './maprConstants';
 
@@ -526,11 +527,16 @@ export async function getFriendsLeaderboard(period, friendUids, myUid) {
       )
     )
   );
-  return results
-    // `id` matters: the board rows are keyed on it (the global listener
-    // path adds it too), and without it every row's key is undefined.
-    .flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-    .sort((a, b) => b.points - a.points);
+  // Nobody on the other side of a block, either way (safetyApi.js).
+  const hidden = await loadHiddenPeople();
+  return withoutHidden(
+    results
+      // `id` matters: the board rows are keyed on it (the global listener
+      // path adds it too), and without it every row's key is undefined.
+      .flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    (e) => e.userId,
+    hidden
+  ).sort((a, b) => b.points - a.points);
 }
 
 /**
@@ -661,13 +667,25 @@ export function subscribeLeaderboard(period, onData, topN = 50, onError) {
     orderBy('points', 'desc'),
     limit(topN)
   );
-  return onSnapshot(
+  // Nobody on the other side of a block, either way (safetyApi.js): the
+  // rows leave out whoever the hidden list names, and are sent again once
+  // that list arrives.
+  let last = null;
+  let stopped = false;
+  const emit = () => !stopped && last && onData(withoutHidden(last, (e) => e.userId, hiddenPeopleNow()));
+  loadHiddenPeople().then(emit);
+  const unsub = onSnapshot(
     q,
     (snap) => {
-      onData(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      last = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      emit();
     },
     (err) => onError?.(err)
   );
+  return () => {
+    stopped = true;
+    unsub();
+  };
 }
 
 export const claimCheckIn = invalidating(_claimCheckIn);

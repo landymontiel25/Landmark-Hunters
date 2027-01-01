@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { isApprovedLandmark } from '../../src/lib/landmarkApproval.js';
+import { screenText } from '../../src/lib/textFilter.js';
 
 // The owner's approval queue for user-added landmarks (anti-farming item 6),
 // shown on the admin dashboard's Content page through api/admin-jobs.js.
@@ -23,6 +24,8 @@ export async function landmarksQueue(db) {
       image: Array.isArray(l.images) ? l.images[0] || null : null,
       createdBy: l.createdBy || null,
       createdAt: msOf(l.createdAt),
+      // The word filter's flags on its name and summary (docs/moderation.md).
+      flags: screenText([l.name, l.summary].filter(Boolean).join('\n'), 'landmark').reasons,
     }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   return { rows };

@@ -8,6 +8,8 @@ import { getUserStats, getUserCheckins, getFriendsLeaderboard, isRealCheckin } f
 import { blockUser, listBlockedUsers } from '../lib/blocks';
 import { getFriendSoloStreak, removeFriend } from '../lib/friendProfileApi';
 import { followUser, isFollowing, unfollowUser } from '../lib/followsApi';
+import { reportContent } from '../lib/safetyApi';
+import { logMyReport } from '../lib/myReports';
 import { readPersisted } from '../lib/usePersistentState';
 import { SHOW_PROFILE_BADGES } from '../lib/featureFlags';
 import { MISSING, joinedText, countriesOf, countText, friendStanding, lastCheckin, soloStreakDays } from '../lib/friendProfile';
@@ -180,6 +182,35 @@ export default function FriendProfile() {
     } catch (e) {
       setBusy(false);
       toast.show(friendlyError(e, `Couldn't block ${name}.`), { actionLabel: 'Try again', onAction: doBlock });
+    }
+  };
+
+  // A profile (its name, bio, link or picture) goes to the owner's
+  // moderation queue (api/safety.js; docs/moderation.md).
+  const [reported, setReported] = useState(false);
+  const onReport = async () => {
+    if (
+      !(await confirm({
+        title: `Report ${name}?`,
+        body: [
+          'Only report a profile whose name, bio, link or picture is offensive, fake or spam. A moderator looks at every report within a day.',
+          "They won't be told who reported them. You can see what you've reported in Settings, under Blocked & Reported.",
+        ],
+        confirmLabel: 'Report',
+      }))
+    )
+      return;
+    await doReport();
+  };
+  const doReport = async () => {
+    setReported(true);
+    try {
+      await reportContent({ kind: 'profile', targetId: uid, reason: 'offensive' });
+      logMyReport(myUid, { kind: 'profile', targetId: uid, label: name });
+      toast.show(`Reported ${name}. Thanks for telling us.`, { tone: 'info' });
+    } catch (e) {
+      setReported(false);
+      toast.show(friendlyError(e, `Couldn't report ${name}.`), { actionLabel: 'Try again', onAction: doReport });
     }
   };
 
@@ -372,13 +403,16 @@ export default function FriendProfile() {
         </>
       )}
 
-      {/* 3. Remove friend and Block */}
+      {/* 3. Remove friend, Report and Block */}
       <div className="fp-actions">
         {isFriend && (
           <button type="button" className="btn btn-ghost btn-block" disabled={busy} onClick={onRemove}>
             Remove friend
           </button>
         )}
+        <button type="button" className="btn btn-ghost btn-block" disabled={busy || reported} onClick={onReport}>
+          {reported ? 'Reported ✓' : 'Report'}
+        </button>
         <button type="button" className="btn btn-danger btn-block" disabled={busy} onClick={onBlock}>
           Block
         </button>

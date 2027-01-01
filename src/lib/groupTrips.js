@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { sendInvite, groupInviteMessage } from './notifications';
+import { screenText, textRefused } from './textFilter';
 
 // firestore.rules caps memberUids at 25 (owner included).
 export const MAX_GROUP_MEMBERS = 25;
@@ -50,8 +51,16 @@ function fullError() {
 const nameOrNull = (n) => (n === undefined ? null : n);
 export const cleanPlace = (p) => Object.fromEntries(Object.entries(p || {}).filter(([, v]) => v !== undefined));
 
+// A trip's name reaches every member and invite: the word filter's block
+// tier (textFilter.js; firestore.rules checks it too).
+function checkTripName(name) {
+  const v = screenText(String(name || ''), 'groupName');
+  if (v.verdict === 'block') throw textRefused(v);
+}
+
 export async function createGroupTrip({ ownerUid, ownerName, name, regionId, landmarkIds = [], places = [], initialMembers = [], onInviteError }) {
   if (1 + initialMembers.length > MAX_GROUP_MEMBERS) throw fullError();
+  checkTripName(name);
   const data = {
     ownerUid,
     name,
@@ -209,6 +218,7 @@ export async function deleteGroupTrip(tripId) {
 export async function renameGroupTrip(trip, name) {
   const clean = String(name || '').trim().slice(0, 80);
   if (!clean || clean === trip.name) return;
+  checkTripName(clean);
   await updateDoc(doc(db, 'group_trips', trip.id), { name: clean });
 }
 

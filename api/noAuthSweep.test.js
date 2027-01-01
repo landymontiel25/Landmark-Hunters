@@ -71,6 +71,8 @@ const ACCOUNT = [
   'push-test',
   'regional-leaderboard',
   'reputation-board',
+  // Reports, held replies and the hidden list (docs/moderation.md).
+  'safety',
   'sign-out-everywhere',
   'test-access',
   'tips',

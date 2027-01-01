@@ -128,6 +128,21 @@ export async function adminAuth() {
       if (!r.ok) throw new Error(`Auth revoke failed (${r.status}).`);
       return validSince;
     },
+    // Ejects one account (docs/moderation.md): disabled, so it can't sign
+    // in or refresh, the same call firebase-admin's updateUser({ disabled })
+    // makes. validSince moves to now too, so our API refuses its current ID
+    // token; Firestore may accept that token until it expires (an hour).
+    async disableUser(uid, nowMs = Date.now()) {
+      const { access_token: token } = await app.options.credential.getAccessToken();
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:update`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ localId: uid, disableUser: true, validSince: String(Math.floor(nowMs / 1000)) }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) throw new Error(`Auth disable failed (${r.status}).`);
+      return true;
+    },
     // Replaces one account's custom claims, the same call firebase-admin's
     // setCustomUserClaims makes (callers merge first; {} clears them). They
     // reach the account's ID token on its next refresh (api/test-access.js,

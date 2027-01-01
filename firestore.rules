@@ -43,6 +43,26 @@ service cloud.firestore {
       return !s.matches('[\\s\\S]*<[a-zA-Z/!?][\\s\\S]*');
     }
 
+    // The word filter's floor (docs/moderation.md). Generated from
+    // src/lib/textFilter.js (RULES_PATTERNS), which the app runs first;
+    // textFilter.test.js fails if these drift from it. On the lowercased text:
+    //   blockedText  slurs and threats: never saved anywhere others see
+    //   heldText     profanity, spam, a phone number or email: refused in
+    //                profiles and replies, held (hidden) on reviews
+    //   blockedName  those roots inside a handle with no spaces ("xfuckx")
+    function blockedText(s) {
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])((sand)?(n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[e3][._*-]?r|n[._*-]?[i1!|][._*-]?[g69][._*-]?[g69][._*-]?[a4@]|f[._*-]?[a4@][._*-]?[g69][._*-]?[g69][._*-]?[o0][._*-]?[t7]|[s5$][._*-]?h[._*-]?[e3][._*-]?m[._*-]?[a4@][._*-]?l[._*-]?[e3]|[t7][._*-]?[o0][._*-]?w[._*-]?[e3][._*-]?l[._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|r[._*-]?[a4@][._*-]?[g69][._*-]?h[._*-]?[e3][._*-]?[a4@][._*-]?d|w[._*-]?[e3][._*-]?[t7][._*-]?[b8][._*-]?[a4@][._*-]?c[._*-]?k|[t7][._*-]?r[._*-]?[a4@][._*-]?n[._*-]?n[._*-]?y)(s|z|es|as|az)?|r[e3][t7][a4@]rd|r[e3][t7][a4@]rd[s5$]|k[i1!|]k[e3]|k[i1!|]k[e3][s5$]|ch[i1!|]nk|ch[i1!|]nk[s5$]|[s5$]p[i1!|]c|[s5$]p[i1!|]c[s5$]|[b8][e3][a4@]n[e3]r|[b8][e3][a4@]n[e3]r[s5$]|[g69][o0][o0]k|[g69][o0][o0]k[s5$]|c[o0][o0]n|c[o0][o0]n[s5$]|dyk[e3]|dyk[e3][s5$]|p[a4@]k[i1!|]|p[a4@]k[i1!|][s5$]|kill (yo)?u(rself)?|kill your ?self|go die|i(.| wi)ll (hurt|kill) you|shoot (up|you)|bomb (this|the))([^a-z0-9]|$))[\\s\\S]*');
+    }
+    function heldText(s) {
+      return s.lower().matches('[\\s\\S]*((^|[^a-z0-9])(fuck|fuck[i1!|]n[g69]|fuck[e3]r|m[o0][t7]h[e3]rfuck[e3]r|[s5$]h[i1!|][t7]|[s5$]h[i1!|][t7][t7]y|[b8]ull[s5$]h[i1!|][t7]|[b8][i1!|][t7]ch|[b8][i1!|][t7]ch[e3][s5$]|cun[t7]|c[o0]ck|d[i1!|]ckh[e3][a4@]d|pu[s5$][s5$]y|wh[o0]r[e3]|[s5$]lu[t7]|[b8][a4@][s5$][t7][a4@]rd|[a4@][s5$][s5$]h[o0]l[e3]|[t7]w[a4@][t7]|w[a4@]nk[e3]r|p[o0]rn|p[o0]rn[o0]|nud[e3]|nud[e3][s5$]|[b8]l[o0]wj[o0][b8]|h[a4@]ndj[o0][b8]|r[a4@]p[e3]|r[a4@]p[i1!|][s5$][t7]|ky[s5$]|j[i1!|]zz|f[a4@][g69]|f[a4@][g69][s5$]|[e3][s5$]c[o0]r[t7]|[e3][s5$]c[o0]r[t7][s5$]|[o0]nlyf[a4@]n[s5$]|dm me|promo code|coupon code|follow me on|check out my|cash ?app|venmo|crypto|bitcoin)([^a-z0-9]|$)|[^ @]+@[^ @]+[.][a-z][a-z]+|[(]?[0-9]{3}[)]?[ .-]?[0-9]{3}[ .-]?[0-9]{4})[\\s\\S]*');
+    }
+    function blockedName(s) {
+      return s.lower().matches('[\\s\\S]*(f[._]*u[._]*c[._]*k|c[._]*u[._]*n[._]*[t7]|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[e3][._]*r|n[._]*[i1!|][._]*[g69][._]*[g69][._]*[a4@]|f[._]*[a4@][._]*[g69][._]*[g69][._]*[o0][._]*[t7]|w[._]*h[._]*[o0][._]*r[._]*[e3]|p[._]*[o0][._]*r[._]*n|[o0][._]*n[._]*l[._]*y[._]*f[._]*[a4@][._]*n[._]*[s5$]|[s5$][._]*h[._]*[e3][._]*m[._]*[a4@][._]*l[._]*[e3]|[t7][._]*r[._]*[a4@][._]*n[._]*n[._]*y|w[._]*[e3][._]*[t7][._]*[b8][._]*[a4@][._]*c[._]*k|[t7][._]*[o0][._]*w[._]*[e3][._]*l[._]*h[._]*[e3][._]*[a4@][._]*d|r[._]*[a4@][._]*[g69][._]*h[._]*[e3][._]*[a4@][._]*d|m[._]*[o0][._]*[t7][._]*h[._]*[e3][._]*r[._]*f|[b8][._]*[i1!|][._]*[t7][._]*c[._]*h|[a4@][._]*[s5$][._]*[s5$][._]*h[._]*[o0][._]*l[._]*[e3]|d[._]*[i1!|][._]*c[._]*k[._]*h[._]*[e3][._]*[a4@][._]*d|w[._]*[a4@][._]*n[._]*k[._]*[e3][._]*r|[b8][._]*l[._]*[o0][._]*w[._]*j[._]*[o0][._]*[b8]|h[._]*[a4@][._]*n[._]*d[._]*j[._]*[o0][._]*[b8]|j[._]*[i1!|][._]*z[._]*z|k[._]*[i1!|][._]*l[._]*l[._]*y[._]*[o0][._]*u[._]*r[._]*[s5$][._]*[e3][._]*l[._]*f)[\\s\\S]*');
+    }
+    function flaggedText(s) {
+      return blockedText(s) || heldText(s);
+    }
+
     // A friend request from `fromUid` to `toUid` is waiting. Its id is
     // always "{from}_{to}" (see friend_requests below).
     function pendingRequest(fromUid, toUid) {
@@ -73,17 +93,37 @@ service cloud.firestore {
         // the same two filters the review's own get rule applies.
         && (review.data.get('reportedBy', []).size() < 2
             || (request.auth != null && (reviewId.split('_')[0] == request.auth.uid || isAdmin())))
+        // Held by the word filter: the same (author and admin only).
+        && (review.data.get('held', false) != true
+            || (request.auth != null && (reviewId.split('_')[0] == request.auth.uid || isAdmin())))
         && !(request.auth != null
           && (exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + review.data.userId))
               || exists(/databases/$(database)/documents/blocks/$(review.data.userId + '_' + request.auth.uid))));
     }
 
-    // A review's `hidden` flag must always equal "reported by 2+ people" --
-    // written by the author and by reporters alike, so neither side can
-    // hide or un-hide a review on their own. It exists so a list query can
-    // filter hidden reviews out (see the reviews list rule).
+    // A review's `hidden` flag must always equal "reported by 2+ people, or
+    // held by the word filter" -- written by the author and by reporters
+    // alike, so neither side can hide or un-hide a review on their own. It
+    // exists so a list query can filter hidden reviews out (see the reviews
+    // list rule).
     function reviewHiddenOk(data) {
-      return data.get('hidden', false) == (data.get('reportedBy', []).size() >= 2);
+      return data.get('hidden', false) == (data.get('reportedBy', []).size() >= 2 || data.get('held', false) == true);
+    }
+    // The word filter on a review's comment (docs/moderation.md). A new or
+    // changed comment is never blockedText, and carries held: true when it
+    // is heldText (the app may hold more than the rules catch). held hides
+    // the review like 2+ reports do until the owner approves it (the admin
+    // dashboard, through api/admin-jobs.js). An unchanged comment keeps its
+    // held flag, so an author can't approve their own.
+    function reviewCommentNewOk(d) {
+      return d.get('held', false) is bool
+        && !blockedText(d.get('comment', ''))
+        && (!heldText(d.get('comment', '')) || d.get('held', false) == true);
+    }
+    function reviewCommentEditOk(d) {
+      return d.get('comment', '') == resource.data.get('comment', '')
+        ? d.get('held', false) == resource.data.get('held', false)
+        : reviewCommentNewOk(d);
     }
 
     // The author's own copy of their profile privacy, for list queries.
@@ -520,7 +560,12 @@ service cloud.firestore {
       return (!changed.hasAny(['displayName']) || !('displayName' in d)
             || (d.displayName is string && d.displayName.size() <= 100))
         && (!changed.hasAny(['bio']) || !('bio' in d)
-            || (d.bio is string && d.bio.size() <= 150 && plainText(d.bio)))
+            || (d.bio is string && d.bio.size() <= 150 && plainText(d.bio) && !flaggedText(d.bio)))
+        // A changed name passes the word filter (src/lib/textFilter.js). Not
+        // on a profile's first write: older builds copy the sign-in name
+        // there as it is, and a real surname must never block sign-up.
+        && (resource == null || !changed.hasAny(['displayName']) || !('displayName' in d)
+            || !(flaggedText(d.displayName) || blockedName(d.displayName)))
         && (!changed.hasAny(['link']) || !('link' in d)
             || (d.link is string && d.link.size() <= 200 && d.link.matches('https://[^\\s<>"]+')))
         && (!changed.hasAny(['homeCity']) || !('homeCity' in d)
@@ -802,13 +847,21 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['kind', 'targetId', 'label', 'landmarkId', 'regionId', 'createdAt'])
-        && request.resource.data.kind in ['comment', 'tip', 'landmark']
+        && request.resource.data.kind in ['comment', 'tip', 'landmark', 'reply', 'profile', 'photo', 'place-photo', 'itinerary']
         && request.resource.data.targetId is string
         && request.resource.data.targetId.size() <= 200
         && request.resource.data.label is string
         && request.resource.data.label.size() <= 200
         && request.resource.data.createdAt == request.time;
       allow update: if false;
+    }
+    // The moderation queue (docs/moderation.md): one doc per report, and per
+    // reply the word filter held. Written only by the server (api/safety.js,
+    // api/tips.js) and read only by the admin dashboard through
+    // api/admin-jobs.js, both with the Admin SDK. No app user reads or writes
+    // it: reporters see their own list in users/{uid}/my_reports above.
+    match /reports/{id} {
+      allow read, write: if false;
     }
     // The taste score's history for one user (src/lib/tasteScore.js): a
     // snapshot per recompute, throttled client-side. Owner-only in every
@@ -1029,6 +1082,9 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         // Same shape as USERNAME_RE (src/lib/friends.js).
         && name.matches('[a-z0-9_.]{3,30}')
+        // The word filter (src/lib/textFilter.js): no slur, profanity or
+        // contact detail, spaced or squeezed into the handle.
+        && !flaggedText(name) && !blockedName(name)
         && request.resource.data.keys().hasOnly(['uid']);
       // The client re-writes its own username doc on save even when it
       // already exists (e.g. re-submitting the same name, or touching other
@@ -1199,6 +1255,11 @@ service cloud.firestore {
           || (request.auth != null
               && (reviewId.split('_')[0] == request.auth.uid || isAdmin()))
         )
+        && (
+          resource.data.get('held', false) != true
+          || (request.auth != null
+              && (reviewId.split('_')[0] == request.auth.uid || isAdmin()))
+        )
         && !(request.auth != null
           && (exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + resource.data.userId))
               || exists(/databases/$(database)/documents/blocks/$(resource.data.userId + '_' + request.auth.uid))));
@@ -1225,6 +1286,7 @@ service cloud.firestore {
         && reviewPhotosOk(request.resource.data)
         && !request.resource.data.keys().hasAny(['reportedBy', 'verifiedVisit', 'verifiedVisitAt'])
         && request.resource.data.get('comment', '').size() <= 500 && plainText(request.resource.data.get('comment', ''))
+        && reviewCommentNewOk(request.resource.data)
         && reviewHiddenOk(request.resource.data)
         && reviewVisibilityOk(request.resource.data)
         && guestReviewPrivate(request.resource.data)
@@ -1250,6 +1312,7 @@ service cloud.firestore {
             // Only a new or changed comment is checked, so an old review that
             // already holds markup can still get its privacy copy synced.
             && (request.resource.data.get('comment', '') == resource.data.get('comment', '') || plainText(request.resource.data.get('comment', '')))
+            && reviewCommentEditOk(request.resource.data)
             && reviewHiddenOk(request.resource.data)
             && reviewVisibilityOk(request.resource.data)
             && guestReviewPrivate(request.resource.data)
@@ -1295,7 +1358,10 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 500
-        && plainText(request.resource.data.text);
+        && plainText(request.resource.data.text)
+        // The word filter: a reply it would block or hold never goes here
+        // (a held one waits in the server's reports queue, api/safety.js).
+        && !flaggedText(request.resource.data.text);
       // The reply's own author, the review's author (moderating their own
       // thread), or an admin can remove a reply. No editing in v1.
       allow update: if false;
@@ -1693,6 +1759,9 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120 && plainText(request.resource.data.name)
         && request.resource.data.get('summary', '').size() <= 2000 && plainText(request.resource.data.get('summary', ''))
+        // Every submission already waits for the owner's approval; the word
+        // filter's block tier is refused outright (docs/moderation.md).
+        && !blockedText(request.resource.data.name) && !blockedText(request.resource.data.get('summary', ''))
         && request.resource.data.get('images', []).size() <= 10
         && request.resource.data.get('facts', []).size() <= 20
         && request.resource.data.get('categories', []).size() <= 10
@@ -1830,7 +1899,7 @@ service cloud.firestore {
       // already holds markup can still be left, joined and edited otherwise.
       // On create `resource` is null, so only plainText can pass the name.
       return d.name is string && d.name.size() > 0 && d.name.size() <= 80
-        && ((resource != null && d.name == resource.data.get('name', null)) || plainText(d.name))
+        && ((resource != null && d.name == resource.data.get('name', null)) || (plainText(d.name) && !blockedText(d.name)))
         && d.memberUids.size() <= 25
         && d.get('places', []).size() <= 60;
     }
@@ -1937,6 +2006,8 @@ service cloud.firestore {
         && d.keys().hasAll(['ownerUid', 'title', 'regionId', 'stopIds', 'stopNames', 'createdAt'])
         && d.ownerUid == request.auth.uid
         && d.title is string && d.title.size() > 0 && d.title.size() <= 80 && plainText(d.title)
+        // Anyone with the link reads it: the word filter, both tiers.
+        && !flaggedText(d.title)
         && d.regionId is string && d.regionId.matches('[a-z0-9][a-z0-9-]{0,59}')
         && d.stopIds is list && d.stopIds.size() > 0 && d.stopIds.size() <= 50
         && d.stopNames is list && d.stopNames.size() == d.stopIds.size()
@@ -1953,7 +2024,7 @@ service cloud.firestore {
           || (start is map
             && start.keys().hasOnly(['name', 'lat', 'lng'])
             && start.keys().hasAll(['name', 'lat', 'lng'])
-            && start.name is string && start.name.size() > 0 && start.name.size() <= 200 && plainText(start.name)
+            && start.name is string && start.name.size() > 0 && start.name.size() <= 200 && plainText(start.name) && !blockedText(start.name)
             && start.lat is number && start.lat >= -90 && start.lat <= 90
             && start.lng is number && start.lng >= -180 && start.lng <= 180));
     }
@@ -2065,6 +2136,9 @@ service cloud.firestore {
         && d.ownerUid in d.memberUids
         && d.memberNames is map
         && d.name is string && d.name.size() <= 120
+        // Members see the name (and an invite quotes it): a new or changed
+        // one passes the word filter's block tier.
+        && ((resource != null && d.name == resource.data.get('name', null)) || !blockedText(d.name))
         && d.instructions is string && d.instructions.size() <= 4000;
     }
     function maprProjectAddOk(added) {

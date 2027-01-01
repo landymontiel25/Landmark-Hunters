@@ -6,6 +6,7 @@ import { useFriends } from '../lib/FriendsContext';
 import NoFriendsYet from './NoFriendsYet';
 import { findUserByUsername, sendFriendRequest, acceptRequest, declineRequest, listFriends, requestKey } from '../lib/friends';
 import { listBlockedUsers, unblockUser } from '../lib/blocks';
+import { loadHiddenPeople, withoutHidden } from '../lib/safetyApi';
 import FriendStatsModal from './FriendStatsModal';
 import ErrorNotice from './ErrorNotice';
 import { SkeletonList } from './Skeleton';
@@ -46,7 +47,9 @@ export default function FriendsPanel() {
 
   const loadFriends = async () => {
     try {
-      setFriends(await listFriends(user.uid));
+      // Nobody on the other side of a block, either way (safetyApi.js).
+      const [list, hidden] = await Promise.all([listFriends(user.uid), loadHiddenPeople()]);
+      setFriends(withoutHidden(list, (f) => f.friend, hidden));
       friendsLoadedRef.current = true;
       setFriendsError(null);
     } catch (err) {

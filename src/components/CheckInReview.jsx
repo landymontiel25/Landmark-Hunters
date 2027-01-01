@@ -41,6 +41,7 @@ import { createAchievementCard } from '../lib/achievementCard';
 import { SHARE_TITLE, shareText } from '../lib/achievementCopy';
 import { serverTotalPoints } from '../lib/achievements';
 import { referralLink } from '../lib/referrals';
+import { HELD_MESSAGE } from '../lib/textFilter';
 
 // Pops up the moment "Check In" is tapped -- nothing is claimed yet. Tapping
 // Post is what actually registers the check-in (via commitCheckIn) and awards
@@ -395,6 +396,8 @@ export default function CheckInReview() {
           clearPersisted(draftKey);
           unmarkDraftSubmitting(draftKey, draftMark);
           await Promise.all([reloadRatings(), reloadMyPhotos()]).catch(() => {});
+          // The word filter held the comment: only you see it until it's reviewed.
+          if (res?.held && !res?.photoQueued && !res?.photoFailed) setBgMsg(HELD_MESSAGE);
           if (res?.photoQueued) setBgMsg(PHOTO_QUEUED_MESSAGE);
           else if (res?.photoFailed) setBgMsg(photosFailedMessage(res.failedPhotos.length), () => retryPhotos(thisCheckIn, res.failedPhotos));
           else if (photoFiles.length && !ratingOnly) askPhotoBonus(justCheckedIn.id);

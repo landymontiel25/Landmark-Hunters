@@ -13,6 +13,7 @@ import {
   claimUsername,
 } from './friends';
 import { listBlockedUsers } from './blocks';
+import { loadHiddenPeople } from './safetyApi';
 import { isAdmin } from './admins';
 import { backfillUserName } from './leaderboard';
 import { syncMyReviewVisibility } from './reviews';
@@ -138,20 +139,27 @@ export function FriendsProvider({ children }) {
         setMyProfile((cur) => cur ?? loadCachedProfile(user.uid));
       }
     );
-    const [, f, r, b] = await Promise.allSettled([
+    const [, f, r, b, h] = await Promise.allSettled([
       profileDone,
       listFriends(uid),
       listIncomingRequests(uid),
       listBlockedUsers(uid),
+      // Both directions of a block (api/safety.js), fresh for this account.
+      loadHiddenPeople({ force: true }),
     ]);
     if (stale()) return;
+    // A request someone sent before you blocked them is still in Firestore
+    // (and the rules would still let you accept it) -- don't list it. Nor a
+    // friend on either side of a block: a block from them leaves your half
+    // of the friendship behind (only they can delete theirs).
+    const blockedUids = new Set([
+      ...(b.status === 'fulfilled' ? (b.value || []).map((x) => x.blockedUid) : []),
+      ...(h.status === 'fulfilled' && h.value ? h.value : []),
+    ]);
     if (f.status === 'fulfilled') {
-      setFriendUids(new Set((f.value || []).map((x) => x.friend)));
+      setFriendUids(new Set((f.value || []).map((x) => x.friend).filter((x) => !blockedUids.has(x))));
       setFriendsKnown(true);
     }
-    // A request someone sent before you blocked them is still in Firestore
-    // (and the rules would still let you accept it) -- don't list it.
-    const blockedUids = new Set(b.status === 'fulfilled' ? (b.value || []).map((x) => x.blockedUid) : []);
     if (r.status === 'fulfilled') setRequests((r.value || []).filter((req) => !blockedUids.has(req.from)));
   }, [user]);
 

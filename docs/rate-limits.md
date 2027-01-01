@@ -360,6 +360,8 @@ six billed routes.
 | trivia-round-start, trivia-answer | required | POINTS | points | yes (answer says `guest`) | per account |
 | post-tip, follow, tips (writes) | required | none | public content | refused | per account |
 | tips (reads), feed, community, friend-profile, regional-leaderboard, reputation-board | required | none | no | yes | 120-600/hour |
+| safety (report, held-review, hold-reply; docs/moderation.md) | required | none | moderation queue + alert (ALERT_WEBHOOK_URL) | refused | 30/hour reports, 60/hour held-review, 20/hour hold-reply |
+| safety (GET: the hidden list) | required | none | no | yes | 600/hour |
 | account, account-export | required | none | no | yes | 5/hour, 3 a day |
 | admin-test-push | required + verified admin email | none | push | no | per account |
 | push-test | required | none | push | yes | 5/10 min |

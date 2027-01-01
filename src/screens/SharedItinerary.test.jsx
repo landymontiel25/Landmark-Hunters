@@ -14,6 +14,9 @@ const h = vi.hoisted(() => ({
   reads: [],
   toast: { show: vi.fn() },
   trip: null,
+  user: null,
+  reportContent: vi.fn(async () => ({ ok: true })),
+  logMyReport: vi.fn(),
 }));
 
 vi.mock('../lib/firebase', () => ({ db: {} }));
@@ -29,6 +32,10 @@ vi.mock('firebase/firestore', () => ({
   }),
 }));
 vi.mock('../lib/TripContext', () => ({ useTrip: () => h.trip }));
+vi.mock('../lib/AuthContext', () => ({ useAuth: () => ({ user: h.user }) }));
+vi.mock('../components/ConfirmSheet', () => ({ useConfirm: () => ({ confirm: async () => true, node: null }) }));
+vi.mock('../lib/safetyApi', () => ({ reportContent: (...a) => h.reportContent(...a) }));
+vi.mock('../lib/myReports', () => ({ logMyReport: (...a) => h.logMyReport(...a) }));
 vi.mock('../lib/ToastContext', () => ({ useToast: () => h.toast }));
 vi.mock('../components/LandmarkThumb', () => ({ default: ({ landmark }) => <img alt={landmark.name} /> }));
 const hapticSuccess = vi.hoisted(() => vi.fn());
@@ -48,6 +55,9 @@ beforeEach(() => {
   h.docs = {};
   h.reads = [];
   h.toast.show.mockClear();
+  h.user = null;
+  h.reportContent.mockClear();
+  h.logMyReport.mockClear();
   h.trip = {
     trip: { byRegion: { miami: ['wynwood-walls'] }, placesByRegion: {}, startsByRegion: {} },
     updateTrip: vi.fn(),
@@ -149,6 +159,25 @@ describe('SharedItinerary', () => {
     expect(h.trip.setRegionSelection).toHaveBeenCalledWith('miami', ['south-beach']);
     expect(h.trip.renameItinerary).toHaveBeenCalledWith('miami', 'Beach day');
     expect(h.trip.updateTrip).toHaveBeenCalledWith({ startsByRegion: { miami: { name: 'Hotel Lido', lat: 25.79, lng: -80.13 } } });
+  });
+
+  it('a signed-in visitor can report it to the moderation queue; signed out, or its owner, sees no Report', async () => {
+    h.docs['shared_itineraries/s4'] = { ownerUid: 'ana', title: 'Beach day', regionId: 'miami', stopIds: ['south-beach'], stopNames: ['South Beach'], start: null };
+    await render('/shared/s4');
+    expect(button('Report this trip')).toBeUndefined();
+    act(() => root.unmount());
+    container.remove();
+    h.user = { uid: 'ana', isAnonymous: false };
+    await render('/shared/s4');
+    expect(button('Report this trip')).toBeUndefined();
+    act(() => root.unmount());
+    container.remove();
+    h.user = { uid: 'bo', isAnonymous: false };
+    await render('/shared/s4');
+    await act(async () => button('Report this trip').click());
+    expect(h.reportContent).toHaveBeenCalledWith({ kind: 'itinerary', targetId: 's4', reason: 'offensive' });
+    expect(h.logMyReport).toHaveBeenCalledWith('bo', { kind: 'itinerary', targetId: 's4', label: 'Beach day' });
+    expect(container.textContent).toContain('Reported ✓');
   });
 
   it('a link with no doc says the trip is not available', async () => {

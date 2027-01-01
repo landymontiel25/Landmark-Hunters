@@ -20,6 +20,7 @@ import { auth, db } from './firebase';
 import { settleWrite } from './offlineWrite';
 import { syncMyReviewVisibility } from './reviews';
 import { HOMETOWN_SHOWN_FIELD } from './hometownTrigger';
+import { screenText } from './textFilter';
 
 const PENDING_WRITES_WAIT_MS = 8000;
 // An @handle (Edit Profile, owner 2026-12-08): 3 to 30 lowercase letters,
@@ -44,6 +45,9 @@ export function usernameProblem(name) {
   if (name.startsWith('.') || name.endsWith('.')) return "It can't start or end with a dot.";
   if (name.includes('..')) return "It can't have two dots in a row.";
   if (/^__.*__$/.test(name)) return "That one's reserved.";
+  // The word filter (textFilter.js; firestore.rules usernames/ checks it too).
+  const check = screenText(name, 'username');
+  if (check.verdict !== 'ok') return 'Pick a different username. That one has words we don\'t allow.';
   return '';
 }
 

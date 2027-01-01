@@ -70,8 +70,10 @@ import PhotoOfferCard from '../components/PhotoOfferCard';
 import FavoriteNoteCard from '../components/FavoriteNoteCard';
 import { useConfirm } from '../components/ConfirmSheet';
 import { logMyReport } from '../lib/myReports';
+import { loadHiddenPeople, reportContent } from '../lib/safetyApi';
+import { HELD_MESSAGE } from '../lib/textFilter';
 import { missionOf } from '../lib/missions';
-import { isSharablePhotoUrl, photoOfferDeclined, removeCommunityPhotoIfMine } from '../lib/communityPhotos';
+import { communityPhotoId, getCommunityPhoto, isSharablePhotoUrl, photoOfferDeclined, removeCommunityPhotoIfMine } from '../lib/communityPhotos';
 import { forgetPlacePhoto, loadPlacePhoto } from '../lib/placePhoto';
 import AdmissionTag from '../components/AdmissionTag';
 import { isPermanentlyClosed } from '../lib/closedPlace';
@@ -521,9 +523,12 @@ function LandmarkDetailBody() {
       try {
         const list = await getLandmarkReviews(landmark.id, { uid: user?.uid, friendUids });
         // Lists can't check blocks server-side (see firestore.rules), so
-        // people you've blocked are dropped here.
-        const blocked = user ? await listBlockedUsers(user.uid).catch(() => []) : [];
-        const blockedIds = new Set(blocked.map((b) => b.blockedUid));
+        // anyone on the other side of a block, either way, is dropped here:
+        // your own blocks, and the server's list of both directions.
+        const [blocked, hidden] = user
+          ? await Promise.all([listBlockedUsers(user.uid).catch(() => []), loadHiddenPeople()])
+          : [[], new Set()];
+        const blockedIds = new Set([...blocked.map((b) => b.blockedUid), ...hidden]);
         // Reviews from a verified visit first, the rest in the order they came.
         setReviews(sortReviewsVerifiedFirst(list.filter((r) => !blockedIds.has(r.userId))));
         setReviewsStatus('ready');
@@ -593,6 +598,23 @@ function LandmarkDetailBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebaseEnabled, user?.uid, landmark?.id, noOwnImage, regionId, !!sharable, photoRev]);
   const offerUrl = placeHasNoPhoto && !offerDismissed ? sharable : null;
+
+  // The place's shared picture, when someone's photo is it: it can be
+  // reported like any other photo (docs/moderation.md).
+  const [communityPhoto, setCommunityPhoto] = useState(null);
+  useEffect(() => {
+    const id = communityPhotoId(regionId, landmark?.id);
+    if (!firebaseEnabled || !user || !id || landmark?.images?.length) {
+      setCommunityPhoto(null);
+      return undefined;
+    }
+    let cancelled = false;
+    getCommunityPhoto(regionId, landmark.id).then((c) => !cancelled && setCommunityPhoto(c ? { ...c, id } : null));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseEnabled, user?.uid, landmark?.id, regionId, photoRev]);
 
   if (!landmark && customLoading) {
     return <LandmarkDetailSkeleton />;
@@ -718,7 +740,7 @@ function LandmarkDetailBody() {
     hapticSuccess();
     // A photo that didn't upload waits on this phone and goes up on its own
     // (photoQueue.js): nothing to try again.
-    setSaveMsg(res?.photoQueued ? RATING_PHOTO_QUEUED_MESSAGE : res?.photoFailed ? "Rating saved, but your photo couldn't upload. Photos must be under 3 MB." : null);
+    setSaveMsg(res?.photoQueued ? RATING_PHOTO_QUEUED_MESSAGE : res?.photoFailed ? "Rating saved, but your photo couldn't upload. Photos must be under 3 MB." : res?.held ? HELD_MESSAGE : null);
     // Paid only if you really checked in here (the server checks).
     if (photoFiles.length && !res?.photoFailed) {
       claimPhotoBonusAndTell(landmark.id, toast, { uid: user?.uid, landmark, onRetake: retakeBonusPhoto }).then(markPhotoBonusPaid);
@@ -919,6 +941,9 @@ function LandmarkDetailBody() {
       apply: () => setReportedNow((s) => new Set(s).add(rv.id)),
       commit: async () => {
         await reportReview({ reporterUid: user.uid, review: rv });
+        // The owner's moderation queue and alert (api/safety.js). The
+        // reportedBy write above is what hides it; this never fails it.
+        reportContent({ kind: 'review', targetId: rv.id, reason: 'offensive' }).catch(() => {});
         logMyReport(user.uid, {
           kind: 'comment',
           targetId: rv.id,
@@ -937,6 +962,40 @@ function LandmarkDetailBody() {
       toast,
       errorMessage: "Couldn't send that report. Nothing was changed.",
       retry: () => handleReport(rv, true),
+    });
+  };
+
+  // A rating's photos, or the place's shared picture (communityPhotos.js):
+  // the report goes straight to the owner's queue (api/safety.js), which
+  // can take the photos down.
+  const handleReportPhoto = async (target, confirmed = false) => {
+    if (
+      !confirmed &&
+      !(await confirm({
+        title: 'Report this photo?',
+        body: [
+          'Only report photos that are offensive, private or not of this place. A moderator looks at every report within a day.',
+          "They won't be told who reported it. You can see what you've reported in Settings, under Blocked & Reported.",
+        ],
+        confirmLabel: 'Report',
+      }))
+    )
+      return;
+    runOptimistic({
+      apply: () => setReportedNow((s) => new Set(s).add(`photo:${target.targetId}`)),
+      commit: async () => {
+        await reportContent({ kind: target.kind, targetId: target.targetId, reason: 'offensive' });
+        logMyReport(user.uid, { kind: target.kind === 'place-photo' ? 'place-photo' : 'photo', targetId: target.targetId, label: `A photo on ${landmark.name}`, landmarkId: landmark.id, regionId });
+      },
+      rollback: () =>
+        setReportedNow((s) => {
+          const next = new Set(s);
+          next.delete(`photo:${target.targetId}`);
+          return next;
+        }),
+      toast,
+      errorMessage: "Couldn't send that report. Nothing was changed.",
+      retry: () => handleReportPhoto(target, true),
     });
   };
 
@@ -992,6 +1051,7 @@ function LandmarkDetailBody() {
       apply: () => setLandmarkReported(true),
       commit: async () => {
         await reportCustomLandmark(user.uid, customLandmark.docId);
+        reportContent({ kind: 'landmark', targetId: customLandmark.docId }).catch(() => {});
         logMyReport(user.uid, { kind: 'landmark', targetId: customLandmark.docId, label: customLandmark.name, landmarkId: landmark.id, regionId });
       },
       rollback: () => setLandmarkReported(false),
@@ -1134,6 +1194,18 @@ function LandmarkDetailBody() {
           ) : (
             <button className="btn btn-ghost btn-tight" onClick={() => handleReportLandmark()}>
               Report this landmark
+            </button>
+          )}
+        </p>
+      )}
+
+      {communityPhoto && user && communityPhoto.photoUid && communityPhoto.photoUid !== user.uid && (
+        <p className="center" style={{ marginTop: -10, marginBottom: 18 }}>
+          {reportedNow.has(`photo:${communityPhoto.id}`) ? (
+            <span className="review-reported">Photo reported ✓</span>
+          ) : (
+            <button className="btn btn-ghost btn-tight" onClick={() => handleReportPhoto({ kind: 'place-photo', targetId: communityPhoto.id })}>
+              Report this place's photo
             </button>
           )}
         </p>
@@ -1707,6 +1779,14 @@ function LandmarkDetailBody() {
                             Report
                           </button>
                         )}
+                        {(r.photoURLs?.length || r.photoURL) &&
+                          (reportedNow.has(`photo:${r.id}`) ? (
+                            <span className="review-reported">Photo reported ✓</span>
+                          ) : (
+                            <button className="btn btn-ghost btn-tight" aria-label={`Report ${r.userName || 'this'}'s photos`} onClick={() => handleReportPhoto({ kind: 'photo', targetId: r.id })}>
+                              Report photo
+                            </button>
+                          ))}
                         <button className="btn btn-ghost btn-tight" onClick={() => handleBlock(r)}>
                           Block
                         </button>
