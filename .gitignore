@@ -48,5 +48,6 @@ scripts/osm-import/data/
 
 # Vitest reporter output
 .vitest/
+coverage/
 
 __pycache__/

@@ -7,81 +7,219 @@ import { createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { deadKeyProblem, keyFromEnv, parseServiceAccount } from '@/lib/firebaseAdmin';
 import { _resetTokenCache, accessToken, decodeValue, readDoc, readLatest, saveReview } from '@/lib/firestoreServer';
 
-const PASSWORD = 'p'.repeat(32);
+// The ID token check itself is tested in tests/firebaseLogin.test.ts; here
+// a token string stands for the claims it carries.
+const TOKENS: Record<string, Record<string, unknown>> = {
+  owner: { sub: 'owner-uid', email: 'landymontiel25@gmail.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } },
+  stranger: { sub: 'x-uid', email: 'someone@example.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } },
+  unverified: { sub: 'u-uid', email: 'landymontiel25@gmail.com', email_verified: false, firebase: { sign_in_provider: 'password' } },
+};
+vi.mock('@/lib/firebaseIdToken', async (orig) => ({
+  ...(await orig<typeof import('@/lib/firebaseIdToken')>()),
+  verifyFirebaseIdToken: async (t: unknown) => (typeof t === 'string' && TOKENS[t]) || null,
+}));
+const WHO = { uid: 'owner-uid', email: 'landymontiel25@gmail.com' };
+
+const realFetch = globalThis.fetch;
 beforeEach(() => {
-  process.env.ADMIN_SECRET_TOKEN = PASSWORD;
+  delete process.env.ADMIN_SECRET_TOKEN;
+  delete process.env.DASHBOARD_REQUIRE_MFA;
+  delete process.env.DASHBOARD_PASSWORD_FALLBACK;
   process.env.JWT_SECRET = 'j'.repeat(40);
+  process.env.FIREBASE_WEB_API_KEY = 'web-key';
+  globalThis.fetch = realFetch;
   _resetLoginLimits();
 });
 const req = (path: string, body?: unknown, cookie?: string, ip = '9.9.9.9') =>
   new NextRequest(`http://localhost${path}`, { method: 'POST', body: body ? JSON.stringify(body) : undefined, headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, ...(cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {}) } });
+// Identity Toolkit (Firebase Auth REST), answered per path.
+function identityToolkit(answers: Record<string, unknown>) {
+  const calls: { url: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+    const u = String(url);
+    calls.push({ url: u, body: JSON.parse(String(init?.body || '{}')) });
+    const hit = Object.entries(answers).find(([path]) => u.includes(path));
+    const out = hit ? hit[1] : { error: { message: 'NOT_FOUND' } };
+    return new Response(JSON.stringify(out), { status: (out as { error?: unknown }).error ? 400 : 200 });
+  }) as never;
+  return calls;
+}
 
-describe('POST /api/auth/login', () => {
-  it('sets an httpOnly, strict session cookie for the right password', async () => {
+describe('POST /api/auth/login (individual Firebase sign-in, no shared password)', () => {
+  it('a listed, verified account gets an httpOnly, strict session cookie naming it', async () => {
     const { POST } = await import('@/app/api/auth/login/route');
-    const res = await POST(req('/api/auth/login', { token: PASSWORD }));
+    const res = await POST(req('/api/auth/login', { idToken: 'owner' }));
     expect(res.status).toBe(200);
     const set = res.headers.get('set-cookie') || '';
     expect(set).toContain(`${SESSION_COOKIE}=`);
     expect(set.toLowerCase()).toContain('httponly');
     expect(set.toLowerCase()).toContain('samesite=strict');
+    const jwt = set.split(`${SESSION_COOKIE}=`)[1].split(';')[0];
+    expect(JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString())).toMatchObject({ sub: 'owner-uid', email: 'landymontiel25@gmail.com' });
   });
-  it('401 for a wrong password, 429 after 5 tries, 503 when unconfigured', async () => {
+
+  it('fallback off (the default): the old shared password signs nobody in, even when ADMIN_SECRET_TOKEN is set', async () => {
+    process.env.ADMIN_SECRET_TOKEN = 'p'.repeat(32);
     const { POST } = await import('@/app/api/auth/login/route');
-    expect((await POST(req('/api/auth/login', { token: 'nope' }, undefined, '1.1.1.1'))).status).toBe(401);
-    for (let i = 0; i < 4; i++) await POST(req('/api/auth/login', { token: 'nope' }, undefined, '1.1.1.1'));
-    expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '1.1.1.1'))).status).toBe(429);
-    delete process.env.ADMIN_SECRET_TOKEN;
-    expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '2.2.2.2'))).status).toBe(503);
+    const res = await POST(req('/api/auth/login', { token: 'p'.repeat(32) }, undefined, '8.1.1.1'));
+    expect(res.status).toBe(401);
+    expect(res.headers.get('set-cookie')).toBeNull();
+    const { GET } = await import('@/app/api/auth/options/route');
+    expect(await (await GET()).json()).toEqual({ passwordFallback: false });
   });
-  it('counts only failed tries: signing in many times is never limited', async () => {
+
+  it('fallback on: the password signs in, logged, with a fallback-marked session and the banner cookie; turning it off ends that session', async () => {
+    process.env.DASHBOARD_PASSWORD_FALLBACK = '1';
+    process.env.ADMIN_SECRET_TOKEN = 'p'.repeat(32);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { POST } = await import('@/app/api/auth/login/route');
-    for (let i = 0; i < 12; i++) expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '5.5.5.5'))).status).toBe(200);
-    for (let i = 0; i < 4; i++) await POST(req('/api/auth/login', { token: 'nope' }, undefined, '5.5.5.5'));
-    expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '5.5.5.5'))).status).toBe(200);
-    for (let i = 0; i < 4; i++) await POST(req('/api/auth/login', { token: 'nope' }, undefined, '5.5.5.5'));
-    expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '5.5.5.5'))).status).toBe(200);
+    const { GET } = await import('@/app/api/auth/options/route');
+    expect(await (await GET()).json()).toEqual({ passwordFallback: true });
+    expect((await POST(req('/api/auth/login', { token: 'wrong-password-xx' }, undefined, '8.1.2.1'))).status).toBe(401);
+    const res = await POST(req('/api/auth/login', { token: 'p'.repeat(32) }, undefined, '8.1.2.2'));
+    expect(res.status).toBe(200);
+    const cookies = res.headers.getSetCookie();
+    const session = cookies.find((c) => c.startsWith(`${SESSION_COOKIE}=`))!.split(';')[0].split('=')[1];
+    expect(JSON.parse(Buffer.from(session.split('.')[1], 'base64url').toString())).toMatchObject({ fallback: true, sub: 'password-fallback' });
+    const banner = cookies.find((c) => c.startsWith('lh_admin_fallback=1'))!;
+    expect(banner.toLowerCase()).not.toContain('httponly');
+    expect(warn.mock.calls.some((c) => String(c[0]).includes('dashboard_password_fallback_login'))).toBe(true);
+    const { verifySession } = await import('@/lib/auth');
+    expect(await verifySession(session)).toBe(true);
+    delete process.env.DASHBOARD_PASSWORD_FALLBACK;
+    expect(await verifySession(session)).toBe(false);
+    warn.mockRestore();
   });
-  it('a burst of parallel wrong passwords gets at most 5 tries (the rest 429)', async () => {
+
+  it('fallback on but the password is unset or short: 503 with the reason', async () => {
+    process.env.DASHBOARD_PASSWORD_FALLBACK = '1';
+    process.env.ADMIN_SECRET_TOKEN = 'short';
     const { POST } = await import('@/app/api/auth/login/route');
-    const res = await Promise.all(Array.from({ length: 30 }, () => POST(req('/api/auth/login', { token: 'nope' }, undefined, '7.7.7.7'))));
-    const codes = res.map((r) => r.status);
-    expect(codes.filter((c) => c === 401).length).toBeLessThanOrEqual(5);
-    expect(codes.filter((c) => c !== 401).every((c) => c === 429)).toBe(true);
+    const res = await POST(req('/api/auth/login', { token: 'short' }, undefined, '8.1.3.1'));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/ADMIN_SECRET_TOKEN must be at least 16/);
   });
-  it('locks an IP for an hour after 10 failed tries in an hour', async () => {
+
+  it('refuses a bad token, an account not on the list and an unverified email, with no cookie', async () => {
+    const { POST } = await import('@/app/api/auth/login/route');
+    for (const [idToken, code] of [['forged', 401], ['stranger', 403], ['unverified', 403]] as const) {
+      const res = await POST(req('/api/auth/login', { idToken }, undefined, `8.2.0.${code}`));
+      expect(res.status, idToken).toBe(code);
+      expect(res.headers.get('set-cookie')).toBeNull();
+    }
+  });
+
+  it('email link: trades the one-time code for an ID token on the server, then checks it', async () => {
+    const calls = identityToolkit({ 'accounts:signInWithEmailLink': { idToken: 'owner' } });
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await POST(req('/api/auth/login', { email: 'landymontiel25@gmail.com', oobCode: 'oob-1' }, undefined, '8.3.1.1'));
+    expect(res.status).toBe(200);
+    expect(calls[0].url).toContain('key=web-key');
+    expect(calls[0].body).toEqual({ email: 'landymontiel25@gmail.com', oobCode: 'oob-1' });
+  });
+
+  it('a used or expired link is refused', async () => {
+    identityToolkit({ 'accounts:signInWithEmailLink': { error: { message: 'INVALID_OOB_CODE' } } });
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await POST(req('/api/auth/login', { email: 'landymontiel25@gmail.com', oobCode: 'old' }, undefined, '8.4.1.1'));
+    expect(res.status).toBe(401);
+  });
+
+  it('two-step verification: the link answers with a TOTP step, the code finishes it', async () => {
+    const calls = identityToolkit({
+      'accounts:signInWithEmailLink': { mfaPendingCredential: 'pending', mfaInfo: [{ mfaEnrollmentId: 'enr-1', totpInfo: {} }] },
+      'mfaSignIn:finalize': { idToken: 'owner' },
+    });
+    const { POST } = await import('@/app/api/auth/login/route');
+    let res = await POST(req('/api/auth/login', { email: 'landymontiel25@gmail.com', oobCode: 'oob' }, undefined, '8.5.1.1'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ mfa: 'totp', mfaPendingCredential: 'pending', mfaEnrollmentId: 'enr-1' });
+    expect(res.headers.get('set-cookie')).toBeNull();
+    res = await POST(req('/api/auth/login', { mfaPendingCredential: 'pending', mfaEnrollmentId: 'enr-1', code: '123456' }, undefined, '8.5.1.1'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('set-cookie')).toContain(`${SESSION_COOKIE}=`);
+    expect(calls[1].url).toContain('/v2/accounts/mfaSignIn:finalize');
+    expect(calls[1].body).toEqual({ mfaPendingCredential: 'pending', mfaEnrollmentId: 'enr-1', totpVerificationInfo: { verificationCode: '123456' } });
+  });
+
+  it('DASHBOARD_REQUIRE_MFA=1 refuses a sign-in without a second factor', async () => {
+    process.env.DASHBOARD_REQUIRE_MFA = '1';
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await POST(req('/api/auth/login', { idToken: 'owner' }, undefined, '8.6.1.1'));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/two-step verification/);
+  });
+
+  it('429 after 5 failures from one IP, an hour lock after 10, 503 when unconfigured', async () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date('2026-12-03T10:00:00Z'));
       const { POST } = await import('@/app/api/auth/login/route');
-      const wrong = () => POST(req('/api/auth/login', { token: 'nope' }, undefined, '6.6.6.6'));
+      const wrong = () => POST(req('/api/auth/login', { idToken: 'forged' }, undefined, '6.6.6.6'));
       for (let i = 0; i < 5; i++) expect((await wrong()).status).toBe(401);
       let res = await wrong();
       expect(res.status).toBe(429);
       expect((await res.json()).error).toMatch(/wait 15 minutes/i);
       vi.setSystemTime(new Date('2026-12-03T10:15:00Z'));
       for (let i = 0; i < 5; i++) expect((await wrong()).status).toBe(401);
-      res = await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '6.6.6.6'));
+      res = await POST(req('/api/auth/login', { idToken: 'owner' }, undefined, '6.6.6.6'));
       expect(res.status).toBe(429);
-      expect((await res.json()).error).toBe('Too many failed attempts. Try again in an hour.');
       expect(res.headers.get('retry-after')).toBe('3600');
       vi.setSystemTime(new Date('2026-12-03T11:15:00Z'));
-      expect((await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '6.6.6.6'))).status).toBe(200);
+      expect((await POST(req('/api/auth/login', { idToken: 'owner' }, undefined, '6.6.6.6'))).status).toBe(200);
     } finally {
       vi.useRealTimers();
     }
-  });
-  it('503 with a clear message when the password or JWT secret is too short', async () => {
+    delete process.env.JWT_SECRET;
     const { POST } = await import('@/app/api/auth/login/route');
-    process.env.ADMIN_SECRET_TOKEN = 'short';
-    let res = await POST(req('/api/auth/login', { token: 'short' }, undefined, '3.3.3.3'));
+    const res = await POST(req('/api/auth/login', { idToken: 'owner' }, undefined, '2.2.2.2'));
     expect(res.status).toBe(503);
-    expect((await res.json()).error).toMatch(/ADMIN_SECRET_TOKEN must be at least 16/);
-    process.env.ADMIN_SECRET_TOKEN = PASSWORD;
-    process.env.JWT_SECRET = 'j'.repeat(20);
-    res = await POST(req('/api/auth/login', { token: PASSWORD }, undefined, '4.4.4.4'));
-    expect(res.status).toBe(503);
-    expect((await res.json()).error).toMatch(/JWT_SECRET must be at least 32/);
+    expect((await res.json()).error).toMatch(/JWT_SECRET/);
+  });
+
+  it('a burst of parallel bad tries gets at most 5 (the rest 429)', async () => {
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await Promise.all(Array.from({ length: 30 }, () => POST(req('/api/auth/login', { idToken: 'forged' }, undefined, '7.7.7.7'))));
+    const codes = res.map((r) => r.status);
+    expect(codes.filter((c) => c === 401).length).toBeLessThanOrEqual(5);
+    expect(codes.filter((c) => c !== 401).every((c) => c === 429)).toBe(true);
+  });
+});
+
+describe('the Web API key', () => {
+  it('without FIREBASE_WEB_API_KEY the committed public key is used, with the dashboard as Referer', async () => {
+    delete process.env.FIREBASE_WEB_API_KEY;
+    const { PUBLIC_WEB_API_KEY } = await import('@/lib/identityToolkit');
+    expect(PUBLIC_WEB_API_KEY).toMatch(/^AIza[0-9A-Za-z_-]{35}$/);
+    const calls = identityToolkit({ 'accounts:signInWithEmailLink': { idToken: 'owner' } });
+    const seen: RequestInit[] = [];
+    const wrapped = globalThis.fetch;
+    globalThis.fetch = (async (u: string, init: RequestInit) => (seen.push(init), wrapped(u, init))) as never;
+    const { POST } = await import('@/app/api/auth/login/route');
+    const res = await POST(req('/api/auth/login', { email: 'landymontiel25@gmail.com', oobCode: 'oob' }, undefined, '8.7.1.1'));
+    expect(res.status).toBe(200);
+    expect(calls[0].url).toContain(`key=${PUBLIC_WEB_API_KEY}`);
+    expect((seen[0].headers as Record<string, string>).Referer).toBe('http://localhost/');
+  });
+});
+
+describe('POST /api/auth/email-link', () => {
+  it('mails a link only to a listed address, and answers the same either way', async () => {
+    const calls = identityToolkit({ 'accounts:sendOobCode': { email: 'x' } });
+    const { POST, SENT } = await import('@/app/api/auth/email-link/route');
+    const listed = await POST(req('/api/auth/email-link', { email: 'LandyMontiel25@gmail.com' }, undefined, '5.1.1.1'));
+    const stranger = await POST(req('/api/auth/email-link', { email: 'someone@example.com' }, undefined, '5.1.1.2'));
+    expect(await listed.json()).toEqual(SENT);
+    expect(await stranger.json()).toEqual(SENT);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body).toEqual({ requestType: 'EMAIL_SIGNIN', email: 'landymontiel25@gmail.com', continueUrl: 'http://localhost/login/finish', canHandleCodeInApp: true });
+  });
+
+  it('counts every request per IP, so it cannot flood an inbox', async () => {
+    identityToolkit({ 'accounts:sendOobCode': { email: 'x' } });
+    const { POST } = await import('@/app/api/auth/email-link/route');
+    for (let i = 0; i < 5; i++) expect((await POST(req('/api/auth/email-link', { email: 'landymontiel25@gmail.com' }, undefined, '5.2.2.2'))).status).toBe(200);
+    expect((await POST(req('/api/auth/email-link', { email: 'landymontiel25@gmail.com' }, undefined, '5.2.2.2'))).status).toBe(429);
   });
 });
 
@@ -95,7 +233,7 @@ describe('POST /api/firestore-read', () => {
   });
   it('rejects unknown collections and bad input before touching Firestore', async () => {
     process.env.FIRESTORE_ADMIN_KEY = JSON.stringify(TEST_ACCOUNT);
-    const c = await signSession();
+    const c = await signSession(WHO);
     expect((await post({ kind: 'latest', col: 'users', field: 'date', n: 5 }, c)).status).toBe(400);
     expect((await post({ kind: 'latest', col: 'growth_metrics', field: 'a/b', n: 5 }, c)).status).toBe(400);
     expect((await post({ kind: 'doc', col: 'app_metrics', id: '../x' }, c)).status).toBe(400);
@@ -104,7 +242,7 @@ describe('POST /api/firestore-read', () => {
   });
   it('answers 503 and says what is missing when no key is configured', async () => {
     delete process.env.FIRESTORE_ADMIN_KEY;
-    const res = await post({ kind: 'ping' }, await signSession());
+    const res = await post({ kind: 'ping' }, await signSession(WHO));
     expect(res.status).toBe(503);
     expect((await res.json()).error).toContain('No service-account key found');
   });
@@ -191,7 +329,7 @@ describe('proxy (route guard)', () => {
   });
   it('lets a valid session through', async () => {
     const { proxy } = await import('@/proxy');
-    const res = await proxy(new NextRequest('http://localhost/dashboard', { headers: { cookie: `${SESSION_COOKIE}=${await signSession()}` } }));
+    const res = await proxy(new NextRequest('http://localhost/dashboard', { headers: { cookie: `${SESSION_COOKIE}=${await signSession(WHO)}` } }));
     expect(res.headers.get('x-middleware-next')).toBe('1');
   });
 });

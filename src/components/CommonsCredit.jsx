@@ -22,7 +22,10 @@ function openCredit(e, url) {
 // author links to the file page and the license to its terms. `compact`
 // (tiny thumbnails, like PlacePhotoCredit's) shows just a small (c) badge
 // linking to the file page, whose title carries the full credit.
-export default function CommonsCredit({ credit, compact = false, className = '' }) {
+// subject: which photo of several this is (a guide cover collage,
+// CityGuides.jsx): "Photo: Colosseum, by <author>, <license>".
+// note: what was changed, after the license ("..., CC BY 3.0, cropped").
+export default function CommonsCredit({ credit, compact = false, className = '', subject = null, note = null }) {
   if (!credit) return null;
   if (compact) {
     const text = commonsCreditText(credit);
@@ -43,6 +46,7 @@ export default function CommonsCredit({ credit, compact = false, className = '' 
   return (
     <span className={`place-photo-credit ${className}`}>
       Photo:{' '}
+      {subject && `${subject}, by `}
       {credit.pageUrl ? (
         <a href={safeHref(credit.pageUrl)} target="_blank" rel="noopener noreferrer" onClick={(e) => openCredit(e, credit.pageUrl)}>
           {credit.author || 'Wikimedia Commons'}
@@ -62,6 +66,7 @@ export default function CommonsCredit({ credit, compact = false, className = '' 
           )}
         </>
       )}
+      {note && `, ${note}`}
     </span>
   );
 }

@@ -1,6 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { PhoneAuthProvider, RecaptchaVerifier, linkWithCredential } from 'firebase/auth';
 import { auth } from './firebase';
+import { API_BASE } from './apiBase';
+import { authHeaders } from './apiAuth';
 
 // Phone verification: text a code to a number, then link that number to the
 // signed-in account. The web sends the text through the JS SDK with an
@@ -100,12 +102,43 @@ async function sendWeb(phoneNumber, recaptchaContainerId) {
   }
 }
 
+const PREFLIGHT_TIMEOUT_MS = 15 * 1000;
+
+// Asks the server first (api/phone-send-check.js, docs/phone-sms.md): it
+// counts code texts per account, per number and per IP, and refuses abuse,
+// since the app can't limit Firebase's own send. Any answer but { ok: true }
+// stops the send, a dropped connection included. Refusals map onto the
+// plain messages below (phoneErrorKind).
+export async function checkPhoneSend(phoneNumber, { fetchImpl = (...a) => fetch(...a) } = {}) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), PREFLIGHT_TIMEOUT_MS) : null;
+  let r;
+  try {
+    r = await fetchImpl(`${API_BASE}/api/phone-send-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+      body: JSON.stringify({ phone: phoneNumber }),
+      ...(ctl ? { signal: ctl.signal } : {}),
+    });
+  } catch {
+    throw phoneError('phone/preflight-network', 'Could not reach the server');
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  const body = await r.json().catch(() => null);
+  if (r.ok && body?.ok === true) return;
+  if (r.status === 429) throw phoneError('auth/too-many-requests');
+  if (r.status === 400) throw phoneError('auth/invalid-phone-number');
+  throw phoneError('phone/unavailable', 'Phone send check refused');
+}
+
 // Texts a code to `phoneE164`. Resolves with the verification ID that
 // confirmPhoneCode needs.
 export async function sendPhoneCode(phoneE164, { recaptchaContainerId } = {}) {
   if (!auth) throw phoneError('phone/unavailable', 'Firebase is not configured');
   const phoneNumber = normalizePhone(phoneE164);
   if (!phoneNumber) throw phoneError('auth/invalid-phone-number');
+  await checkPhoneSend(phoneNumber);
   if (Capacitor.isNativePlatform()) return sendNative(phoneNumber);
   return sendWeb(phoneNumber, recaptchaContainerId);
 }
