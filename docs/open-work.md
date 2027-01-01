@@ -3,6 +3,34 @@
 Unfinished work and the decisions behind it, newest first. Remove an item in
 the PR that finishes it.
 
+## Map: My Places chip, Add a landmark back, long press, search (2027-01-01, branch b13/my-places-map, NOT verified on a phone)
+
+- **What:** the Map's "My Itinerary" chip and its numbered-stops mode are
+  gone; a "My Places" chip (`MapCategoryBar.jsx`, value `'my-places'`) in
+  its place shows only your own private places (`PrivatePlacesLayer.jsx`,
+  fed by one `usePrivatePlaces` in `MapExplore.jsx`) and hides every
+  landmark pin and highlight. Empty: "No places yet — hold down on the map
+  or tap + to add one." A pin shows its photo or initial with a lock badge;
+  its card has name, kind, photo, "Open in My Places"
+  (`/my-places?place=<id>`, state `focusId`) and Directions. A stored
+  `'itinerary'` (old session) opens on Select All, and so does a stored
+  My Places once signed out. The itinerary's View in Map / Edit route flows
+  are untouched. The + dial has exactly "Draw an area" and "Add a landmark"
+  (crosshair, Done, `/add-landmark` with `{lat, lng}`); `SHOW_ADD_LANDMARK`
+  and its Planner list entry are gone. Long press: `PinDropHandler` runs its
+  own 500 ms / 10 px touch hold (Leaflet's `tapHold` only runs for a
+  mobile-Safari user agent, which the iOS WebView doesn't send, so it's off),
+  plus right-click; a guest's pin asks to sign in. The search bar reads
+  "Search landmarks or places." and matches your places by name (pans to
+  the pin, no gold focus pin).
+- **Left to do:** on an iPhone (the WebView build) in light and dark mode:
+  the hold drops a pin without the iOS callout or a stray tap, a drag or
+  pinch doesn't, the photo pin on both tile sets, the chip's on state and
+  the empty note over the map and in the sheet. The private-place form
+  behind `/add-landmark` with `{lat, lng}` is its own branch (AddLandmark /
+  MyPlaces). Old comments in `Itinerary.jsx` and `useItineraryOrder.js`
+  still mention the Map's My Itinerary chip (outside this branch's files).
+
 ## UGC moderation: filter, reports queue, block both ways (2026-12-31, NOT verified live or on a phone)
 
 - **What:** `docs/moderation.md`. One word filter (`src/lib/textFilter.js`)
@@ -370,10 +398,10 @@ the PR that finishes it.
   map and a tapped search result show as asked until the categories change;
   the navigation destination always stays; nothing picked keeps the
   Select All callout (catUrgent) flow.
-- **Left to do:** check on an iPhone in light and dark mode: the chip's on
-  state, the empty note over the map and in the sheet, VoiceOver reading
-  "My Itinerary, 5 stops", and Back from a stop's page landing on the
-  itinerary map with its card open.
+- **Replaced (2027-01-01):** the A9 chip left the Map for My Places (see
+  "Map: My Places chip" above); A10 and A11 stay.
+- **Left to do:** check on an iPhone in light and dark mode: Back from a
+  stop's page landing on the itinerary map with its card open.
 ## Account deletion by email request: admin tool (2026-12-31, NOT run against production)
 
 - **Done:** the admin dashboard's Tools page has "Delete an account on

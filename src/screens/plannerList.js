@@ -133,15 +133,6 @@ export const TURNED_OFF = [
     check: 'SHOW_ADD_LANDMARK = false',
   },
   {
-    name: 'Add a landmark (Map)',
-    hides: 'Long-press (or right-click) on the Map to drop a pin and add a landmark there.',
-    keeps: 'Places people already added still show.',
-    since: '2026-10-29',
-    pr: 756,
-    file: 'src/screens/MapExplore.jsx',
-    check: 'SHOW_ADD_LANDMARK = false',
-  },
-  {
     name: 'Hidden categories',
     hides: 'Formula 1 Circuits, 10/10 Benches, Stadiums, Campus Life and Airports in every category picker and the Map filter.',
     keeps: 'Their places still show everywhere.',
