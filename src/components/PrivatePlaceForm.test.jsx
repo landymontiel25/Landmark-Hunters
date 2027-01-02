@@ -18,7 +18,15 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('../lib/GeoContext', () => ({ useGeo: () => ({ coords: h.coords, refresh: () => {}, refreshing: false }) }));
 vi.mock('../lib/ToastContext', () => ({ useToast: () => h.toast }));
-vi.mock('../lib/geocode', () => ({ streetAddress: async () => '', geocodeLocation: async () => ({ lat: 25.8, lng: -80.2 }) }));
+vi.mock('../lib/geocode', () => ({ streetAddress: async () => '' }));
+vi.mock('./LocationAutocomplete', () => ({
+  default: ({ value, onChange, onSelect, placeholder }) => (
+    <div>
+      <input name="ppf-address" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" onClick={() => onSelect({ primary: 'Cafe Luna', secondary: '5 Bay Rd, Miami', lat: 25.8, lng: -80.2 })}>PICK SEARCH RESULT</button>
+    </div>
+  ),
+}));
 vi.mock('../lib/imageUtils', () => ({ pickPhoto: async () => h.photo }));
 vi.mock('../lib/firebase', () => ({ db: {} }));
 vi.mock('../lib/notifications', () => ({ sendInvite: vi.fn() }));
@@ -102,13 +110,14 @@ describe('PrivatePlaceForm', () => {
     expect(h.writes[0].data).toMatchObject({ lat: 25.77, lng: -80.19, source: 'pin' });
   });
 
-  it('places the pin at an address you find', async () => {
+  it('searches a name or address like the old Add a landmark and fills name, address and pin', async () => {
     await renderForm({ mode: 'create', existing: [] });
-    await type(field('ppf-name'), 'Aunt May');
-    await type(field('ppf-address'), '5 Bay Rd, Miami');
-    await click(button('Find'));
+    expect(field('ppf-address').placeholder).toBe('Search a name or address');
+    await type(field('ppf-address'), 'Cafe Luna');
+    await click(button('PICK SEARCH RESULT'));
+    expect(field('ppf-name').value).toBe('Cafe Luna');
     await click(button('Save to My Places'));
-    expect(h.writes[0].data).toMatchObject({ lat: 25.8, lng: -80.2, address: '5 Bay Rd, Miami', source: 'pin' });
+    expect(h.writes[0].data).toMatchObject({ name: 'Cafe Luna', lat: 25.8, lng: -80.2, address: '5 Bay Rd, Miami', source: 'pin' });
   });
 
   it('updates the place you already have there and says so', async () => {

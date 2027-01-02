@@ -25,6 +25,10 @@
   align-items: center;
   margin-top: 8px;
 }
+.ppf-find .autocomplete {
+  flex: 1;
+  min-width: 0;
+}
 .ppf-find input {
   flex: 1;
   min-width: 0;

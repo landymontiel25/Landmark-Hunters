@@ -2,7 +2,8 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useGeo } from '../lib/GeoContext';
 import { useToast } from '../lib/ToastContext';
 import { friendlyError } from '../lib/friendlyError';
-import { geocodeLocation, streetAddress } from '../lib/geocode';
+import { streetAddress } from '../lib/geocode';
+import LocationAutocomplete from './LocationAutocomplete';
 import { pickPhoto } from '../lib/imageUtils';
 import { REGIONS } from '../data/regions';
 import {
@@ -53,7 +54,7 @@ export function KindPicker({ value, onChange, idPrefix }) {
 
 // One private place, made or changed (2027-01-01): name (your own words),
 // description, photo, category, the exact pin on a small map (drag it or
-// tap the map; Use my location; or find an address) and your own note.
+// tap the map; Use my location; or search a name or address) and your own note.
 //
 // mode 'create': saved with addPrivatePlaceAtPin (source 'pin'), which
 // folds a place with the same name right there into the one you have
@@ -81,7 +82,6 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
   const [pin, setPin] = useState(startPin);
   const [address, setAddress] = useState(editing ? place.address || '' : '');
   const [query, setQuery] = useState('');
-  const [finding, setFinding] = useState(false);
   const [photoFile, setPhotoFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [dropPhoto, setDropPhoto] = useState(false);
@@ -115,20 +115,15 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
     else refresh?.();
   };
 
-  const findAddress = async () => {
-    const q = query.trim();
-    if (!q || finding) return;
-    setFinding(true);
-    setError(null);
-    try {
-      const p = await geocodeLocation(q);
-      if (!isPoint(p)) setError("We couldn't find that address on the map. Check it, or place the pin yourself.");
-      else movePin(p, q.slice(0, PRIVATE_ADDRESS_MAX));
-    } catch {
-      setError("We couldn't look up that address. Check your connection, or place the pin yourself.");
-    } finally {
-      setFinding(false);
-    }
+  // Same search the old public Add a landmark had: type a place name or an
+  // address, pick a suggestion (existing landmark or any Google place, even
+  // one that is not a landmark in the app), and the pin, name and address
+  // fill in. The saved place is still private in My Places, no points.
+  const pickSearchResult = (r) => {
+    if (!isPoint(r)) return;
+    if (r.primary) setName(String(r.primary).slice(0, PRIVATE_NAME_MAX));
+    setQuery([r.primary, r.secondary].filter(Boolean).join(', '));
+    movePin(r, String(r.secondary || r.primary || '').slice(0, PRIVATE_ADDRESS_MAX));
   };
 
   const choosePhoto = async () => {
@@ -226,7 +221,7 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
         <span className="mp-field-label" id={`${idPrefix}-pin-label`}>
           Location
         </span>
-        <p className="mp-meta ppf-hint">{pin ? 'Drag the pin, or tap the map, to put it exactly where the place is.' : 'Tap the map to place the pin, use your location, or find an address.'}</p>
+        <p className="mp-meta ppf-hint">{pin ? 'Drag the pin, or tap the map, to put it exactly where the place is.' : 'Tap the map to place the pin, use your location, or search a name or address.'}</p>
         <Suspense fallback={<div className="ppf-map" aria-hidden="true" />}>
           <PrivatePinMap pin={pin} center={view} onMove={(p) => movePin(p)} label={pin ? 'Pin location. Drag the pin or tap to move it.' : 'Map. Tap to place the pin.'} />
         </Suspense>
@@ -239,26 +234,15 @@ export default function PrivatePlaceForm({ uid, mode = 'create', place = null, i
           </button>
         </div>
         <div className="ppf-find">
-          <input
-            type="text"
+          <LocationAutocomplete
+            id={`${idPrefix}-search`}
             name="ppf-address"
-            aria-label="Find an address"
             value={query}
-            maxLength={PRIVATE_ADDRESS_MAX}
-            placeholder="Or find an address"
-            autoComplete="street-address"
-            enterKeyHint="search"
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                findAddress();
-              }
-            }}
+            nearTo={pin || coords}
+            placeholder="Search a name or address"
+            onChange={setQuery}
+            onSelect={pickSearchResult}
           />
-          <button type="button" className="btn btn-ghost btn-sm" onClick={findAddress} disabled={!query.trim() || finding}>
-            {finding ? 'Finding…' : 'Find'}
-          </button>
         </div>
       </div>
 
